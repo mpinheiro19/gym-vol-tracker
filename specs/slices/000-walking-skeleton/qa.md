@@ -66,9 +66,16 @@ O Postgres de dev não foi parado, porque o container já estava rodando antes d
 
 | # | Ação | Commit / justificativa |
 |---|---|---|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
+| 1 | corrigido | `e415b07`. A decisão foi extraída para uma função pura, `toHealthState`. Só `200` com corpo vira `ok`, e só `503` com um `HealthResponse` válido vira `degraded`. Todo o resto vira `error` com `HTTP <status>`. Testado com respostas HTTP reais pelo `openapi-fetch` (servidor local ad hoc, não commitado): `200` → ok, `503` JSON → degraded, `502` vazio, `500` HTML, `503` HTML e `404` JSON → error. O botão "Tentar novamente" já aparecia em todo estado diferente de `loading`. |
+| 2 | corrigido | `e415b07`. O 000 saiu do histórico de fechamentos, e README e handoff dizem "em QA" até o fechamento. |
+| 3 | corrigido | `e415b07`. O `js.yml` agora dispara com `Makefile`, `.nvmrc`, `.prettierrc` e `.prettierignore`, e o `backend.yml` com o `Makefile`. |
+| 4 | corrigido | `e415b07`. Regras ancoradas em `/backend/`: `develop-eggs/`, `downloads/`, `eggs/`, `.eggs/`, `parts/`, `sdist/`, `var/`, `wheels/`, `target/` e `env/`. `build/` e `dist/` continuam globais de propósito, porque também são saídas de build no JS. |
+| 5 | corrigido | `e415b07`. Comentário no `.env.example` dizendo que a porta do `DATABASE_URL` precisa acompanhar o `POSTGRES_PORT`. |
+| 6 | corrigido | `e415b07`. `try/finally` com `unreachable.dispose()`. |
+
+**Lacunas de processo apontadas pelo QA:** resolvidas no `CLAUDE.md` (`e415b07`):
+- quem commita o `qa.md`;
+- o `gh` só para leitura;
+- o método do `503` sem parar o banco de dev (comando verificado: retorna `503`);
+- o status "ok (verificado pelo dono)", que também entrou no template;
+- quando refazer o clone limpo.
