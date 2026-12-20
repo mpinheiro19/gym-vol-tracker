@@ -15,6 +15,8 @@ from sqlalchemy import Engine, make_url, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
+from gymvol.catalog.cli import DEFAULT_FILE
+from gymvol.catalog.seed import SeedResult, seed_catalog
 from gymvol.config import get_settings
 from gymvol.db import build_engine, get_engine
 from gymvol.main import app
@@ -88,7 +90,14 @@ def migrated_engine(test_database_url: str, test_engine: Engine) -> Engine:
 def db_engine(migrated_engine: Engine) -> Engine:
     """Migrated test database, emptied before each test."""
     with migrated_engine.begin() as conn:
-        conn.execute(text("TRUNCATE users, refresh_tokens RESTART IDENTITY CASCADE"))
+        # muscle_groups is not truncated: its 13 rows come from the migration (ADR-0001), and no
+        # test recreates them. CASCADE only reaches tables that reference the truncated ones.
+        conn.execute(
+            text(
+                "TRUNCATE users, refresh_tokens, exercise_muscles, exercises"
+                " RESTART IDENTITY CASCADE"
+            )
+        )
     return migrated_engine
 
 
@@ -167,3 +176,9 @@ def tokens(db_client: TestClient, user_factory: Callable[..., User]) -> dict[str
 @pytest.fixture
 def auth_headers(tokens: dict[str, str]) -> dict[str, str]:
     return {"Authorization": f"Bearer {tokens['access_token']}"}
+
+
+@pytest.fixture
+def seeded_catalog(db_engine: Engine) -> SeedResult:
+    """The catalog of the repository's seed file, applied to the test database."""
+    return seed_catalog(db_engine, DEFAULT_FILE.read_text(encoding="utf-8"))

@@ -17,6 +17,7 @@ dependencies = [
 ]
 
 [project.scripts]
+gymvol-catalog = "gymvol.catalog.cli:run"
 gymvol-export-openapi = "gymvol.openapi_export:main"
 gymvol-user = "gymvol.cli:run"
 

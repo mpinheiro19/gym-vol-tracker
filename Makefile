@@ -2,7 +2,7 @@ UV := uv run --project backend
 API_HOST ?= 0.0.0.0
 API_PORT ?= 8000
 
-.PHONY: install db-up db-down migrate create-user set-password api mobile gen-client check-client lint test test-backend test-js format
+.PHONY: install db-up db-down migrate seed create-user set-password api mobile gen-client check-client lint test test-backend test-js format
 
 install: ## Install backend and JS dependencies
 	uv sync --project backend
@@ -16,6 +16,9 @@ db-down: ## Stop Postgres
 
 migrate: ## Apply database migrations
 	cd backend && uv run alembic upgrade head
+
+seed: ## Create or update the exercise catalog from backend/src/gymvol/catalog/exercises.toml
+	$(UV) gymvol-catalog seed
 
 create-user: ## Create the single user (asks for the fields and the password)
 	$(UV) gymvol-user create
