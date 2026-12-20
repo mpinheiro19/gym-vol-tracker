@@ -48,6 +48,7 @@ def test_route_enumeration_sees_public_and_protected_routes() -> None:
     paths = {path for _, path in _all_requests()}
     assert paths >= PUBLIC_PATHS
     assert ("POST", "/auth/logout") in _protected_requests()
+    assert ("GET", "/exercises") in _protected_requests()
 
 
 @pytest.mark.parametrize(("method", "path"), _protected_requests())

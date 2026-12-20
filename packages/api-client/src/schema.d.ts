@@ -90,6 +90,26 @@ export interface paths {
         patch: operations["updateProfile"];
         trace?: never;
     };
+    "/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Exercises
+         * @description Every exercise, active or not: past sets keep pointing at deactivated ones.
+         */
+        get: operations["listExercises"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -101,6 +121,38 @@ export interface components {
         ErrorResponse: {
             /** Detail */
             detail: string;
+        };
+        /** Exercise */
+        Exercise: {
+            /** Id */
+            id: number;
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /**
+             * Load Type
+             * @enum {string}
+             */
+            load_type: "external" | "bodyweight";
+            /** Is Active */
+            is_active: boolean;
+            /** Muscles */
+            muscles: components["schemas"]["ExerciseMuscle"][];
+        };
+        /** ExerciseMuscle */
+        ExerciseMuscle: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "primary" | "secondary";
+            /** Contribution */
+            contribution: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -437,6 +489,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listExercises: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exercise"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
