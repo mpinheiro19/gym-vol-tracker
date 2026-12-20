@@ -1,7 +1,7 @@
 # Slice 002 — Catálogo de exercícios
 
 - **Status:** spec
-- **Aprovação da spec:** aguardando
+- **Aprovação da spec:** aprovada em 20/12/2026, com as recomendações das decisões D1–D4; na D1, o dono conferiu o anexo A contra a lista de exercícios que usa, e os 5 que faltavam foram incluídos (itens 57–61)
 - **Histórias do PRD:** US-1.1, US-1.2 (RF-A1, RF-A2, RF-A3)
 - **Depende de:** slice 001; ADR-0001, ADR-0002, ADR-0004, ADR-0008, ADR-0009, ADR-0010, ADR-0014, ADR-0015, ADR-0016
 
@@ -25,8 +25,8 @@ Do `specs/STATUS.md` e do [handoff do slice 001](../001-auth-perfil/handoff.md):
   - ADR-0001: lista fixa de 13 grupos (slugs e nomes) e "o seed do catálogo falha se um exercício não tiver primário ou tiver mais de um";
   - ADR-0002: o `load_type` define o significado de `weight_kg`, e um exercício não pode trocar de `load_type` depois de ter séries sem migração dos dados;
   - ADR-0008: "o catálogo é mantido por seed versionado (arquivo de dados + script)";
-  - ADR-0010: "o catálogo de exercícios é cacheado no SQLite para o seletor funcionar offline". O ADR não diz em que slice; ver a decisão D2;
-  - PRD, seção 10: `muscle_groups (id, slug, name)`, `exercises (id, name, load_type, is_active)` e `exercise_muscles (exercise_id, muscle_group_id, role, contribution)`. A frase "ter `user_id` em todas as tabelas desde já" está na linha de `users` e é lida como "todas as tabelas de dados do usuário": o catálogo é global (RF-A1) e não tem `user_id`;
+  - ADR-0010: "o catálogo de exercícios é cacheado no SQLite para o seletor funcionar offline". O ADR não diz em que slice; pela decisão D2, o cache entra no slice 004;
+  - PRD, seção 10: `muscle_groups (id, slug, name)`, `exercises (id, name, load_type, is_active)` e `exercise_muscles (exercise_id, muscle_group_id, role, contribution)`. A frase sobre `user_id` foi esclarecida no PRD v1.5: vale para as tabelas de dados do usuário, e o catálogo é global (RF-A1), sem `user_id`;
   - PRD, seção 15, próximo passo 2: "montar o seed inicial do catálogo" é responsabilidade do dono. Ver a decisão D1 e o anexo A.
 
 ## Escopo
@@ -90,6 +90,9 @@ Do `specs/STATUS.md` e do [handoff do slice 001](../001-auth-perfil/handoff.md):
 - [ ] Os itens acima foram verificados pelo dono num aparelho Android físico com Expo Go.
 
 **Qualidade e processo**
+**Dívida do limitador de login (D4)**
+- [ ] Um login que termina em `500` (ex.: a sessão do banco levanta erro) não conta para o bloqueio de 5 tentativas, com teste automatizado; a dívida sai do `STATUS.md`.
+
 - [ ] `make lint`, `make test` e `make check-client` passam localmente e no CI.
 - [ ] DoD do ADR-0012/0013: README (comando de seed e manutenção do catálogo), `STATUS.md`, PRD (seção 10 e histórico), ADR novo se houver decisão de arquitetura, e `handoff.md` com as instruções para o slice 003 (rota e tipos do catálogo, componente da lista reutilizável como seletor, guarda do `load_type`).
 
@@ -97,7 +100,9 @@ Do `specs/STATUS.md` e do [handoff do slice 001](../001-auth-perfil/handoff.md):
 
 ### Decisões que precisam do dono na aprovação desta spec
 
-- **D1 — Conteúdo inicial do catálogo.** O PRD (seção 15, passo 2) deixa com o dono montar o seed inicial. O [anexo A](#anexo-a--proposta-de-seed-inicial) traz uma proposta com 56 exercícios, cobrindo os 13 grupos, com `load_type`, primário e secundários.
+> **Resolvidas em 20/12/2026:** o dono aprovou a recomendação de cada uma (D1, D2, D3 e D4). Na D1, o dono conferiu o anexo A contra os exercícios que usa. Os que já tinham equivalente ficaram como estão, e os 5 sem equivalente entraram como itens 57–61 (ver a nota do anexo A). Com a D4 aprovada, a correção do limitador de login entra neste slice, com o critério de aceite correspondente.
+
+- **D1 — Conteúdo inicial do catálogo.** O PRD (seção 15, passo 2) deixa com o dono montar o seed inicial. O [anexo A](#anexo-a--proposta-de-seed-inicial) traz a lista com 61 exercícios (56 da proposta do agente de spec e 5 incluídos pelo dono), cobrindo os 13 grupos, com `load_type`, primário e secundários.
   - **Recomendação:** o dono revisa o anexo A (incluir, remover, renomear, ajustar músculos) na aprovação desta spec, e o resultado vira o arquivo de seed. Ajustes depois disso são baratos: basta editar o arquivo e rodar o seed, até haver séries registradas.
   - Pontos em que a literatura diverge e a escolha do dono importa mais: o primário do **levantamento terra** (proposta: glúteos) e das **paralelas** (proposta: peito); se **remadas e puxadas** levam `rear_delts` como secundário; e se a **cadeira abdutora** conta para glúteos (não há grupo de abdutores no ADR-0001).
 - **D2 — Catálogo offline agora ou no slice 004.** O ADR-0010 diz que o catálogo é cacheado no `expo-sqlite` para o seletor funcionar offline, mas não diz quando. O `expo-sqlite` ainda não existe no app, e o slice 003 é "registro de série **online**".
@@ -134,7 +139,7 @@ Do `specs/STATUS.md` e do [handoff do slice 001](../001-auth-perfil/handoff.md):
 
 ## Anexo A — Proposta de seed inicial
 
-Proposta do agente de spec para a decisão D1. Grupos pelos slugs do ADR-0001. Primário = `1.0`, secundários = `0.5`. `bodyweight` registra só a sobrecarga (ADR-0002). Halteres e unilaterais registram o peso de um lado.
+Proposta do agente de spec para a decisão D1, conferida pelo dono na aprovação. Grupos pelos slugs do ADR-0001. Primário = `1.0`, secundários = `0.5`. `bodyweight` registra só a sobrecarga (ADR-0002). Halteres e unilaterais registram o peso de um lado.
 
 | # | Nome | `load_type` | Primário | Secundários |
 |---|---|---|---|---|
@@ -194,3 +199,33 @@ Proposta do agente de spec para a decisão D1. Grupos pelos slugs do ADR-0001. P
 | 54 | Abdominal no solo | bodyweight | abs | — |
 | 55 | Abdominal na polia | external | abs | — |
 | 56 | Elevação de pernas na barra | bodyweight | abs | — |
+| 57 | Abdominal na máquina | external | abs | — |
+| 58 | Tríceps francês na polia | external | triceps | — |
+| 59 | Desenvolvimento na máquina | external | front_side_delts | triceps |
+| 60 | Leg press horizontal unilateral | external | quads | glutes |
+| 61 | Elevação pélvica na máquina | external | glutes | hamstrings |
+
+**Conferência do dono (20/12/2026).** Exercícios que o dono usa e o item correspondente:
+
+| Exercício do dono | Item |
+|---|---|
+| Puxada alta na polia | 13 — Puxada frontal na polia |
+| Remada curvada na barra | 14 — Remada curvada com barra |
+| Pull down com corda | 18 — Pulldown com braços estendidos (a corda é a pegada; mesmo movimento) |
+| Crucifixo invertido na máquina | 26 — Voador invertido |
+| Abdominal crunch na máquina | 57 — Abdominal na máquina (incluído) |
+| Supino vertical na máquina | 5 — Supino na máquina |
+| Fly / peck deck | 8 — Voador (peck deck) |
+| Tríceps com corda | 33 — Tríceps na polia (a corda é a pegada; mesmo movimento) |
+| Tríceps francês com corda | 58 — Tríceps francês na polia (incluído) |
+| Elevação lateral na polia | 23 — Elevação lateral na polia |
+| Elevação lateral com halteres | 22 — Elevação lateral com halteres |
+| Desenvolvimento / press de ombros na máquina | 59 — Desenvolvimento na máquina (incluído) |
+| Leg press unilateral horizontal na máquina | 60 — Leg press horizontal unilateral (incluído; registra o peso de um lado, como os unilaterais) |
+| Agachamento búlgaro | 43 — Agachamento búlgaro com halteres |
+| Adutor de quadril | 51 — Cadeira adutora |
+| Abdutor de quadril | 50 — Cadeira abdutora |
+| Extensão de quadríceps | 42 — Cadeira extensora |
+| Elevação pélvica na máquina | 61 — Elevação pélvica na máquina (incluído) |
+
+Nomes como "puxada alta", "corda" ou "pull down" não aparecem no nome do item correspondente. Sinônimos na busca estão fora de escopo; se a busca por esses termos fizer falta no uso, o dono pode renomear o item no seed (o slug não muda, D3) ou anotar a ideia no parking lot.

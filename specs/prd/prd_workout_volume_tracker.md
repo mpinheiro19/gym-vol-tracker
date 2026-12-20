@@ -211,7 +211,7 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
 
 Esboço lógico. Nomes em inglês, porque viram código.
 
-- `users`: `id`, `email`, `password_hash`, `name`, `weight_kg`, `height_cm`, `birth_date`, `timezone` (padrão `America/Sao_Paulo`). Ter `user_id` em todas as tabelas desde já mantém aberta a porta para multiusuário.
+- `users`: `id`, `email`, `password_hash`, `name`, `weight_kg`, `height_cm`, `birth_date`, `timezone` (padrão `America/Sao_Paulo`). Ter `user_id` desde já em todas as tabelas de dados do usuário (ex.: `workout_sets`, `deload_weeks`) mantém aberta a porta para multiusuário. O catálogo (`muscle_groups`, `exercises`, `exercise_muscles`) é global (RF-A1) e não tem `user_id`.
 - `muscle_groups`: `id`, `slug`, `name` (13 grupos, ADR-0001).
 - `exercises`: `id`, `name`, `load_type` (`external` | `bodyweight`), `is_active`.
 - `exercise_muscles`: `exercise_id`, `muscle_group_id`, `role` (`primary` | `secondary`), `contribution` (`1.0` | `0.5`). Exatamente 1 `primary` por exercício.
@@ -462,3 +462,4 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 | v1.2 | 20/12/2026 | ADRs 0007–0011 aceitos; processo por slices (ADR-0012) e mapa de slices em `specs/STATUS.md` |
 | v1.3 | 20/12/2026 | UI e UX explícitos no roadmap: Fase 1 com UI funcional focada em usabilidade; Fase 2 passa a incluir o overhaul completo de design, UI e UX (RF-G, decisão T9), conduzido pelo dono com Figma recomendado (opcional); parking lot de ideias em `specs/parking-lot/` |
 | v1.4 | 20/12/2026 | US-6.4: o peso passa a ser obrigatório desde a criação do usuário pela CLI, em vez de pedido antes do primeiro registro (decisão D2 do slice 001, alinhada ao ADR-0003 e ao RF-F1); autenticação e rotas públicas no ADR-0014, que substitui o ADR-0011 |
+| v1.5 | 20/12/2026 | Seção 10: `user_id` vale para as tabelas de dados do usuário; o catálogo é global e não tem `user_id` (esclarecimento, sem mudança de requisito; lacuna apontada pela spec do slice 002) |

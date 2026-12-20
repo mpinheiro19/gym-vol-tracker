@@ -2,13 +2,14 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 20/12/2026, slice 001 concluído depois de 2 rodadas de QA ([PR #4](https://github.com/mpinheiro19/gym-vol-tracker/pull/4), aguardando merge do dono)
+**Última atualização:** 20/12/2026, spec do slice 002 aprovada pelo dono; plan a escrever
 
 ## Agora
 
-- **Fase:** 0 — Fundação técnica
+- **Fase:** 1 — MVP Android pessoal. A Fase 0 está entregue, exceto o SPIKE-01, que corre em paralelo e só bloqueia o slice 009
+  - Regra: a fase aqui é a do slice em andamento ou do próximo slice (PRD, seção 13). Itens que restam de uma fase anterior ficam listados nesta seção até serem concluídos
 - **Slice em andamento:** nenhum
-- **Próximo slice:** 002 — Catálogo de exercícios ([spec](slices/002-catalogo-exercicios/spec.md) escrita, aguardando aprovação do dono; inclui as decisões D1–D4: conteúdo do seed, catálogo offline, chave do exercício e a dívida do limitador de login)
+- **Próximo slice:** 002 — Catálogo de exercícios ([spec](slices/002-catalogo-exercicios/spec.md) aprovada em 20/12/2026 com as recomendações D1–D4; plan a escrever, branch `slice/002-catalogo-exercicios`)
 - **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
 
 ## Mapa de slices
@@ -30,7 +31,7 @@ Status possíveis:
 | 001 | [Auth de usuário único + perfil](slices/001-auth-perfil/spec.md) | US-6.1, US-6.4 | concluído |
 | 002 | [Catálogo de exercícios (13 grupos, seed, seletor)](slices/002-catalogo-exercicios/spec.md) | US-1.1, US-1.2 | spec |
 | 003 | Registro de série online (aquecimento, peso corporal, assistido) | US-2.1, US-2.3, US-2.5 | planejado |
-| 004 | Outbox offline + sync + pull | US-3.1, US-3.2, US-3.3 | planejado |
+| 004 | Outbox offline + sync + pull + cache do catálogo no SQLite (decisão D2 do slice 002) | US-3.1, US-3.2, US-3.3 | planejado |
 | 005 | Repetir série, editar e excluir | US-2.2, US-2.4 | planejado |
 | 006 | Métricas semanais + visão "Semana" | US-4.1, US-5.1 | planejado |
 | 007 | Deload + tendência + lista "Atenção" | US-4.2, US-4.3, US-5.3 | planejado |
@@ -41,7 +42,7 @@ Status possíveis:
 
 | Origem | Dívida |
 |---|---|
-| Slice 001 | Um login que falha por erro do servidor (ex.: banco fora → `500`) conta como tentativa no limitador de força bruta: 5 delas bloqueiam o login por 15 min (até a janela passar ou a API reiniciar). Liberar a tentativa (`cancel_attempt`) quando o login termina sem veredito sobre a senha, com teste (QA rodada 2, achado 3) |
+| Slice 001 | Um login que falha por erro do servidor (ex.: banco fora → `500`) conta como tentativa no limitador de força bruta: 5 delas bloqueiam o login por 15 min (até a janela passar ou a API reiniciar). Liberar a tentativa (`cancel_attempt`) quando o login termina sem veredito sobre a senha, com teste (QA rodada 2, achado 3). **Entra no slice 002** (decisão D4) |
 | Slice 000 | `openapi-typescript` declara peer `typescript@^5`, e o projeto usa a 6 (liberado via `pnpm.peerDependencyRules`). Revisar quando houver suporte oficial |
 
 ## Decisões pendentes
