@@ -1,5 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
+from uuid import UUID
 
 from sqlalchemy import (
     BigInteger,
@@ -18,6 +19,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import CHAR
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from gymvol.db import Base
@@ -130,3 +132,40 @@ class ExerciseMuscle(Base):
 
     exercise: Mapped[Exercise] = relationship(back_populates="muscles")
     muscle_group: Mapped[MuscleGroup] = relationship()
+
+
+class WorkoutSet(Base):
+    """A logged set (RF-B1). The meaning of weight_kg depends on exercises.load_type (ADR-0002).
+
+    Sync control columns follow ADR-0006: client_id is generated on the device and makes the
+    push idempotent; updated_at is the device clock; server_updated_at is assigned here.
+    """
+
+    __tablename__ = "workout_sets"
+    __table_args__ = (
+        CheckConstraint("reps >= 1", name="ck_workout_sets_reps_positive"),
+        CheckConstraint("char_length(notes) <= 300", name="ck_workout_sets_notes_length"),
+        Index("ix_workout_sets_user_performed_at", "user_id", "performed_at"),
+        Index("ix_workout_sets_user_server_updated_at", "user_id", "server_updated_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    client_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), unique=True)
+    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="CASCADE"))
+    exercise_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("exercises.id", ondelete="RESTRICT")
+    )
+    # No sign check here: the valid range depends on load_type and the profile weight (API).
+    weight_kg: Mapped[Decimal] = mapped_column(Numeric(6, 2))
+    # The upper bound lives in gymvol.sets.rules (Pydantic), so it can change without a migration.
+    reps: Mapped[int] = mapped_column(Integer)
+    is_warmup: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    notes: Mapped[str | None] = mapped_column(String(300))
+    performed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    server_updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    exercise: Mapped[Exercise] = relationship()
