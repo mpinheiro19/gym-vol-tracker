@@ -1,0 +1,55 @@
+# Status do projeto
+
+> Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
+
+**Última atualização:** 20/12/2026, plan do slice 000 aprovado e implementação iniciada
+
+## Agora
+
+- **Fase:** 0 — Fundação técnica
+- **Slice em andamento:** 000 — Walking skeleton
+- **Próximo slice:** 001 — Auth de usuário único + perfil
+- **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
+
+## Mapa de slices
+
+Status possíveis:
+
+| Status | Significado | Conta como "em andamento"? |
+|---|---|---|
+| `planejado` | Está no mapa; ainda não há spec | Não |
+| `spec` | `spec.md` escrita, aguardando aprovação do dono | Não |
+| `plan` | Spec aprovada; `plan.md` escrito, aguardando aprovação do dono | Não |
+| `em andamento` | Plan aprovado; implementação em curso | **Sim** (só um por vez) |
+| `concluído` | DoD cumprido e `handoff.md` escrito | Não |
+
+| # | Slice | Histórias do PRD | Status |
+|---|---|---|---|
+| 000 | [Walking skeleton](slices/000-walking-skeleton/spec.md) | Fase 0 | em andamento |
+| 001 | Auth de usuário único + perfil | US-6.1, US-6.4 | planejado |
+| 002 | Catálogo de exercícios (13 grupos, seed, seletor) | US-1.1, US-1.2 | planejado |
+| 003 | Registro de série online (aquecimento, peso corporal, assistido) | US-2.1, US-2.3, US-2.5 | planejado |
+| 004 | Outbox offline + sync + pull | US-3.1, US-3.2, US-3.3 | planejado |
+| 005 | Repetir série, editar e excluir | US-2.2, US-2.4 | planejado |
+| 006 | Métricas semanais + visão "Semana" | US-4.1, US-5.1 | planejado |
+| 007 | Deload + tendência + lista "Atenção" | US-4.2, US-4.3, US-5.3 | planejado |
+| 008 | Gráficos por músculo e exercício | US-5.2 | planejado |
+| 009 | Deploy, backup/restore e APK (depende do SPIKE-01) | US-6.2, US-6.3 | planejado |
+
+## Dívidas técnicas
+
+_Nenhuma._
+
+## Decisões pendentes
+
+| Tema | Necessária até |
+|---|---|
+| Infra e cloud (SPIKE-01) | Slice 009 |
+| Confirmar os limiares de tendência (±5%, janela 3 + 3, mínimo 4) | Slice 007 |
+| Stack da web (T5) | Fase 2 |
+
+## Histórico de fechamentos
+
+| Data | Slice | Resumo | Handoff |
+|---|---|---|---|
+| — | — | — | — |
