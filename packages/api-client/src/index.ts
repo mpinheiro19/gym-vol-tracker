@@ -1,13 +1,29 @@
-import createClient from 'openapi-fetch';
+import createClient, { type Middleware } from 'openapi-fetch';
 
 import type { components, paths } from './schema';
 
 export type { components, paths };
+export type { Middleware };
 
 export type HealthResponse = components['schemas']['HealthResponse'];
+export type TokenPair = components['schemas']['TokenPair'];
+export type Profile = components['schemas']['Profile'];
+export type ProfileUpdate = components['schemas']['ProfileUpdate'];
+export type ErrorResponse = components['schemas']['ErrorResponse'];
+export type ValidationError = components['schemas']['HTTPValidationError'];
 
 export type ApiClient = ReturnType<typeof createApiClient>;
 
-export function createApiClient(baseUrl: string) {
-  return createClient<paths>({ baseUrl });
+export interface ApiClientOptions {
+  /** Custom fetch, e.g. one that adds the access token and renews it on 401. */
+  fetch?: (input: Request) => Promise<Response>;
+  middleware?: Middleware[];
+}
+
+export function createApiClient(baseUrl: string, options: ApiClientOptions = {}) {
+  const client = createClient<paths>({ baseUrl, fetch: options.fetch });
+  if (options.middleware?.length) {
+    client.use(...options.middleware);
+  }
+  return client;
 }
