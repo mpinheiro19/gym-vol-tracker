@@ -1,7 +1,7 @@
 # Slice 001 — Auth de usuário único + perfil
 
 - **Status:** spec
-- **Aprovação da spec:** aguardando
+- **Aprovação da spec:** aprovada em 20/12/2026, com as recomendações das decisões D1–D4
 - **Histórias do PRD:** US-6.1, US-6.4 (RF-F1, RF-F2; requisito de segurança da seção 7.2)
 - **Depende de:** slice 000; ADR-0003, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013
 
@@ -108,6 +108,8 @@ Do `specs/STATUS.md` e do [handoff do slice 000](../000-walking-skeleton/handoff
 ## Decisões e premissas do slice
 
 ### Decisões que precisam do dono na aprovação desta spec
+
+> **Resolvidas em 20/12/2026:** o dono aprovou a recomendação de cada uma (D1, D2, D3 e D4).
 
 - **D1 — `/health` e rotas públicas.** O ADR-0011 (Aceito) diz que todas as rotas, exceto login e refresh, exigem token. Mudar isso exige um ADR novo que **substitui** o 0011, repetindo as decisões dele e acrescentando as exceções.
   - **Recomendação:** o `/health` continua público. Ele não expõe dados do usuário (só `ok`/`degraded`), serve para health check da infra (SPIKE-01) e permite ao app diagnosticar a conexão antes do login.
