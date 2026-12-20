@@ -53,7 +53,7 @@ Verificadas em 20/12/2026 (`npm view`, PyPI, Docker Hub, python.org, nodejs.org 
 | openapi-fetch | 0.17.0 | `packages/api-client` | |
 | actions/checkout | v7 (7.0.1) | workflows | |
 | actions/setup-node | v7 (7.2.0) | workflows | |
-| astral-sh/setup-uv | v10 (10.4.2) | workflows | |
+| astral-sh/setup-uv | v10.4.2 | workflows | O projeto não publica a tag `v10`; use a versão completa. |
 | pnpm/action-setup | v6 (6.1.1) | workflows | lê o `packageManager` |
 
 Regra para a implementação: instalar as dependências do app com `pnpm expo install <pkg>`, que respeita o SDK, e não com `pnpm add` puro. Se `expo install` escolher uma versão diferente da tabela, vale a do `expo install`, registrada no handoff.
