@@ -54,6 +54,7 @@ Status possíveis:
 | Navegação no app (Expo Router, recomendado pelo `AGENTS.md` do Expo) | Primeiro slice com mais de uma tela |
 | Confirmar os limiares de tendência (±5%, janela 3 + 3, mínimo 4) | Slice 007 |
 | Stack da web (T5) | Fase 2 |
+| Design system e biblioteca de UI (T9), decidido junto com o T5 | Fase 2 |
 
 ## Histórico de fechamentos
 

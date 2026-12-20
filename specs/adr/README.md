@@ -34,3 +34,4 @@ Um ADR aceito não é editado para mudar a decisão. Para isso, cria-se um novo 
 |---|---|
 | Infraestrutura e cloud | **SPIKE-01** (PRD, seção 14). O resultado vira um ADR |
 | Stack da web (React separado vs Expo for Web) | Início da Fase 2 |
+| Design system e biblioteca de UI compartilhados por app e web (T9) | Início da Fase 2, junto com a stack da web |

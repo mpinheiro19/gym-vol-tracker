@@ -7,6 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Requisitos: `specs/prd/prd_workout_volume_tracker.md`. O arquivo `draft_*` é só histórico.
 - Decisões: `specs/adr/`. Não contrarie um ADR com status Aceito. Para mudar uma decisão, crie um novo ADR que substitui o anterior.
 - Estado da implementação: @specs/STATUS.md
+- `specs/parking-lot/` é só um parking lot de ideias, **não** fonte de verdade. Não trate o conteúdo como requisito em spec, plan ou QA. Uma ideia só vale depois de promovida para o PRD ou um ADR.
 
 ## Processo por slices (ADR-0012), obrigatório
 
