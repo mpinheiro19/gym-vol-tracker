@@ -16,6 +16,7 @@ router = APIRouter()
 class HealthResponse(BaseModel):
     status: Literal["ok", "degraded"]
     database: Literal["ok", "unavailable"]
+    version: str = "0.0.0"
 
 
 @router.get(
