@@ -85,5 +85,7 @@ O "Como rodar" do README mudou em relação à `main` (`make seed` entrou no pas
 
 | # | Ação | Commit / justificativa |
 |---|---|---|
-| 1 | | |
-| 2 | | |
+| 1 | **Documentação, sem mudança de código.** O README passa a dizer que um exercício não pode receber, na mesma execução, um nome que outro ainda tem no banco, seja na troca, seja na cadeia, e explica como fazer em duas execuções. O handoff registra o caso. A aplicação em duas fases não foi feita: o caso é raro (o catálogo muda pouco e só pelo dono), o seed falha sem gravar nada, e o ADR-0017 (Aceito) já registra essa consequência. A mensagem da CLI continua citando só a troca. | commit de documentação desta resposta |
+| 2 | **Documentação.** O roteiro do dono no handoff ganhou o passo 6: sair, entrar de novo, abrir "Exercícios" e testar o "voltar" a partir do detalhe e da lista. A verificação no aparelho está em curso com o dono. | commit de documentação desta resposta |
+
+Pelo `CLAUDE.md`, a resposta só traz ajustes de documentação, sem mudança de código, então não há nova rodada de QA. O fechamento depende da verificação do dono no aparelho.

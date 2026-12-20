@@ -77,7 +77,7 @@ Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo
 - O `slug` **nunca muda** depois do primeiro seed. O nome pode ser corrigido à vontade.
 - Para tirar um exercício da lista, marque `active = false`. O seed nunca apaga exercícios: se um exercício do banco sumir do arquivo, o seed falha.
 - O seed é atômico. Se houver qualquer erro no arquivo, ele lista todos os problemas e não grava nada.
-- Para trocar o nome de dois exercícios entre si, faça em duas execuções do seed.
+- Um exercício não pode receber, na mesma execução, um nome que outro exercício ainda tem no banco. Isso vale para a troca de nomes entre dois exercícios e para a renomeação em cadeia (A recebe o nome de B, e B recebe um nome novo). Faça em duas execuções do seed: primeiro libere o nome, depois aplique-o. Se você esquecer, o seed falha sem gravar nada.
 
 **URL da API no app** (`apps/mobile/.env`):
 - no emulador Android, use `http://10.0.2.2:8000` (o padrão), que aponta para a sua máquina;

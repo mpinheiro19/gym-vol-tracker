@@ -53,7 +53,8 @@ Antes: `make migrate` (migration `0003`) e `make seed`.
 3. Tocar num exercício → tipo de carga, primário e secundários. Conferir a "Flexão de braço" ("Peso corporal").
 4. Marcar um exercício com `active = false` no arquivo, rodar `make seed` e reabrir a lista → ele não aparece. Desfazer e rodar `make seed` de novo.
 5. Parar a API → abrir "Exercícios" → mensagem e "Tentar novamente", sem crash. Subir a API e tentar de novo → lista.
-6. Sessão expirada (`ACCESS_TOKEN_TTL_MINUTES=1` e `make set-password`, como no slice 001) → volta ao login com o aviso.
+6. Sair pelo perfil → entrar de novo → abrir "Exercícios" → a lista carrega de novo, sem tela em branco nem aviso de sessão expirada. O "voltar" a partir do detalhe e da lista funciona como antes (QA rodada 1, achado 2).
+7. Sessão expirada (`ACCESS_TOKEN_TTL_MINUTES=1` e `make set-password`, como no slice 001) → volta ao login com o aviso.
 
 ## Desvios do plano
 
@@ -63,6 +64,7 @@ Antes: `make migrate` (migration `0003`) e `make seed`.
 - **`seeded_catalog` chama `seed_catalog` direto**, sem passar pela CLI. A CLI tem testes próprios.
 - **ADR-0017 já criado como "Aceito"**, porque a aprovação do plan aprovou a P7.
 - **PRD:** o cabeçalho dizia v1.3 desde a v1.4. Foi corrigido para v1.6.
+- **Renomeação no seed (QA rodada 1, achado 1):** um exercício não pode receber, na mesma execução, um nome que outro ainda tem no banco (troca ou cadeia). O README explica como fazer em duas execuções. A mensagem da CLI cita só a troca, mas o seed falha sem gravar nada nos dois casos.
 - **Ambiente do dev:**
   - Docker indisponível: os testes rodaram num Postgres 16 local (o compose usa o 17), com o mesmo usuário, senha e banco do `.env.example`;
   - `uv` atualizado para a 0.14 via `pip`;
