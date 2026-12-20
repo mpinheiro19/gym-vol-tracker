@@ -1,6 +1,6 @@
 # PRD — Workout Volume Tracker
 
-**Status:** Finalizado — discovery de produto (v1.7)
+**Status:** Finalizado — discovery de produto (v1.8)
 **Data:** 20/12/2026
 **Substitui:** [`draft_de_produto_e_arquitetura_workout_volume_tracker.md`](draft_de_produto_e_arquitetura_workout_volume_tracker.md) (v0.1)
 **Escopo deste documento:** produto, regras de negócio, MVP, roadmap e backlog das Fases 0 e 1. As decisões técnicas estão em [`specs/adr/`](../adr/README.md) (seção 11). Infraestrutura e cloud serão decididas na atividade técnica **SPIKE-01**.
@@ -363,7 +363,7 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 
 - **US-2.1 (M):** Como usuário, quero registrar uma série com carga, reps e nota opcional, para manter meu histórico.
   - Dado reps < 1, ou carga negativa, ou nota com mais de 300 caracteres, então o registro é bloqueado com mensagem.
-  - Quando salvo, então a série aparece na lista do dia imediatamente, mesmo offline.
+  - Quando salvo, então a série aparece na lista do dia imediatamente, mesmo offline (o "mesmo offline" foi entregue no slice 004).
 - **US-2.2 (S):** Como usuário, quero repetir a última série com um toque, para registrar séries iguais rapidamente.
   - Dado um exercício com uma série registrada, quando toco em "Repetir", então uma nova série com a mesma carga e reps é salva em ≤ 3 toques no total.
 - **US-2.3 (S):** Como usuário, quero marcar uma série como aquecimento, para que ela não conte nas métricas.
@@ -385,6 +385,8 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
   - Dado o mesmo `client_id` enviado 3 vezes, então existe 1 registro no banco.
   - Dadas duas versões com `updated_at` diferente, então prevalece a mais recente.
 - **US-3.3 (S):** Como usuário, quero ver quantas séries estão pendentes de sincronização, para confiar no estado dos dados.
+  - "Hoje" mostra sempre o número de séries pendentes, ou "Tudo sincronizado" quando não há nenhuma; tocar no indicador dispara um sync.
+  - Séries recusadas pela API aparecem à parte no indicador ("N com erro") e marcadas na lista, com a mensagem do motivo.
 
 ### E4 — Motor de métricas (backend)
 **Objetivo:** calcular séries fracionadas, tonelagem e tendência corretamente.
@@ -464,4 +466,5 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 | v1.4 | 20/12/2026 | US-6.4: o peso passa a ser obrigatório desde a criação do usuário pela CLI, em vez de pedido antes do primeiro registro (decisão D2 do slice 001, alinhada ao ADR-0003 e ao RF-F1); autenticação e rotas públicas no ADR-0014, que substitui o ADR-0011 |
 | v1.5 | 20/12/2026 | Seção 10: `user_id` vale para as tabelas de dados do usuário; o catálogo é global e não tem `user_id` (esclarecimento, sem mudança de requisito; lacuna apontada pela spec do slice 002) |
 | v1.6 | 20/12/2026 | Seção 10: `exercises` ganha o `slug`, chave estável do seed do catálogo (decisão D3 do slice 002, ADR-0017); seção 15: seed inicial do catálogo feito |
+| v1.8 | 20/12/2026 | Slice 004: critério de aceite da US-3.3 (indicador de pendências, com as séries recusadas à parte; decisão D1 do slice); nota no critério da US-2.1 (o "mesmo offline" entregue no 004) |
 | v1.7 | 20/12/2026 | Slice 003: seção 10 com `server_updated_at`, `reps >= 1` e a FK `RESTRICT` de `workout_sets`; seção 9 troca o `server_received_at` pelo `server_updated_at` (P8 do plan); RF-B4 dividido entre a lista do dia (003) e o histórico por exercício (005, decisão D5) |

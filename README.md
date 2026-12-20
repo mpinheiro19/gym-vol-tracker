@@ -15,7 +15,7 @@ O app registra cada série pelo celular, inclusive offline, e calcula por semana
   - auth de usuário único + perfil (001): o usuário é criado por CLI, faz login no app e edita o próprio perfil;
   - catálogo de exercícios (002): 61 exercícios mantidos por um seed versionado, e uma tela "Exercícios" no app com busca e detalhe;
   - registro de série online (003): a tela "Hoje" e o registro de séries (carga ou sobrecarga, repetições, aquecimento e nota), com a API alcançável.
-- Próximo: modo offline com outbox, sync e cache do catálogo (004).
+- Em QA: modo offline com outbox, sync e cache do catálogo (004).
 
 O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/STATUS.md`](specs/STATUS.md).
 
@@ -23,8 +23,8 @@ O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/S
 
 | Parte | Tecnologia | Status |
 |---|---|---|
-| Backend | Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 17 ([ADR-0008](specs/adr/0008-stack-do-backend.md)) | `/health`, auth (login, refresh, logout), perfil, catálogo de exercícios (`GET /exercises`) e séries (`POST /sets/sync`, `GET /sets/day`) |
-| Mobile (Android) | Expo SDK 58 / React Native; expo-sqlite para o modo offline ([ADR-0010](specs/adr/0010-armazenamento-local-no-mobile.md)) | login, "Hoje" com as séries do dia, registro de série, perfil, exercícios (lista com busca e detalhe) e status da API (Expo Router) |
+| Backend | Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 17 ([ADR-0008](specs/adr/0008-stack-do-backend.md)) | `/health`, auth (login, refresh, logout), perfil, catálogo de exercícios (`GET /exercises`) e séries (`POST /sets/sync` com last-write-wins, `GET /sets/day`, `GET /sets/changes`) |
+| Mobile (Android) | Expo SDK 58 / React Native; expo-sqlite para o modo offline ([ADR-0010](specs/adr/0010-armazenamento-local-no-mobile.md)) | login, "Hoje" com as séries do dia e o indicador de sincronização, registro de série offline (outbox + sync), perfil, exercícios (lista com busca e detalhe, também offline) e status da API (Expo Router) |
 | Contrato | OpenAPI → cliente TypeScript gerado ([ADR-0009](specs/adr/0009-contrato-openapi-e-cliente-gerado.md)) | ativo, verificado no CI |
 | Web | Dashboard (Fase 2, stack a definir) | futuro |
 | Design / UI | Fase 1: UI funcional, foco em usabilidade. Fase 2: overhaul com design system compartilhado com a web | futuro |
@@ -36,7 +36,8 @@ Definida em [ADR-0007](specs/adr/0007-estrutura-do-repositorio.md):
 
 ```text
 backend/               # API Python (uv): src/gymvol (api/, catalog/, sets/, models, cli), alembic/, tests/
-apps/mobile/           # App Expo (Android): src/app/ (telas, Expo Router), src/session/, src/catalog/, src/sets/, src/api/
+apps/mobile/           # App Expo (Android): src/app/ (telas, Expo Router), src/db/ (SQLite), src/local/ (dados do aparelho),
+                       #   src/sync/ (outbox e sync), src/session/, src/catalog/, src/sets/, src/api/
 packages/api-client/   # openapi.json + cliente TS gerado (commitados)
 specs/                 # PRD, ADRs, status, slices e parking lot de ideias
 docker-compose.yml     # Postgres local
@@ -73,7 +74,7 @@ make api                                          # API em http://localhost:8000
 
 Confira a API: `curl localhost:8000/health` deve responder `{"status":"ok","database":"ok"}`. As outras rotas exigem token; a documentação interativa fica em `http://localhost:8000/docs` (desligável com `API_DOCS_ENABLED=false`).
 
-Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo Go. No **emulador**, pressione `a`. O app abre na tela de login, que também mostra **"API: ok · Banco: ok"**. Entre com o usuário criado: o app vai para a tela **"Hoje"**, com as séries do dia no fuso do perfil, e lembra a sessão ao ser reaberto. **"Registrar série"** abre a escolha do exercício e o formulário: carga (ou sobrecarga, com o botão "±" para assistência, nos exercícios de peso corporal), repetições, aquecimento e nota. Ao salvar, a série aparece em "Hoje" com a carga efetiva calculada pela API. Os links **"Exercícios"** e **"Perfil"** ficam no cabeçalho de "Hoje". O catálogo tem busca por nome (ignora acentos e maiúsculas) e o detalhe de cada exercício. Depois de 5 senhas erradas em 15 minutos, o login fica bloqueado até a janela passar. O bloqueio fica na memória da API: o `make set-password` não o desfaz, mas reiniciar a API, sim.
+Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo Go. No **emulador**, pressione `a`. O app abre na tela de login, que também mostra **"API: ok · Banco: ok"**. Entre com o usuário criado: o app vai para a tela **"Hoje"**, com as séries do dia no fuso do perfil, e lembra a sessão ao ser reaberto. **"Registrar série"** abre a escolha do exercício e o formulário: carga (ou sobrecarga, com o botão "±" para assistência, nos exercícios de peso corporal), repetições, aquecimento e nota. Ao salvar, a série aparece em "Hoje" na hora, com ou sem rede (veja "Modo offline" abaixo); a carga efetiva calculada pela API aparece depois do envio. Os links **"Exercícios"** e **"Perfil"** ficam no cabeçalho de "Hoje". O catálogo tem busca por nome (ignora acentos e maiúsculas) e o detalhe de cada exercício. Depois de 5 senhas erradas em 15 minutos, o login fica bloqueado até a janela passar. O bloqueio fica na memória da API: o `make set-password` não o desfaz, mas reiniciar a API, sim.
 
 **Catálogo de exercícios:** fica em `backend/src/gymvol/catalog/exercises.toml` ([ADR-0017](specs/adr/0017-catalogo-de-exercicios-mantido-por-seed.md)). Para mudar o catálogo, edite o arquivo e rode `make seed` de novo. Regras:
 - Cada exercício tem um `slug`, um `primary` (exatamente um dos 13 grupos do [ADR-0001](specs/adr/0001-grupos-musculares-e-atribuicao-fracionada.md)) e `secondary` (zero ou mais).
@@ -82,6 +83,16 @@ Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo
 - O seed é atômico. Se houver qualquer erro no arquivo, ele lista todos os problemas e não grava nada.
 - O `load_type` de um exercício que já tem séries registradas (inclusive excluídas) não pode mudar, porque o significado do `weight_kg` mudaria ([ADR-0002](specs/adr/0002-convencao-de-carga.md)). O seed falha e diz qual exercício. Sem séries, a troca é aceita.
 - Um exercício não pode receber, na mesma execução, um nome que outro exercício ainda tem no banco. Isso vale para a troca de nomes entre dois exercícios e para a renomeação em cadeia (A recebe o nome de B, e B recebe um nome novo). Faça em duas execuções do seed: primeiro libere o nome, depois aplique-o. Se você esquecer, o seed falha sem gravar nada.
+
+**Modo offline** (slice 004, [ADR-0006](specs/adr/0006-sincronizacao-offline.md) e [ADR-0010](specs/adr/0010-armazenamento-local-no-mobile.md)):
+- Cada série é gravada primeiro no SQLite do aparelho, junto com uma entrada numa fila de envio (a *outbox*). "Hoje" lê sempre do aparelho, então funciona em modo avião.
+- O app envia a fila sozinho: ao abrir, ao voltar para o primeiro plano, quando a rede volta, logo depois de salvar e ao tocar no indicador. Sem resposta, ele tenta de novo com uma espera que cresce de 2 s até 5 min. Reenvios nunca duplicam séries (o `client_id` de cada série é o mesmo em todas as tentativas).
+- O indicador abaixo de "Registrar série" mostra "N pendentes", "Tudo sincronizado" ou "N com erro". Uma série pendente aparece marcada como "Pendente" e sem a carga efetiva, que só a API calcula ([ADR-0004](specs/adr/0004-metricas-de-volume-calculadas-no-backend.md)).
+- Uma série recusada pela API (por exemplo, assistência maior que o peso do perfil) fica em "Hoje" como "Não enviada", com o motivo, e não trava as outras. **"Descartar"** a apaga do aparelho.
+- Depois de cada envio, o app baixa do servidor as séries novas ou alteradas (`GET /sets/changes`). Num aparelho novo, ou depois de limpar os dados do Expo Go, isso repõe o histórico.
+- O catálogo de exercícios fica guardado no aparelho depois do primeiro carregamento com rede.
+- Os dados do aparelho sobrevivem ao "Sair". Se houver séries não enviadas, "Sair" pede confirmação, e elas são enviadas quando o mesmo usuário entrar de novo. Se outro usuário entrar no mesmo aparelho, o app avisa e não envia nem mistura as séries.
+- Depois de atualizar o repositório, rode `make install` e reinicie o `make mobile`: o slice 004 acrescentou `expo-sqlite` e `expo-network`.
 
 **URL da API no app** (`apps/mobile/.env`):
 - no emulador Android, use `http://10.0.2.2:8000` (o padrão), que aponta para a sua máquina;
@@ -102,7 +113,7 @@ Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo
 | `make mobile` | Inicia o Expo dev server |
 | `make test` | Todos os testes: `make test-backend` + `make test-js` |
 | `make test-backend` | Testes do backend (precisa do Postgres; usam o banco `<db>_test`, nunca o de dev) |
-| `make test-js` | Testes do JS (Jest, só lógica pura: sessão, formulários, erros, busca de exercícios) |
+| `make test-js` | Testes do JS (Jest, só lógica pura: sessão, formulários, erros, busca, banco local e sync; o SQL roda no `node:sqlite` do Node 24) |
 | `make lint` | ruff, eslint, prettier e typecheck |
 | `make format` | Formata backend e JS |
 | `make gen-client` | Exporta o OpenAPI e regenera o cliente TS |

@@ -1,6 +1,6 @@
 # Slice 004 — Outbox offline, sync, pull e cache do catálogo
 
-- **Status:** em andamento
+- **Status:** qa
 - **Aprovação da spec:** aprovada em 20/12/2026, com as recomendações de D1 a D7
 - **Histórias do PRD:** US-3.1, US-3.2, US-3.3 (RF-C2, RF-C3, RF-C4; o trecho "mesmo offline" do critério da US-2.1, adiado pelo slice 003)
 - **Depende de:** slice 003; ADR-0002, ADR-0003, ADR-0004, ADR-0006, ADR-0009, ADR-0010, ADR-0014, ADR-0015, ADR-0016
@@ -75,14 +75,14 @@ Do `specs/STATUS.md` e do [handoff do slice 003](../003-registro-serie-online/ha
 ## Critérios de aceite
 
 **API (backend)**
-- [ ] Dada uma série gravada com `updated_at = T`, quando envio o mesmo `client_id` com `updated_at = T + 1 min` e outra carga, então a resposta é `applied`, a linha tem a carga nova e o `server_updated_at` avança; com `updated_at = T` ou `T − 1 min`, a resposta é `ignored` e nada muda (US-3.2).
-- [ ] O mesmo `client_id` enviado 3 vezes com o mesmo payload continua gerando 1 registro (`applied`, `ignored`, `ignored`), como no slice 003.
-- [ ] Um update por LWW passa pelas mesmas validações da criação (exercício existente, sinal da carga pelo `load_type` e peso do perfil, `reps`, nota, datas), com o `422` atômico do slice 003 ou o tratamento da D1.
-- [ ] Se aprovada a D5: uma versão com `deleted_at` e `updated_at` maior marca a série como excluída (ela some do `GET /sets/day`); uma versão mais nova sem `deleted_at` a restaura; uma versão mais antiga depois da exclusão é `ignored` ("edição depois de exclusão", ADR-0006).
-- [ ] `performed_at`, `updated_at` (e `deleted_at`, se a D5 for aprovada) fora da faixa da D7 são recusados com `422`, o código e o campo no `loc`; nada é gravado; `GET /sets/day` nunca responde `500` por causa de uma data gravada pelo push (dívida do slice 003).
-- [ ] `GET /sets/changes` sem cursor devolve todas as séries do usuário (inclusive as excluídas, com `deleted_at`), em ordem estável, em páginas, com o próximo cursor; com o cursor devolvido, só as criadas ou alteradas depois; uma série alterada por LWW volta a aparecer. Séries de outro usuário nunca aparecem. Coberto por teste, inclusive com duas séries com o mesmo `server_updated_at` na fronteira de uma página.
-- [ ] Cursor inválido → `422`. Sem token ou com token inválido → `401`; o teste de proteção de rotas cobre a rota nova sem mudar `PUBLIC_PATHS`.
-- [ ] O cliente TS gerado expõe a rota e os tipos novos (e o `deleted_at`, se aprovada a D5), e `make check-client` passa.
+- [x] Dada uma série gravada com `updated_at = T`, quando envio o mesmo `client_id` com `updated_at = T + 1 min` e outra carga, então a resposta é `applied`, a linha tem a carga nova e o `server_updated_at` avança; com `updated_at = T` ou `T − 1 min`, a resposta é `ignored` e nada muda (US-3.2).
+- [x] O mesmo `client_id` enviado 3 vezes com o mesmo payload continua gerando 1 registro (`applied`, `ignored`, `ignored`), como no slice 003.
+- [x] Um update por LWW passa pelas mesmas validações da criação (exercício existente, sinal da carga pelo `load_type` e peso do perfil, `reps`, nota, datas), com o `422` atômico do slice 003 ou o tratamento da D1.
+- [x] Se aprovada a D5: uma versão com `deleted_at` e `updated_at` maior marca a série como excluída (ela some do `GET /sets/day`); uma versão mais nova sem `deleted_at` a restaura; uma versão mais antiga depois da exclusão é `ignored` ("edição depois de exclusão", ADR-0006).
+- [x] `performed_at`, `updated_at` (e `deleted_at`, se a D5 for aprovada) fora da faixa da D7 são recusados com `422`, o código e o campo no `loc`; nada é gravado; `GET /sets/day` nunca responde `500` por causa de uma data gravada pelo push (dívida do slice 003).
+- [x] `GET /sets/changes` sem cursor devolve todas as séries do usuário (inclusive as excluídas, com `deleted_at`), em ordem estável, em páginas, com o próximo cursor; com o cursor devolvido, só as criadas ou alteradas depois; uma série alterada por LWW volta a aparecer. Séries de outro usuário nunca aparecem. Coberto por teste, inclusive com duas séries com o mesmo `server_updated_at` na fronteira de uma página.
+- [x] Cursor inválido → `422`. Sem token ou com token inválido → `401`; o teste de proteção de rotas cobre a rota nova sem mudar `PUBLIC_PATHS`.
+- [x] O cliente TS gerado expõe a rota e os tipos novos (e o `deleted_at`, se aprovada a D5), e `make check-client` passa.
 
 **App (Android)**
 - [ ] **Offline, na hora (US-2.1):** com o aparelho em modo avião, registro uma série → volto a "Hoje" e ela aparece imediatamente, marcada como pendente, e o indicador mostra "1 pendente".
@@ -95,12 +95,12 @@ Do `specs/STATUS.md` e do [handoff do slice 003](../003-registro-serie-online/ha
 - [ ] **Reinstalação (pull):** com séries no servidor, apago os dados do app (ou reinstalo o Expo Go), entro de novo com rede → "Hoje" mostra as séries do dia; depois, em modo avião e com o app reaberto, elas continuam em "Hoje".
 - [ ] **Catálogo offline:** depois de um carregamento online, em modo avião e com o app reaberto, "Registrar série" abre o seletor com a busca funcionando, e "Exercícios" mostra a lista e o detalhe. Na primeira abertura sem cache e sem rede, o app mostra uma mensagem legível e "Tentar novamente".
 - [ ] **Sessão (D6):** com séries pendentes, "Sair" pede confirmação informando quantas são; depois de entrar de novo com o mesmo usuário, elas são enviadas. Com a sessão expirada durante um sync, volto ao login e as pendências não se perdem.
-- [ ] Testes Jest cobrem: montagem dos lotes em ordem e no limite de 100, interpretação de `applied`/`ignored`/`422`/`409`/`401`/falha de rede, espera entre tentativas, merge do pull com versões locais pendentes (LWW no aparelho), contagem de pendências e as migrations do esquema local.
+- [x] Testes Jest cobrem: montagem dos lotes em ordem e no limite de 100, interpretação de `applied`/`ignored`/`422`/`409`/`401`/falha de rede, espera entre tentativas, merge do pull com versões locais pendentes (LWW no aparelho), contagem de pendências e as migrations do esquema local.
 - [ ] Os itens acima foram verificados pelo dono num aparelho Android físico com Expo Go, com um roteiro no handoff.
 
 **Qualidade e processo**
 - [ ] `make lint`, `make test` e `make check-client` passam localmente e no CI.
-- [ ] Testes de integração do sync no backend cobrem retry, lote parcial (D1), edição depois de exclusão (se D5) e reinstalação via pull (ADR-0006, consequências).
+- [x] Testes de integração do sync no backend cobrem retry, lote parcial (D1), edição depois de exclusão (se D5) e reinstalação via pull (ADR-0006, consequências).
 - [ ] DoD do ADR-0012/0013: README, `STATUS.md` (a dívida das datas do push sai da tabela), PRD, ADR novo se houver decisão de arquitetura, e `handoff.md` com as instruções para o slice 005 (como a outbox recebe update e tombstone, como "Hoje" lê o espelho, onde fica a última série de cada exercício no SQLite).
 
 ## Decisões e premissas do slice
