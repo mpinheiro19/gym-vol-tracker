@@ -1,6 +1,17 @@
-import { Redirect } from 'expo-router';
+import { Button, StyleSheet, View } from 'react-native';
 
-// Temporary: the profile screen replaces this once the session exists.
-export default function Index() {
-  return <Redirect href="/login" />;
+import { useSession } from '../session/SessionProvider';
+
+// Interim: replaced by the profile screen in the next step.
+export default function ProfileScreen() {
+  const { signOut } = useSession();
+  return (
+    <View style={styles.container}>
+      <Button title="Sair" onPress={signOut} />
+    </View>
+  );
 }
+
+const styles = StyleSheet.create({
+  container: { flex: 1, justifyContent: 'center', padding: 24 },
+});
