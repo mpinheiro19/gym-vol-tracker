@@ -277,3 +277,77 @@ def test_database_rejects_invalid_exercises(db_engine: Engine, values: dict[str,
         _new_exercise(session)
         with pytest.raises(IntegrityError):
             session.execute(insert(Exercise).values({"load_type": "external", **values}))
+
+
+# ADR-0002: weight_kg of a set means different things per load_type.
+
+PULL_UP = """
+[[exercise]]
+slug = "pull_up"
+name = "Barra fixa pronada"
+load_type = "bodyweight"
+primary = "back"
+secondary = ["biceps"]
+"""
+
+
+def _log_set(engine: Engine, slug: str, deleted: bool = False) -> None:
+    from datetime import UTC, datetime
+    from uuid import uuid4
+
+    from gymvol.models import User, WorkoutSet
+
+    now = datetime.now(UTC)
+    with Session(engine) as session, session.begin():
+        user = session.scalars(select(User)).first()
+        if user is None:
+            user = User(email="dono@example.com", password_hash="x", name="Dono", weight_kg=80)
+            session.add(user)
+            session.flush()
+        exercise = session.scalars(select(Exercise).where(Exercise.slug == slug)).one()
+        session.add(
+            WorkoutSet(
+                client_id=uuid4(),
+                user_id=user.id,
+                exercise_id=exercise.id,
+                weight_kg=10,
+                reps=8,
+                performed_at=now,
+                updated_at=now,
+                deleted_at=now if deleted else None,
+            )
+        )
+
+
+@pytest.mark.parametrize("deleted", [False, True], ids=["set", "deleted-set"])
+def test_load_type_change_is_refused_for_an_exercise_with_sets(
+    db_engine: Engine, tmp_path: Path, capsys: pytest.CaptureFixture[str], deleted: bool
+) -> None:
+    assert _seed(db_engine, tmp_path, PULL_UP + ROW) == 0
+    _log_set(db_engine, "pull_up", deleted=deleted)
+    capsys.readouterr()
+
+    # Another valid change in the same file must not be written either.
+    changed = PULL_UP.replace('"bodyweight"', '"external"') + ROW.replace(
+        "Remada curvada com barra", "Remada curvada"
+    )
+    assert _seed(db_engine, tmp_path, changed) == 1
+
+    err = capsys.readouterr().err
+    assert "exercise 'pull_up': load_type cannot change from 'bodyweight' to 'external'" in err
+    assert "1 logged set (ADR-0002)" in err
+    assert _exercise(db_engine, "pull_up").load_type == "bodyweight"
+    assert _exercise(db_engine, "barbell_bent_over_row").name == "Remada curvada com barra"
+
+
+def test_load_type_change_is_accepted_without_sets(
+    db_engine: Engine, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _seed(db_engine, tmp_path, PULL_UP + ROW) == 0
+    _log_set(db_engine, "barbell_bent_over_row")
+    capsys.readouterr()
+
+    assert _seed(db_engine, tmp_path, PULL_UP.replace('"bodyweight"', '"external"') + ROW) == 0
+
+    assert capsys.readouterr().out.strip().endswith("0 created, 1 updated, 1 unchanged.")
+    assert _exercise(db_engine, "pull_up").load_type == "external"
