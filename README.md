@@ -10,8 +10,10 @@ O app registra cada série pelo celular, inclusive offline, e calcula por semana
 ## Status
 
 **Fase 1 — MVP Android pessoal.** A Fase 0 está entregue, exceto o SPIKE-01 (infra), que corre em paralelo.
-- Slices concluídos: walking skeleton (000) e auth de usuário único + perfil (001). O usuário é criado por CLI, faz login no app e edita o próprio perfil.
-- Em QA: catálogo de exercícios (002). São 61 exercícios mantidos por um seed versionado, e o app ganhou uma tela "Exercícios" com busca e detalhe.
+- Slices concluídos:
+  - walking skeleton (000);
+  - auth de usuário único + perfil (001): o usuário é criado por CLI, faz login no app e edita o próprio perfil;
+  - catálogo de exercícios (002): 61 exercícios mantidos por um seed versionado, e uma tela "Exercícios" no app com busca e detalhe.
 - Próximo: registro de série online (003).
 
 O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/STATUS.md`](specs/STATUS.md).

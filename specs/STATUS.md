@@ -2,14 +2,14 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 20/12/2026, slice 002 implementado e entregue ao QA
+**Última atualização:** 20/12/2026, slice 002 concluído depois de 1 rodada de QA ([PR #5](https://github.com/mpinheiro19/gym-vol-tracker/pull/5), aguardando merge do dono)
 
 ## Agora
 
 - **Fase:** 1 — MVP Android pessoal. A Fase 0 está entregue, exceto o SPIKE-01, que corre em paralelo e só bloqueia o slice 009
   - Regra: a fase aqui é a do slice em andamento ou do próximo slice (PRD, seção 13). Itens que restam de uma fase anterior ficam listados nesta seção até serem concluídos
-- **Slice em andamento:** 002 — Catálogo de exercícios, em `qa` ([spec](slices/002-catalogo-exercicios/spec.md) · [plan](slices/002-catalogo-exercicios/plan.md) · [handoff (rascunho)](slices/002-catalogo-exercicios/handoff.md); branch `slice/002-catalogo-exercicios`). Pendente do dono: verificação no Android físico
-- **Próximo slice:** 003 — Registro de série online (spec ainda não escrita)
+- **Slice em andamento:** nenhum
+- **Próximo slice:** 003 — Registro de série online (spec ainda não escrita; ler o [handoff do 002](slices/002-catalogo-exercicios/handoff.md))
 - **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
 
 ## Mapa de slices
@@ -29,7 +29,7 @@ Status possíveis:
 |---|---|---|---|
 | 000 | [Walking skeleton](slices/000-walking-skeleton/spec.md) | Fase 0 | concluído |
 | 001 | [Auth de usuário único + perfil](slices/001-auth-perfil/spec.md) | US-6.1, US-6.4 | concluído |
-| 002 | [Catálogo de exercícios (13 grupos, seed, seletor)](slices/002-catalogo-exercicios/spec.md) | US-1.1, US-1.2 | qa |
+| 002 | [Catálogo de exercícios (13 grupos, seed, seletor)](slices/002-catalogo-exercicios/spec.md) | US-1.1, US-1.2 | concluído |
 | 003 | Registro de série online (aquecimento, peso corporal, assistido) | US-2.1, US-2.3, US-2.5 | planejado |
 | 004 | Outbox offline + sync + pull + cache do catálogo no SQLite (decisão D2 do slice 002) | US-3.1, US-3.2, US-3.3 | planejado |
 | 005 | Repetir série, editar e excluir | US-2.2, US-2.4 | planejado |
@@ -59,3 +59,4 @@ Status possíveis:
 |---|---|---|---|
 | 20/12/2026 | 000 — Walking skeleton | App Expo → cliente gerado → FastAPI `/health` → Postgres, rodando localmente; CI com checagem de contrato; verificado num Android físico; QA em 3 rodadas (ADR-0013) | [handoff](slices/000-walking-skeleton/handoff.md) · [qa](slices/000-walking-skeleton/qa.md) |
 | 20/12/2026 | 001 — Auth de usuário único + perfil | Usuário criado por CLI; login, refresh rotacionado e logout com bloqueio de força bruta; rotas protegidas por padrão (ADR-0014); perfil editável; app com Expo Router, sessão no secure store e Jest; verificado num Android físico; QA em 2 rodadas | [handoff](slices/001-auth-perfil/handoff.md) · [qa](slices/001-auth-perfil/qa.md) |
+| 20/12/2026 | 002 — Catálogo de exercícios | 13 grupos por migration; 61 exercícios num seed TOML versionado (`make seed`, atômico e idempotente, nunca apaga; ADR-0017); `GET /exercises`; tela "Exercícios" com busca sem acentos e detalhe; dívida do limitador de login do slice 001 resolvida; verificado num Android físico; QA em 1 rodada | [handoff](slices/002-catalogo-exercicios/handoff.md) · [qa](slices/002-catalogo-exercicios/qa.md) |

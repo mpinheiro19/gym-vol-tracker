@@ -1,9 +1,7 @@
 # Handoff — Slice 002 — Catálogo de exercícios
 
-> **Rascunho para o QA** (ADR-0013). Finalizar no fechamento: data, PR, resultado do QA, CI e a verificação do dono no aparelho.
-
-- **Concluído em:** — (em QA)
-- **Commits/PR:** branch `slice/002-catalogo-exercicios` (PR a abrir com o OK do dono)
+- **Concluído em:** 20/12/2026, depois de 1 rodada de QA ([qa.md](qa.md)), "aprovado com ressalvas" e sem bloqueantes
+- **Commits/PR:** [#5](https://github.com/mpinheiro19/gym-vol-tracker/pull/5) (branch `slice/002-catalogo-exercicios`)
 
 ## Entregue
 
@@ -24,8 +22,12 @@
 - **Dívida do slice 001 (D4):** um login que termina em erro do servidor não conta mais para o bloqueio (`LoginRateLimiter.cancel_attempt`).
 - **Documentos:** ADR-0017; PRD v1.5 (escopo do `user_id`) e v1.6 (`slug` na seção 10; seed inicial feito); README; `STATUS.md`.
 - **Testes:** 168 no backend (57 novos) e 56 no JS (15 novos).
+- **QA:** 1 rodada, "aprovado com ressalvas". Os 2 achados menores foram respondidos com documentação: renomeação em cadeia no README e o passo de sair e entrar de novo no roteiro do dono.
 
 ## Critérios de aceite
+
+Verificados pelo dev e reverificados pelo QA na rodada 1:
+
 
 - [x] **13 grupos e `test_migrations`:** `test_migrations.py` compara os grupos com uma tabela literal do ADR-0001 (oráculo independente da migration), cobre upgrade e downgrade das 3 tabelas e verifica que os grupos sobrevivem ao `TRUNCATE` das fixtures.
 - [x] **Seed num banco vazio:** `test_catalog_seed.py::test_repository_file_seeds_an_empty_catalog` (saída `0`, `61 created, 0 updated, 0 unchanged`, 1 primário `1.0` e secundários `0.5` por exercício). Manual: `make seed` no banco de dev e conferência no `psql` (13 grupos; supino reto com `chest 1.00`, `triceps 0.50` e `front_side_delts 0.50`).
@@ -37,14 +39,14 @@
 - [x] **Leitura do catálogo:** `test_catalog_api.py` (61 itens, campos, ordem dos músculos, `contribution` numérica, inativos incluídos, catálogo vazio). Manual: `curl` com token → 61 itens.
 - [x] **`401` sem token:** `test_route_protection.py` cobre `GET /exercises` (asserção explícita), sem mudar `PUBLIC_PATHS`. Manual: `curl` sem token → `401`.
 - [x] **Cliente gerado:** `make check-client` passa; `test_catalog_api.py::test_contract_types` (`operationId`, `type: number`, `enum`).
-- [ ] **App no Android físico (Expo Go): pendente do dono.** Evidências do dev:
+- [x] **App no Android físico (Expo Go): verificado pelo dono em 20/12/2026.** O dono seguiu o roteiro abaixo (lista, busca, detalhe, exercício inativo, API parada, sair e entrar de novo, sessão expirada) e confirmou que tudo funcionou. Evidências do dev, antes:
   - teste Jest da busca e da ordenação (`search.test.ts`);
   - teste Jest temporário, não commitado, com o cliente gerado contra a API local e o catálogo real: 61 exercícios; "elevacao" → as 6 elevações; "SUPINO" → os 6 supinos; "supino halteres" → 2; a lista começa por "Abdominal na máquina / Abdômen";
   - `expo export --platform android` sem erros.
 - [x] **D4:** `test_auth.py::test_server_errors_do_not_count_towards_the_block` (6 logins com o banco inalcançável → `500`; depois, com o banco de volta, o login certo → `200`). O teste falha sem a correção (`429`). Testes unitários de `cancel_attempt` em `test_rate_limit.py`. A dívida saiu do `STATUS.md`.
-- [ ] **CI verde:** a verificar depois do push.
+- [x] **CI verde:** `backend` e `js` com `success` no commit `01610f2`, o último com mudança de código (registrado pelo QA na rodada 1). Os commits seguintes são só de documentação.
 
-### Roteiro de verificação do dono (Expo Go)
+### Roteiro de verificação do dono (Expo Go), executado em 20/12/2026
 
 Antes: `make migrate` (migration `0003`) e `make seed`.
 
@@ -88,9 +90,9 @@ Antes: `make migrate` (migration `0003`) e `make seed`.
 
 ## Checklist do DoD (ADR-0012 + ADR-0013)
 
-- [ ] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md))
-- [ ] Critérios de aceite verificados (os do app, pendentes do dono)
-- [ ] Testes e lint passando (local: sim; CI: a verificar)
+- [x] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md)): 1 rodada, "aprovado com ressalvas"
+- [x] Critérios de aceite verificados (os do app, pelo dono num Android físico)
+- [x] Testes e lint passando (local + CI)
 - [x] `specs/STATUS.md` atualizado
 - [x] `README.md` atualizado
 - [x] ADRs novos para decisões de arquitetura: 0017

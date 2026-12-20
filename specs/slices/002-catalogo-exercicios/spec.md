@@ -1,6 +1,6 @@
 # Slice 002 — Catálogo de exercícios
 
-- **Status:** qa
+- **Status:** concluído
 - **Aprovação da spec:** aprovada em 20/12/2026, com as recomendações das decisões D1–D4; na D1, o dono conferiu o anexo A contra a lista de exercícios que usa, e os 5 que faltavam foram incluídos (itens 57–61)
 - **Histórias do PRD:** US-1.1, US-1.2 (RF-A1, RF-A2, RF-A3)
 - **Depende de:** slice 001; ADR-0001, ADR-0002, ADR-0004, ADR-0008, ADR-0009, ADR-0010, ADR-0014, ADR-0015, ADR-0016
@@ -82,19 +82,19 @@ Do `specs/STATUS.md` e do [handoff do slice 001](../001-auth-perfil/handoff.md):
 - [x] O cliente TS gerado expõe a rota e os tipos do catálogo, e `make check-client` passa.
 
 **App (Android)**
-- [ ] Dado que estou logado, então chego à tela "Exercícios" a partir da área logada, e o perfil continua acessível.
-- [ ] A tela lista só os exercícios **ativos**, em ordem alfabética, cada um com o nome e o grupo primário.
-- [ ] Quando digito na busca, então a lista mostra os exercícios cujo nome contém o texto em qualquer posição, sem diferenciar maiúsculas nem acentos ("elevacao" acha "Elevação lateral com halteres"; "SUPINO" acha todos os supinos). Sem resultado, aparece uma mensagem; apagar a busca volta a lista completa. Coberto por teste Jest da função de busca.
-- [ ] Quando toco num exercício, então vejo o tipo de carga em português ("Carga externa" ou "Peso corporal") e os músculos, com o primário separado dos secundários.
-- [ ] Com a API parada ou com um erro HTTP, vejo uma mensagem legível em português e uma opção de tentar de novo, sem crash. Com a sessão expirada, volto ao login como no slice 001.
-- [ ] Os itens acima foram verificados pelo dono num aparelho Android físico com Expo Go.
+- [x] Dado que estou logado, então chego à tela "Exercícios" a partir da área logada, e o perfil continua acessível.
+- [x] A tela lista só os exercícios **ativos**, em ordem alfabética, cada um com o nome e o grupo primário.
+- [x] Quando digito na busca, então a lista mostra os exercícios cujo nome contém o texto em qualquer posição, sem diferenciar maiúsculas nem acentos ("elevacao" acha "Elevação lateral com halteres"; "SUPINO" acha todos os supinos). Sem resultado, aparece uma mensagem; apagar a busca volta a lista completa. Coberto por teste Jest da função de busca.
+- [x] Quando toco num exercício, então vejo o tipo de carga em português ("Carga externa" ou "Peso corporal") e os músculos, com o primário separado dos secundários.
+- [x] Com a API parada ou com um erro HTTP, vejo uma mensagem legível em português e uma opção de tentar de novo, sem crash. Com a sessão expirada, volto ao login como no slice 001.
+- [x] Os itens acima foram verificados pelo dono num aparelho Android físico com Expo Go.
 
 **Dívida do limitador de login (D4)**
 - [x] Um login que termina em `500` (ex.: a sessão do banco levanta erro) não conta para o bloqueio de 5 tentativas, com teste automatizado; a dívida sai do `STATUS.md`.
 
 **Qualidade e processo**
-- [ ] `make lint`, `make test` e `make check-client` passam localmente e no CI.
-- [ ] DoD do ADR-0012/0013: README (comando de seed e manutenção do catálogo), `STATUS.md`, PRD (seção 10 e histórico), ADR novo se houver decisão de arquitetura, e `handoff.md` com as instruções para o slice 003 (rota e tipos do catálogo, componente da lista reutilizável como seletor, guarda do `load_type`).
+- [x] `make lint`, `make test` e `make check-client` passam localmente e no CI.
+- [x] DoD do ADR-0012/0013: README (comando de seed e manutenção do catálogo), `STATUS.md`, PRD (seção 10 e histórico), ADR novo se houver decisão de arquitetura, e `handoff.md` com as instruções para o slice 003 (rota e tipos do catálogo, componente da lista reutilizável como seletor, guarda do `load_type`).
 
 ## Decisões e premissas do slice
 

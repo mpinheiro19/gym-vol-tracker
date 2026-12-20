@@ -154,7 +154,7 @@ Cada tarefa termina com `make lint` e os testes da área passando, e vira um ou 
 9. [x] **Lógica pura do app:** `src/catalog/search.ts` e testes Jest.
 10. [x] **Telas:** `CatalogProvider`, `ExerciseList`, `exercises/index.tsx`, `exercises/[id].tsx`, botão no cabeçalho do perfil. Validar `pnpm exec expo export --platform android` sem erros.
 11. [x] **ADR-0017** e índice dos ADRs; **PRD** v1.6.
-12. [ ] **Fechamento antes do QA**
+12. [x] **Fechamento antes do QA**
     - README (ver "Documentação").
     - Rascunho do `handoff.md`, com as instruções para o slice 003: `GET /exercises` e os tipos; `useCatalog()` e `ExerciseList` como seletor; recusar troca de `load_type` de exercício com séries (ADR-0002), no seed; incluir `workout_sets` no `TRUNCATE`; o `exercise_id` das séries referencia exercícios que nunca são apagados.
     - `STATUS.md` (002 em `qa`) e critérios marcados na spec.
