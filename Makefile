@@ -2,7 +2,7 @@ UV := uv run --project backend
 API_HOST ?= 0.0.0.0
 API_PORT ?= 8000
 
-.PHONY: install db-up db-down migrate create-user set-password api mobile gen-client check-client lint test format
+.PHONY: install db-up db-down migrate create-user set-password api mobile gen-client check-client lint test test-backend test-js format
 
 install: ## Install backend and JS dependencies
 	uv sync --project backend
@@ -44,8 +44,13 @@ lint: ## Lint and format-check everything, plus typecheck
 	pnpm format:check
 	pnpm typecheck
 
-test: ## Run backend tests (needs `make db-up`)
+test: test-backend test-js ## Run all tests (backend needs `make db-up`)
+
+test-backend: ## Run backend tests (needs `make db-up`)
 	$(UV) pytest backend
+
+test-js: ## Run JS tests (Jest; pure logic only)
+	pnpm test
 
 format: ## Auto-format backend and JS
 	$(UV) ruff format backend
