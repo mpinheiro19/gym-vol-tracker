@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react';
 
-import { classifyError, rejectNonJsonResponses } from '../api/errors';
+import { classifyError, HttpStatusError, rejectNonJsonResponses } from '../api/errors';
 import { failureFromResponse, type RequestFailure } from '../api/messages';
 import { createAuthedFetch, type RefreshResult } from './authFetch';
 import { createTokenStore } from './tokenStore';
@@ -72,7 +72,7 @@ export function SessionProvider({ apiUrl, children }: { apiUrl: string; children
       }
       if (response.status === 401) return { kind: 'rejected' };
       // A 5xx is not a verdict on the session: keep it and let the caller show the error.
-      throw new Error(`refresh failed with HTTP ${response.status}`);
+      throw new HttpStatusError(response.status);
     }
 
     const authedFetch = createAuthedFetch({

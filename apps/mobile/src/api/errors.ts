@@ -10,6 +10,14 @@ export class UnexpectedResponseError extends Error {
   }
 }
 
+/** The API answered with an error status where the caller cannot return the response itself. */
+export class HttpStatusError extends Error {
+  constructor(readonly status: number) {
+    super(`HTTP ${status}`);
+    this.name = 'HttpStatusError';
+  }
+}
+
 function hasBody(response: Response): boolean {
   return response.status !== 204 && response.headers.get('content-length') !== '0';
 }
@@ -36,7 +44,11 @@ function isAbort(err: unknown): boolean {
 
 /** Tell "the server answered something unexpected" apart from "the server was not reached". */
 export function classifyError(err: unknown): ErrorKind {
-  if (err instanceof UnexpectedResponseError || err instanceof SyntaxError) {
+  if (
+    err instanceof UnexpectedResponseError ||
+    err instanceof HttpStatusError ||
+    err instanceof SyntaxError
+  ) {
     return 'http';
   }
   if (isAbort(err)) {

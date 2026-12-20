@@ -1,6 +1,11 @@
 import { createApiClient } from '@gymvol/api-client';
 
-import { classifyError, rejectNonJsonResponses, UnexpectedResponseError } from '../errors';
+import {
+  classifyError,
+  HttpStatusError,
+  rejectNonJsonResponses,
+  UnexpectedResponseError,
+} from '../errors';
 
 function clientAnswering(response: Response) {
   return createApiClient('http://api.test', {
@@ -50,6 +55,11 @@ describe('classifyError', () => {
   it('classifies unexpected bodies as http', () => {
     expect(classifyError(new UnexpectedResponseError(200))).toBe('http');
     expect(classifyError(new SyntaxError('Unexpected token <'))).toBe('http');
+  });
+
+  it('classifies an error status (e.g. a 5xx during token renewal) as http', () => {
+    // QA round 1, finding 2: it used to show as "could not connect".
+    expect(classifyError(new HttpStatusError(503))).toBe('http');
   });
 
   it('classifies aborts as timeout', () => {
