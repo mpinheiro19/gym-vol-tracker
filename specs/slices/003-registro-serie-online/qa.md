@@ -84,6 +84,8 @@
 
 | # | Ação | Commit / justificativa |
 |---|---|---|
-| 1 | | |
-| 2 | | |
-| 3 | | |
+| 1 | **Corrigido.** O `clientId` e o `performedAt` subiram para `NewSetScreen`, como o `form`, e sobrevivem a "Trocar exercício". O `SetForm` recebe o id e duas funções (`stampPerformedAt`, `clearPerformedAt`) em vez da ref, para não mutar uma prop (regra do React Compiler). A frase do handoff passa a valer como está. O roteiro do dono ganhou a conferência no passo 8. | `e7a7c1a` |
+| 2 | **Corrigido.** `GET /sets/day` responde `422` com `loc = ["query", "date"]` e `type: date_out_of_range` quando o dia não cabe num `datetime` UTC. Testes: `9999-12-31` no parametrizado de datas inválidas e `0001-01-01` com o fuso `Asia/Tokyo`. | `2781aeb` |
+| 3 | **Corrigido.** Depois de um `422 performed_at_in_future`, o app limpa o `performedAt`, e a próxima tentativa pega a hora nova (o `client_id` continua o mesmo, e nada foi gravado na recusa). | `e7a7c1a` |
+
+Os dois desvios sem efeito (nome padrão da restrição única e asserções de contrato em `test_sets_sync.py`) foram registrados no handoff. Como a resposta muda código, há nova rodada de QA (`CLAUDE.md`).

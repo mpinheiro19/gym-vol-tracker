@@ -18,10 +18,11 @@
 - **App:**
   - "Hoje" (`src/app/index.tsx`) é a tela inicial: "Registrar série" no topo, lista do dia (exercício, carga formatada, horário, "Aquecimento" e nota), recarga a cada foco (`useFocusEffect`), estados de carregamento, erro com "Tentar novamente" e "Nenhuma série hoje.". Título "Hoje · DD/MM". Links "Exercícios" e "Perfil" no cabeçalho.
   - Perfil movido sem mudança para `src/app/profile.tsx`.
-  - "Registrar série" (`src/app/sets/new.tsx`): seletor (`ExerciseList`, só ativos) e formulário com "Trocar exercício", carga ou sobrecarga com botão "±", repetições, "Aquecimento", nota com contador e "Salvar". O `client_id` (`expo-crypto` `randomUUID`) é gerado uma vez por tela; `performed_at` fica fixo no primeiro "Salvar"; `updated_at` é o momento de cada envio.
+  - "Registrar série" (`src/app/sets/new.tsx`): seletor (`ExerciseList`, só ativos) e formulário com "Trocar exercício", carga ou sobrecarga com botão "±", repetições, "Aquecimento", nota com contador e "Salvar". O `client_id` (`expo-crypto` `randomUUID`) é gerado uma vez por tela e sobrevive a "Trocar exercício" (QA rodada 1, achado 1); `performed_at` fica fixo no primeiro "Salvar" (e é refeito depois de uma recusa por relógio adiantado, achado 3); `updated_at` é o momento de cada envio.
   - Lógica pura com Jest em `src/sets/`: `setForm.ts`, `setErrors.ts` e `format.ts`.
 - **Documentos:** PRD v1.7, README, `STATUS.md`.
-- **Testes:** 256 no backend (88 novos) e 85 no JS (29 novos).
+- **Testes:** 258 no backend (90 novos) e 85 no JS (29 novos).
+- **QA:** rodada 1 "aprovado com ressalvas"; os 3 achados foram corrigidos (`e7a7c1a`, `2781aeb`) e vão para a rodada 2.
 
 ## Critérios de aceite
 
@@ -36,7 +37,7 @@ Verificados pelo dev; o QA reverifica.
 - [x] **Carga efetiva (D2):** `test_sets_day.py::test_us_2_5_examples_with_effective_load` (90, 80, 60 e 10; depois de mudar o perfil para 75 kg, 85, 75, 55 e 10).
 - [x] **Aquecimento:** `test_warmup_flag_and_notes_are_stored` e `test_set_fields`.
 - [x] **Fuso:** `test_day_follows_the_profile_time_zone` (domingo 23:30 em `America/Sao_Paulo` fica no domingo; 00:10 de segunda fica na segunda), `test_day_uses_another_time_zone_when_the_profile_changes`, `test_day_bounds_handle_dst_days`.
-- [x] **Leitura do dia:** só do usuário, ordem cronológica, exercício inativo com nome e `load_type`, excluídas ocultas, `date` inválido → `422`, padrão = hoje.
+- [x] **Leitura do dia:** só do usuário, ordem cronológica, exercício inativo com nome e `load_type`, excluídas ocultas, `date` inválido ou fora do intervalo de `datetime` (`9999-12-31`, `0001-01-01` a leste de UTC) → `422` (achado 2), padrão = hoje.
 - [x] **`401`:** `test_route_protection.py` com asserções explícitas para as duas rotas; manual com `curl` → `401` nas duas.
 - [x] **Contrato:** `make check-client` passa; `test_sets_sync.py::test_contract_types`.
 - [ ] **App no Android físico (Expo Go):** pendente do dono (roteiro abaixo). Evidências do dev: testes Jest de `setForm`, `setErrors` e `format`; `expo export --platform android` sem erros.
@@ -53,7 +54,7 @@ Antes: `make migrate` (migration `0004`) e `make seed`, com a API rodando (`make
 5. Barra fixa pronada com `−80` (pelo "±") → a API recusa, e o app mostra "A assistência precisa ser menor que o seu peso do perfil." sem sair da tela.
 6. Validação local, sem envio: repetições vazias e `0`; carga `-5` num exercício externo; carga `abc`; nota longa (o campo para em 300; o contador mostra `300/300`) → mensagens junto aos campos.
 7. Uma série com "Aquecimento" ligado e uma nota → na lista, "Aquecimento" e a nota.
-8. "Trocar exercício" no formulário volta à lista sem perder carga e repetições.
+8. "Trocar exercício" no formulário volta à lista sem perder carga e repetições. Para conferir que o `client_id` se mantém (QA rodada 1, achado 1): pare a API, toque "Salvar" (falha de conexão), troque o exercício e volte ao mesmo, suba a API e salve → **uma** série só.
 9. Parar a API → registrar uma série → mensagem "Não foi possível conectar à API…", campos preenchidos → subir a API → "Salvar" de novo → volta a "Hoje" com **uma** série. Conferir no `psql`: `SELECT client_id, count(*) FROM workout_sets GROUP BY 1 HAVING count(*) > 1;` não retorna nada.
 10. Mudar o peso do perfil para 75 kg → voltar a "Hoje" → as séries da barra fixa mostram 85, 75 e 55 kg efetivos. Voltar o peso para 80 kg.
 11. Sessão expirada (`ACCESS_TOKEN_TTL_MINUTES=1` e `make set-password`, como no slice 001) → volta ao login com o aviso. Entrar de novo → "Hoje" carrega normalmente.
@@ -64,6 +65,8 @@ Antes: `make migrate` (migration `0004`) e `make seed`, com a API rodando (`make
 - **Nota longa no banco:** o `varchar(300)` recusa a nota antes do `CHECK` (erro `DataError`, não `IntegrityError`). O teste espera o erro certo para cada caso. O `CHECK` fica como guarda, caso o tipo mude.
 - **Datas fixas dos testes do dia:** usam 21/12/2025 (domingo), porque um domingo 23:30 de 2026 ainda estaria no futuro e seria recusado pela regra P4.
 - **Mensagens de erro de `exercise_id` e `performed_at`** aparecem na área de mensagem do formulário, porque esses campos não aparecem no formulário.
+- **Nome da restrição única:** ficou o padrão do Postgres (`workout_sets_client_id_key`), não o `uq_workout_sets_client_id` do plan. Sem efeito no comportamento.
+- **Asserções de contrato** ficaram em `test_sets_sync.py::test_contract_types`, não em `test_openapi_export.py`, seguindo o padrão do slice 002 (`test_catalog_api.py::test_contract_types`).
 - **`decimal_number`** (antes `_decimal_number`) de `gymvol.profile_rules` virou público para ser reutilizado pelas regras da série.
 - **Ambiente do dev:** Docker indisponível (Postgres 16 local, como no slice 002); `uv` 0.14 via `pip`; Node 22 (o pnpm só avisa).
 
