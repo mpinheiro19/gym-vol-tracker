@@ -9,7 +9,7 @@ O app registra cada série pelo celular, inclusive offline, e calcula por semana
 
 ## Status
 
-**Fase 0 — Fundação técnica.** O walking skeleton (slice 000) está implementado, faltando só a conferência no emulador: o app Expo chama a API, que verifica o Postgres, tudo rodando localmente e com CI. Ainda não há funcionalidades de produto; a próxima é auth + perfil (slice 001).
+**Fase 0 — Fundação técnica.** O walking skeleton (slice 000) está concluído: o app Expo chama a API, que verifica o Postgres, tudo rodando localmente e com CI. Ainda não há funcionalidades de produto; a próxima é auth + perfil (slice 001).
 O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/STATUS.md`](specs/STATUS.md).
 
 ## Stack
@@ -59,11 +59,12 @@ make api                                          # API em http://localhost:8000
 
 Confira a API: `curl localhost:8000/health` deve responder `{"status":"ok","database":"ok"}`.
 
-Em outro terminal, rode `make mobile` e pressione `a` para abrir no emulador Android. A tela deve mostrar **"API: ok · Banco: ok"**.
+Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo Go. No **emulador**, pressione `a`. A tela deve mostrar **"API: ok · Banco: ok"**.
 
 **URL da API no app** (`apps/mobile/.env`):
 - no emulador Android, use `http://10.0.2.2:8000` (o padrão), que aponta para a sua máquina;
-- em aparelho físico, use `http://<IP-da-sua-máquina-na-rede>:8000`. O `make api` já escuta em `0.0.0.0`.
+- em aparelho físico, use `http://<IP-da-sua-máquina-na-rede>:8000` (veja com `hostname -I`). O celular precisa estar no mesmo Wi-Fi. O `make api` já escuta em `0.0.0.0`.
+- com firewall (`ufw`) ativo, libere para a rede local as portas `8000` (API) e `8081` (Metro). Exemplo: `sudo ufw allow from 192.168.0.0/24 to any port 8000 proto tcp` e o mesmo para a 8081.
 
 ### Comandos
 

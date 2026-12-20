@@ -2,13 +2,13 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 20/12/2026, slice 000 implementado, com CI verde ([PR #1](https://github.com/mpinheiro19/gym-vol-tracker/pull/1)); falta a verificação no emulador pelo dono
+**Última atualização:** 20/12/2026, slice 000 concluído ([PR #1](https://github.com/mpinheiro19/gym-vol-tracker/pull/1))
 
 ## Agora
 
 - **Fase:** 0 — Fundação técnica
-- **Slice em andamento:** 000 — Walking skeleton (aguardando o dono conferir o app no emulador Android; ver o [handoff](slices/000-walking-skeleton/handoff.md))
-- **Próximo slice:** 001 — Auth de usuário único + perfil
+- **Slice em andamento:** nenhum
+- **Próximo slice:** 001 — Auth de usuário único + perfil (spec ainda não escrita; herda a decisão sobre o `/health` público)
 - **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
 
 ## Mapa de slices
@@ -25,7 +25,7 @@ Status possíveis:
 
 | # | Slice | Histórias do PRD | Status |
 |---|---|---|---|
-| 000 | [Walking skeleton](slices/000-walking-skeleton/spec.md) | Fase 0 | em andamento |
+| 000 | [Walking skeleton](slices/000-walking-skeleton/spec.md) | Fase 0 | concluído |
 | 001 | Auth de usuário único + perfil | US-6.1, US-6.4 | planejado |
 | 002 | Catálogo de exercícios (13 grupos, seed, seletor) | US-1.1, US-1.2 | planejado |
 | 003 | Registro de série online (aquecimento, peso corporal, assistido) | US-2.1, US-2.3, US-2.5 | planejado |
@@ -56,4 +56,4 @@ Status possíveis:
 
 | Data | Slice | Resumo | Handoff |
 |---|---|---|---|
-| — | — | — | — |
+| 20/12/2026 | 000 — Walking skeleton | App Expo → cliente gerado → FastAPI `/health` → Postgres, rodando localmente; CI com checagem de contrato; verificado num Android físico | [handoff](slices/000-walking-skeleton/handoff.md) |

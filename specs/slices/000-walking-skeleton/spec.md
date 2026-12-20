@@ -1,6 +1,6 @@
 # Slice 000 — Walking skeleton
 
-- **Status:** em andamento
+- **Status:** concluído (20/12/2026)
 - **Aprovação da spec:** aprovada em 20/12/2026
 - **Histórias do PRD:** Fase 0, Fundação técnica (seção 13)
 - **Depende de:** ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0012
@@ -57,7 +57,7 @@ Nenhum, é o primeiro slice. Decisões que se aplicam a ele:
 
 - [x] Dado um clone limpo e os pré-requisitos do README, quando sigo "Como rodar", então a API sobe e `GET /health` responde `200` com `{"status": "ok", "database": "ok"}`.
 - [x] Dado o Postgres parado, quando chamo `GET /health`, então a resposta é `503` com `{"status": "degraded", "database": "unavailable"}`.
-- [ ] Dado o app rodando no emulador Android com a API no ar, então a tela mostra "API: ok · Banco: ok". Com a API parada, mostra um estado de erro legível, sem crash.
+- [x] Dado o app rodando no emulador Android com a API no ar, então a tela mostra "API: ok · Banco: ok". Com a API parada, mostra um estado de erro legível, sem crash. _(Verificado num aparelho Android físico com Expo Go, em vez do emulador; ver o handoff.)_
 - [x] Quando altero um schema de resposta da API e não regenero o cliente, então o CI falha na checagem do cliente gerado.
 - [x] `make lint` e `make test` passam localmente e no CI.
 - [x] O `pytest` roda contra o Postgres real e cobre os dois casos do `/health`.

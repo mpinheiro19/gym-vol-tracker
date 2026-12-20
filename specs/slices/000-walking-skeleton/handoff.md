@@ -23,7 +23,7 @@
 
 - [x] **Clone limpo + README → `200`:** verificado seguindo só o README num clone novo (`make install`, `db-up`, `migrate`, `lint`, `test`, `check-client`, `api` e `curl`). A única adaptação foi a porta 5433 no `.env`, para não colidir com o Postgres de dev já rodando.
 - [x] **Postgres parado → `503`:** verificado com `make db-down`, com resposta em ~0,01 s, e voltou a `200` com `make db-up`. Também está coberto por `test_health_degraded_when_database_unreachable`.
-- [ ] **App no emulador mostra "API: ok · Banco: ok" e um erro legível com a API parada:** **pendente de verificação pelo dono**, porque a máquina de desenvolvimento não tem emulador Android. Evidência parcial: o `expo export --platform android` gera o bundle (1,5 MB, Hermes) com o cliente do workspace resolvido, a URL `10.0.2.2:8000` inlinada e a tela de status. O typecheck cobre os quatro estados.
+- [x] **App no Android mostra "API: ok · Banco: ok" e um erro legível com a API parada:** verificado pelo dono em 20/12/2026 num **aparelho Android físico com Expo Go** (mesma rede Wi-Fi, `EXPO_PUBLIC_API_URL=http://<IP-da-LAN>:8000`), em vez do emulador, que não está instalado na máquina de desenvolvimento. Os três estados apareceram corretamente: ok, degraded (com `make db-down`) e erro com a API parada. Antes disso, o `expo export --platform android` já tinha gerado o bundle sem erros.
 - [x] **CI falha com cliente desatualizado:** o [PR #2](https://github.com/mpinheiro19/gym-vol-tracker/pull/2) (descartável, fechado sem merge) adicionou um campo ao `HealthResponse` sem regenerar o cliente. O job `js` falhou só na etapa "Generated API client is up to date", com o diff do `openapi.json` e do `schema.d.ts` ([run 50580079128](https://github.com/mpinheiro19/gym-vol-tracker/actions/runs/50580079128)). Os testes do backend também falharam, porque comparam o corpo exato do `/health`.
 - [x] **`make lint` e `make test` no CI:** jobs `backend/test` ([run 50580075216](https://github.com/mpinheiro19/gym-vol-tracker/actions/runs/50580075216)) e `js/check` ([run 50580075060](https://github.com/mpinheiro19/gym-vol-tracker/actions/runs/50580075060)) verdes no PR #1.
 - [x] **pytest contra Postgres real cobrindo `/health`:** 4 testes (`200`, `503`, migrations up/down e export sem banco).
@@ -45,7 +45,6 @@
 
 ## Dívidas técnicas criadas
 
-- **Verificação visual no emulador Android pendente.** O dono deve conferir seguindo o README. Se falhar, o slice 001 começa corrigindo isso.
 - **`openapi-typescript` com `typescript@6` fora do range de peer declarado.** Revisar quando sair uma versão do `openapi-typescript` que declare suporte à 6.
 
 ## Para o próximo slice
@@ -58,11 +57,12 @@
   - dependências com `pnpm expo install` dentro de `apps/mobile`;
   - ainda não há navegação. O `AGENTS.md` do Expo recomenda o Expo Router (`src/app/`), mas isso ainda não foi decidido; fica para o primeiro slice com mais de uma tela;
   - o TanStack Query ainda não foi adicionado. Entra quando houver dados para cachear (ADR-0010).
+- **Fluxo de dev no Android:** o dono usa um **celular físico com Expo Go**, não o emulador (a máquina tem 5,6 GB de RAM, apertado para emulador). O `apps/mobile/.env` aponta para o IP da máquina na LAN. Se o `ufw` estiver ativo, as portas 8000 (API) e 8081 (Metro) precisam estar liberadas para a rede local. Se o IP mudar, atualize o `.env` e reinicie o `make mobile`.
 - **Ambiente:** pnpm via `corepack enable` (no Linux sem sudo: `corepack enable --install-directory ~/.local/bin`). O uv precisa ser ≥ 0.14.
 
 ## Checklist do DoD (ADR-0012)
 
-- [ ] Critérios de aceite verificados _(um pendente do dono: emulador)_
+- [x] Critérios de aceite verificados
 - [x] Testes e lint passando (local + CI)
 - [x] `specs/STATUS.md` atualizado
 - [x] `README.md` atualizado
