@@ -8,7 +8,7 @@
 
 - **Fase:** 0 — Fundação técnica
 - **Slice em andamento:** nenhum
-- **Próximo slice:** 001 — Auth de usuário único + perfil (spec ainda não escrita; herda a decisão sobre o `/health` público)
+- **Próximo slice:** 001 — Auth de usuário único + perfil ([spec](slices/001-auth-perfil/spec.md) escrita, aguardando aprovação do dono; inclui as decisões sobre o `/health` público e a navegação no app)
 - **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
 
 ## Mapa de slices
@@ -27,7 +27,7 @@ Status possíveis:
 | # | Slice | Histórias do PRD | Status |
 |---|---|---|---|
 | 000 | [Walking skeleton](slices/000-walking-skeleton/spec.md) | Fase 0 | concluído |
-| 001 | Auth de usuário único + perfil | US-6.1, US-6.4 | planejado |
+| 001 | [Auth de usuário único + perfil](slices/001-auth-perfil/spec.md) | US-6.1, US-6.4 | spec |
 | 002 | Catálogo de exercícios (13 grupos, seed, seletor) | US-1.1, US-1.2 | planejado |
 | 003 | Registro de série online (aquecimento, peso corporal, assistido) | US-2.1, US-2.3, US-2.5 | planejado |
 | 004 | Outbox offline + sync + pull | US-3.1, US-3.2, US-3.3 | planejado |
