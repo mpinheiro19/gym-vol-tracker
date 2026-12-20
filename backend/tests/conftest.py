@@ -94,7 +94,7 @@ def db_engine(migrated_engine: Engine) -> Engine:
         # test recreates them. CASCADE only reaches tables that reference the truncated ones.
         conn.execute(
             text(
-                "TRUNCATE users, refresh_tokens, exercise_muscles, exercises"
+                "TRUNCATE users, refresh_tokens, workout_sets, exercise_muscles, exercises"
                 " RESTART IDENTITY CASCADE"
             )
         )

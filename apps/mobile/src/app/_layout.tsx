@@ -39,8 +39,10 @@ function Routes() {
         <Stack.Protected guard={signedIn}>
           <Stack.Screen
             name="index"
-            options={{ title: 'Perfil', headerRight: () => <ExercisesLink /> }}
+            options={{ title: 'Hoje', headerRight: () => <HeaderLinks /> }}
           />
+          <Stack.Screen name="sets/new" options={{ title: 'Registrar série' }} />
+          <Stack.Screen name="profile" options={{ title: 'Perfil' }} />
           <Stack.Screen name="exercises/index" options={{ title: 'Exercícios' }} />
           <Stack.Screen name="exercises/[id]" options={{ title: 'Exercício' }} />
         </Stack.Protected>
@@ -52,17 +54,25 @@ function Routes() {
   );
 }
 
-function ExercisesLink() {
+function HeaderLinks() {
   return (
-    <Link href="/exercises" asChild>
-      <Pressable accessibilityRole="button" hitSlop={8}>
-        <Text style={styles.headerLink}>Exercícios</Text>
-      </Pressable>
-    </Link>
+    <View style={styles.headerLinks}>
+      <Link href="/exercises" asChild>
+        <Pressable accessibilityRole="button" hitSlop={8}>
+          <Text style={styles.headerLink}>Exercícios</Text>
+        </Pressable>
+      </Link>
+      <Link href="/profile" asChild>
+        <Pressable accessibilityRole="button" hitSlop={8}>
+          <Text style={styles.headerLink}>Perfil</Text>
+        </Pressable>
+      </Link>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  headerLinks: { flexDirection: 'row', gap: 20 },
   headerLink: { fontSize: 16, color: '#1565c0' },
 });

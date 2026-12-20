@@ -15,6 +15,14 @@ export type Exercise = components['schemas']['Exercise'];
 export type ExerciseMuscle = components['schemas']['ExerciseMuscle'];
 export type LoadType = Exercise['load_type'];
 export type MuscleRole = ExerciseMuscle['role'];
+export type SetIn = components['schemas']['SetIn'];
+export type SetSyncRequest = components['schemas']['SetSyncRequest'];
+export type SyncResult = components['schemas']['SyncResult'];
+export type SyncItemResult = components['schemas']['SyncItemResult'];
+export type SyncStatus = SyncItemResult['status'];
+export type WorkoutSet = components['schemas']['WorkoutSet'];
+export type SetExercise = components['schemas']['SetExercise'];
+export type DaySets = components['schemas']['DaySets'];
 
 export type ApiClient = ReturnType<typeof createApiClient>;
 

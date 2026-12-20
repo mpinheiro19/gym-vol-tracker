@@ -1,216 +1,119 @@
-import type { Profile } from '@gymvol/api-client';
-import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Button,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  type TextInputProps,
-  View,
-} from 'react-native';
+import type { DaySets, WorkoutSet } from '@gymvol/api-client';
+import { router, Stack, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, Button, FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { classifyError } from '../api/errors';
-import {
-  failureFromResponse,
-  profileFieldErrors,
-  type RequestFailure,
-  requestFailureMessage,
-} from '../api/messages';
-import {
-  type FieldErrors,
-  parseProfileForm,
-  profileToForm,
-  type ProfileFormValues,
-} from '../profileForm';
+import { failureFromResponse, requestFailureMessage } from '../api/messages';
 import { useSession } from '../session/SessionProvider';
+import { formatClock, formatDayTitle, formatSetLoad } from '../sets/format';
 
 type Load = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'loaded' };
 
-export default function ProfileScreen() {
-  const { client, apiUrl, signOut } = useSession();
+/** "Hoje": the sets of the current day in the profile time zone, read from the API. */
+export default function TodayScreen() {
+  const { client, apiUrl } = useSession();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [form, setForm] = useState<ProfileFormValues | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [saving, setSaving] = useState(false);
-  const [saveMessage, setSaveMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [signingOut, setSigningOut] = useState(false);
+  const [day, setDay] = useState<DaySets | null>(null);
+  // Only the latest request may update the state.
+  const latest = useRef(0);
 
-  const failureMessage = useCallback(
-    (failure: RequestFailure) => requestFailureMessage(failure, apiUrl),
-    [apiUrl],
-  );
-
-  const fetchProfile = useCallback(async () => {
-    setLoad({ kind: 'loading' });
+  const fetchDay = useCallback(async () => {
+    const request = ++latest.current;
     try {
-      const { data, response } = await client.GET('/profile');
+      // No date: the server decides "today" in the profile time zone (ADR-0004).
+      const { data, response } = await client.GET('/sets/day');
+      if (request !== latest.current) return;
       if (data) {
-        setProfile(data);
-        setForm(profileToForm(data));
+        setDay(data);
         setLoad({ kind: 'loaded' });
       } else if (response.status !== 401) {
         // On 401 the session has ended and the layout already moved to the login screen.
-        setLoad({ kind: 'error', message: failureMessage(failureFromResponse(response)) });
+        setLoad({
+          kind: 'error',
+          message: requestFailureMessage(failureFromResponse(response), apiUrl),
+        });
       }
     } catch (err) {
-      setLoad({ kind: 'error', message: failureMessage({ kind: classifyError(err) }) });
+      if (request !== latest.current) return;
+      setLoad({
+        kind: 'error',
+        message: requestFailureMessage({ kind: classifyError(err) }, apiUrl),
+      });
     }
-  }, [client, failureMessage]);
+  }, [client, apiUrl]);
 
-  useEffect(() => {
-    void fetchProfile();
-  }, [fetchProfile]);
+  // On every focus: when the app opens and when coming back from "Registrar série".
+  useFocusEffect(
+    useCallback(() => {
+      void fetchDay();
+    }, [fetchDay]),
+  );
 
-  function update(field: keyof ProfileFormValues, value: string) {
-    setForm((current) => (current ? { ...current, [field]: value } : current));
-    setSaveMessage(null);
-  }
-
-  async function save() {
-    if (!form) return;
-    const parsed = parseProfileForm(form);
-    if (!parsed.ok) {
-      setFieldErrors(parsed.errors);
-      setSaveMessage({ ok: false, text: 'Corrija os campos destacados.' });
-      return;
-    }
-    setSaving(true);
-    setFieldErrors({});
-    setSaveMessage(null);
-    try {
-      const { data, error, response } = await client.PATCH('/profile', { body: parsed.update });
-      if (data) {
-        setProfile(data);
-        setForm(profileToForm(data));
-        setSaveMessage({ ok: true, text: 'Perfil salvo.' });
-      } else if (response.status === 422) {
-        setFieldErrors(profileFieldErrors(error));
-        setSaveMessage({ ok: false, text: 'Corrija os campos destacados. Nada foi salvo.' });
-      } else if (response.status !== 401) {
-        setSaveMessage({ ok: false, text: failureMessage(failureFromResponse(response)) });
-      }
-    } catch (err) {
-      setSaveMessage({ ok: false, text: failureMessage({ kind: classifyError(err) }) });
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleSignOut() {
-    setSigningOut(true);
-    await signOut();
-  }
-
-  if (load.kind === 'loading' || (load.kind === 'loaded' && (!form || !profile))) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" />
-      </View>
-    );
-  }
-  if (load.kind === 'error' || !form || !profile) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.error}>
-          {load.kind === 'error' ? load.message : 'Perfil indisponível.'}
-        </Text>
-        <Button title="Tentar novamente" onPress={fetchProfile} />
-        <Button title="Sair" onPress={handleSignOut} disabled={signingOut} />
-      </View>
-    );
+  function retry() {
+    setLoad({ kind: 'loading' });
+    void fetchDay();
   }
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.email}>{profile.email}</Text>
-        <Field
-          label="Nome"
-          value={form.name}
-          onChangeText={(v) => update('name', v)}
-          error={fieldErrors.name}
-          autoCapitalize="words"
-        />
-        <Field
-          label="Peso (kg)"
-          value={form.weight}
-          onChangeText={(v) => update('weight', v)}
-          error={fieldErrors.weight_kg}
-          keyboardType="decimal-pad"
-        />
-        <Field
-          label="Altura (cm, opcional)"
-          value={form.height}
-          onChangeText={(v) => update('height', v)}
-          error={fieldErrors.height_cm}
-          keyboardType="decimal-pad"
-        />
-        <Field
-          label="Data de nascimento (DD/MM/AAAA, opcional)"
-          value={form.birthDate}
-          onChangeText={(v) => update('birthDate', v)}
-          error={fieldErrors.birth_date}
-          keyboardType="numbers-and-punctuation"
-          placeholder="DD/MM/AAAA"
-        />
-        <View style={styles.field}>
-          <Text style={styles.label}>Fuso horário</Text>
-          <Text style={styles.readOnly}>{profile.timezone}</Text>
+    <View style={styles.screen}>
+      {day && <Stack.Screen options={{ title: formatDayTitle(day.date) }} />}
+      <View style={styles.action}>
+        <Button title="Registrar série" onPress={() => router.push('/sets/new')} />
+      </View>
+      {load.kind === 'error' && (
+        <View style={styles.message}>
+          <Text style={styles.error}>{load.message}</Text>
+          <Button title="Tentar novamente" onPress={retry} />
         </View>
-        {saveMessage && (
-          <Text style={saveMessage.ok ? styles.success : styles.error}>{saveMessage.text}</Text>
-        )}
-        <Button title={saving ? 'Salvando…' : 'Salvar'} onPress={save} disabled={saving} />
-        <View style={styles.signOut}>
-          <Button
-            title={signingOut ? 'Saindo…' : 'Sair'}
-            onPress={handleSignOut}
-            disabled={signingOut}
-            color="#b00020"
+      )}
+      {/* Spinner only before the first answer; on refocus the previous list stays visible. */}
+      {load.kind === 'loading' && !day ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" />
+        </View>
+      ) : (
+        day && (
+          <FlatList
+            data={day.sets}
+            keyExtractor={(item) => item.client_id}
+            renderItem={({ item }) => <SetRow set={item} />}
+            ItemSeparatorComponent={() => <View style={styles.separator} />}
+            ListEmptyComponent={<Text style={styles.empty}>Nenhuma série hoje.</Text>}
           />
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        )
+      )}
+    </View>
   );
 }
 
-function Field({ label, error, ...input }: { label: string; error?: string } & TextInputProps) {
+function SetRow({ set }: { set: WorkoutSet }) {
   return (
-    <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput style={[styles.input, error ? styles.inputError : null]} {...input} />
-      {error && <Text style={styles.fieldError}>{error}</Text>}
+    <View style={styles.row}>
+      <View style={styles.rowHeader}>
+        <Text style={styles.exercise}>{set.exercise.name}</Text>
+        <Text style={styles.time}>{formatClock(new Date(set.performed_at))}</Text>
+      </View>
+      <Text style={styles.load}>{formatSetLoad(set)}</Text>
+      {set.is_warmup && <Text style={styles.warmup}>Aquecimento</Text>}
+      {set.notes && <Text style={styles.notes}>{set.notes}</Text>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: '#fff' },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
-  container: { padding: 24, gap: 16 },
-  email: { fontSize: 14, color: '#555' },
-  field: { gap: 4 },
-  label: { fontSize: 14, color: '#333' },
-  input: {
-    borderWidth: 1,
-    borderColor: '#bbb',
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-  },
-  inputError: { borderColor: '#b00020' },
-  readOnly: { fontSize: 16, paddingVertical: 10, color: '#333' },
-  fieldError: { fontSize: 13, color: '#b00020' },
+  screen: { flex: 1, backgroundColor: '#fff' },
+  action: { padding: 16 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  message: { paddingHorizontal: 16, paddingBottom: 16, gap: 12 },
   error: { fontSize: 15, color: '#b00020', textAlign: 'center' },
-  success: { fontSize: 15, color: '#1b7a2e', textAlign: 'center' },
-  signOut: { marginTop: 24 },
+  empty: { fontSize: 15, color: '#555', textAlign: 'center', padding: 24 },
+  row: { paddingHorizontal: 16, paddingVertical: 12, gap: 2 },
+  rowHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  exercise: { fontSize: 16, color: '#111', flexShrink: 1 },
+  time: { fontSize: 13, color: '#555' },
+  load: { fontSize: 15, color: '#222' },
+  warmup: { fontSize: 13, color: '#8a5a00', fontWeight: '600' },
+  notes: { fontSize: 13, color: '#555', fontStyle: 'italic' },
+  separator: { height: StyleSheet.hairlineWidth, backgroundColor: '#ccc', marginLeft: 16 },
 });

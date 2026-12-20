@@ -1,0 +1,198 @@
+"""Set persistence: the push of ADR-0006 and the day view."""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, time, timedelta
+from decimal import Decimal
+from typing import Any, Literal, Protocol
+from uuid import UUID
+from zoneinfo import ZoneInfo
+
+from fastapi import HTTPException, status
+from fastapi.exceptions import RequestValidationError
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session, joinedload
+
+from gymvol.models import Exercise, User, WorkoutSet
+from gymvol.sets.rules import MAX_FUTURE_SKEW, load_error
+
+CLIENT_ID_CONFLICT = "client_id_conflict"
+UNKNOWN_EXERCISE = "unknown_exercise"
+DUPLICATE_CLIENT_ID = "duplicate_client_id"
+PERFORMED_AT_IN_FUTURE = "performed_at_in_future"
+
+SyncStatus = Literal["applied", "ignored"]
+
+_LOAD_ERROR_MESSAGES = {
+    "negative_external_load": "weight_kg cannot be negative for an external-load exercise",
+    "assistance_exceeds_body_weight": "assistance must be lower than the profile body weight",
+}
+
+
+class SetItem(Protocol):
+    """What sync_sets needs from each validated item of the request."""
+
+    client_id: UUID
+    exercise_id: int
+    weight_kg: Decimal
+    reps: int
+    is_warmup: bool
+    notes: str | None
+    performed_at: datetime
+    updated_at: datetime
+
+
+@dataclass(frozen=True)
+class SyncItemOutcome:
+    client_id: UUID
+    status: SyncStatus
+
+
+def _error(index: int, field: str, error_type: str, message: str, value: object) -> dict[str, Any]:
+    # Same shape as FastAPI's own validation errors, so the app reads both the same way.
+    return {
+        "type": error_type,
+        "loc": ("body", "sets", index, field),
+        "msg": message,
+        "input": value,
+    }
+
+
+def _validate(
+    session: Session, user: User, items: Sequence[SetItem], now: datetime
+) -> list[dict[str, Any]]:
+    errors: list[dict[str, Any]] = []
+    seen: set[UUID] = set()
+    for index, item in enumerate(items):
+        if item.client_id in seen:
+            errors.append(
+                _error(
+                    index,
+                    "client_id",
+                    DUPLICATE_CLIENT_ID,
+                    "client_id repeated in the batch",
+                    str(item.client_id),
+                )
+            )
+        seen.add(item.client_id)
+
+    # FOR SHARE: a concurrent seed (FOR UPDATE) cannot change a load_type between this check
+    # and the insert below (see gymvol.catalog.seed).
+    exercise_ids = {item.exercise_id for item in items}
+    exercises = {
+        exercise.id: exercise
+        for exercise in session.scalars(
+            select(Exercise).where(Exercise.id.in_(exercise_ids)).with_for_update(read=True)
+        )
+    }
+    for index, item in enumerate(items):
+        exercise = exercises.get(item.exercise_id)
+        if exercise is None:
+            errors.append(
+                _error(
+                    index, "exercise_id", UNKNOWN_EXERCISE, "exercise not found", item.exercise_id
+                )
+            )
+        else:
+            # Inactive exercises are accepted: a set logged offline must not be lost because
+            # the exercise was deactivated in the meantime.
+            code = load_error(exercise.load_type, item.weight_kg, user.weight_kg)  # type: ignore[arg-type]
+            if code is not None:
+                errors.append(
+                    _error(
+                        index, "weight_kg", code, _LOAD_ERROR_MESSAGES[code], float(item.weight_kg)
+                    )
+                )
+        if item.performed_at > now + MAX_FUTURE_SKEW:
+            errors.append(
+                _error(
+                    index,
+                    "performed_at",
+                    PERFORMED_AT_IN_FUTURE,
+                    "performed_at is more than 1 hour ahead of the server clock",
+                    item.performed_at.isoformat(),
+                )
+            )
+    return errors
+
+
+def sync_sets(session: Session, user: User, items: Sequence[SetItem]) -> list[SyncItemOutcome]:
+    """Create the sets of a push batch (ADR-0006), all or nothing.
+
+    Idempotent by client_id: a set that already exists is reported as "ignored" and left
+    untouched (this slice only creates; last-write-wins updates come with the outbox).
+    Raises RequestValidationError (422) if any item is invalid and HTTPException (409) if a
+    client_id belongs to another user; nothing is written in either case.
+    """
+    now = datetime.now(UTC)
+    errors = _validate(session, user, items, now)
+    if errors:
+        session.rollback()
+        raise RequestValidationError(errors)
+
+    outcomes: list[SyncItemOutcome] = []
+    for item in items:
+        inserted = session.execute(
+            insert(WorkoutSet)
+            .values(
+                client_id=item.client_id,
+                user_id=user.id,
+                exercise_id=item.exercise_id,
+                weight_kg=item.weight_kg,
+                reps=item.reps,
+                is_warmup=item.is_warmup,
+                notes=item.notes,
+                performed_at=item.performed_at,
+                updated_at=item.updated_at,
+            )
+            # Safe with concurrent retries too: the unique index decides, not a prior SELECT.
+            .on_conflict_do_nothing(index_elements=[WorkoutSet.client_id])
+            .returning(WorkoutSet.id)
+        ).scalar_one_or_none()
+        if inserted is not None:
+            outcomes.append(SyncItemOutcome(item.client_id, "applied"))
+            continue
+        owner = session.scalar(
+            select(WorkoutSet.user_id).where(WorkoutSet.client_id == item.client_id)
+        )
+        if owner != user.id:
+            # A UUID collision with another user's set: never overwrite or reveal it.
+            session.rollback()
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=CLIENT_ID_CONFLICT)
+        outcomes.append(SyncItemOutcome(item.client_id, "ignored"))
+    session.commit()
+    return outcomes
+
+
+def day_bounds(day: date, timezone: str) -> tuple[datetime, datetime]:
+    """[local midnight of day, local midnight of the next day), in UTC.
+
+    Built with zoneinfo, so days of 23 or 25 hours (DST changes) are handled.
+    """
+    zone = ZoneInfo(timezone)
+    start = datetime.combine(day, time.min, tzinfo=zone)
+    end = datetime.combine(day + timedelta(days=1), time.min, tzinfo=zone)
+    return start.astimezone(UTC), end.astimezone(UTC)
+
+
+def today(timezone: str, now: datetime | None = None) -> date:
+    return (now or datetime.now(UTC)).astimezone(ZoneInfo(timezone)).date()
+
+
+def list_day_sets(session: Session, user: User, day: date) -> list[WorkoutSet]:
+    """The user's non-deleted sets of `day` in the profile time zone, in chronological order."""
+    start, end = day_bounds(day, user.timezone)
+    return list(
+        session.scalars(
+            select(WorkoutSet)
+            .options(joinedload(WorkoutSet.exercise))
+            .where(
+                WorkoutSet.user_id == user.id,
+                WorkoutSet.deleted_at.is_(None),
+                WorkoutSet.performed_at >= start,
+                WorkoutSet.performed_at < end,
+            )
+            .order_by(WorkoutSet.performed_at, WorkoutSet.id)
+        )
+    )

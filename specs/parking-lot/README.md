@@ -16,6 +16,7 @@ Status possíveis: `ideia` · `em discussão` · `promovida` · `descartada`.
 
 | Data | Ideia | Origem | Status |
 |---|---|---|---|
+| 20/12/2026 | [Treino fixo por dia da semana](2026-12-20-treino-fixo-por-dia-da-semana.md): o app carrega os exercícios previstos para o dia da semana e o usuário marca cada um como concluído | Dono, durante a spec do slice 003 | ideia |
 
 ## Atritos de UX observados (entrada do overhaul da Fase 2)
 
@@ -23,3 +24,4 @@ Anote aqui o que incomodou no uso real do app durante a Fase 1: toques demais, t
 
 | Data | Tela / fluxo | Atrito | Ideia de solução (opcional) |
 |---|---|---|---|
+| 20/12/2026 | "Registrar série" (slice 003) | Para registrar a série seguinte do mesmo exercício, é preciso refazer tudo: tocar "Registrar série", achar o exercício na lista e preencher do zero. Quem treina faz 3 ou 4 séries de cada exercício e registra uma a uma, enquanto executa | Já previsto no slice 005: repetir a última série com um toque (US-2.2) e pré-preencher a carga. Conversa com a ideia [treino fixo por dia da semana](2026-12-20-treino-fixo-por-dia-da-semana.md), que ataca o mesmo atrito pela lista de exercícios do dia |

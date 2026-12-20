@@ -324,10 +324,172 @@
           }
         ]
       }
+    },
+    "/sets/sync": {
+      "post": {
+        "tags": [
+          "sets"
+        ],
+        "summary": "Sync Sets",
+        "description": "Create a batch of sets, idempotent by client_id (ADR-0006).\n\nAll or nothing: if any item is invalid the whole batch is refused with 422, and `loc`\nnames the item and the field. A client_id that already exists is \"ignored\".",
+        "operationId": "syncSets",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSyncRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/sets/day": {
+      "get": {
+        "tags": [
+          "sets"
+        ],
+        "summary": "List Day Sets",
+        "description": "The sets of a day in the profile time zone, oldest first. The server decides \"today\".",
+        "operationId": "listDaySets",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Day in the profile time zone; defaults to today.",
+              "title": "Date"
+            },
+            "description": "Day in the profile time zone; defaults to today."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DaySets"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "DaySets": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/WorkoutSet"
+            },
+            "type": "array",
+            "title": "Sets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "timezone",
+          "sets"
+        ],
+        "title": "DaySets"
+      },
       "ErrorResponse": {
         "properties": {
           "detail": {
@@ -621,6 +783,160 @@
         ],
         "title": "RefreshRequest"
       },
+      "SetExercise": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "load_type": {
+            "type": "string",
+            "enum": [
+              "external",
+              "bodyweight"
+            ],
+            "title": "Load Type"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "load_type",
+          "is_active"
+        ],
+        "title": "SetExercise"
+      },
+      "SetIn": {
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Client Id"
+          },
+          "exercise_id": {
+            "type": "integer",
+            "title": "Exercise Id"
+          },
+          "weight_kg": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -400.0,
+            "title": "Weight Kg"
+          },
+          "reps": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Reps"
+          },
+          "is_warmup": {
+            "type": "boolean",
+            "title": "Is Warmup",
+            "default": false
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "performed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Performed At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "client_id",
+          "exercise_id",
+          "weight_kg",
+          "reps",
+          "performed_at",
+          "updated_at"
+        ],
+        "title": "SetIn",
+        "description": "A set as the device sends it. weight_kg follows the exercise's load_type (ADR-0002)."
+      },
+      "SetSyncRequest": {
+        "properties": {
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/SetIn"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Sets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sets"
+        ],
+        "title": "SetSyncRequest"
+      },
+      "SyncItemResult": {
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Client Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "ignored"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "client_id",
+          "status"
+        ],
+        "title": "SyncItemResult"
+      },
+      "SyncResult": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/SyncItemResult"
+            },
+            "type": "array",
+            "title": "Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "title": "SyncResult"
+      },
       "TokenPair": {
         "properties": {
           "access_token": {
@@ -696,6 +1012,81 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WorkoutSet": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "client_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Client Id"
+          },
+          "exercise": {
+            "$ref": "#/components/schemas/SetExercise"
+          },
+          "weight_kg": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": -400.0,
+            "title": "Weight Kg"
+          },
+          "effective_load_kg": {
+            "type": "number",
+            "title": "Effective Load Kg"
+          },
+          "reps": {
+            "type": "integer",
+            "title": "Reps"
+          },
+          "is_warmup": {
+            "type": "boolean",
+            "title": "Is Warmup"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "performed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Performed At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "server_updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Server Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "client_id",
+          "exercise",
+          "weight_kg",
+          "effective_load_kg",
+          "reps",
+          "is_warmup",
+          "notes",
+          "performed_at",
+          "updated_at",
+          "server_updated_at"
+        ],
+        "title": "WorkoutSet"
       }
     },
     "securitySchemes": {
