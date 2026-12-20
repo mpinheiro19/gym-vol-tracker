@@ -1,7 +1,7 @@
 # Plano — Slice 001 — Auth de usuário único + perfil
 
 - **Spec:** [spec.md](spec.md)
-- **Aprovação do plano:** aguardando
+- **Aprovação do plano:** aprovado em 20/12/2026, com as decisões P1–P7
 
 ## Abordagem
 
@@ -132,7 +132,7 @@ Verificadas em 20/12/2026 (`npm view`, `bundledNativeModules.json` do `expo@58.1
 
 Cada tarefa termina com `make lint` e os testes da área passando, e vira um ou mais commits atômicos.
 
-1. [ ] **Abertura:** `STATUS.md` (001 `em andamento`) e status da spec.
+1. [x] **Abertura:** `STATUS.md` (001 `em andamento`) e status da spec.
 2. [ ] **Configuração do backend**
    - Dependências novas no `pyproject.toml` (tabela acima) e `uv.lock`.
    - `Settings` com os campos novos. Validação do `jwt_secret` no lifespan. `create_app(settings)` com a opção de docs.

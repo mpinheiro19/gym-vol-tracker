@@ -1,6 +1,6 @@
 # Slice 001 — Auth de usuário único + perfil
 
-- **Status:** plan
+- **Status:** em andamento
 - **Aprovação da spec:** aprovada em 20/12/2026, com as recomendações das decisões D1–D4
 - **Histórias do PRD:** US-6.1, US-6.4 (RF-F1, RF-F2; requisito de segurança da seção 7.2)
 - **Depende de:** slice 000; ADR-0003, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013
