@@ -9,17 +9,17 @@ __pycache__/
 # Distribution / packaging
 .Python
 build/
-develop-eggs/
+/backend/develop-eggs/
 dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
+/backend/downloads/
+/backend/eggs/
+/backend/.eggs/
+/backend/lib/
+/backend/lib64/
+/backend/parts/
+/backend/sdist/
+/backend/var/
+/backend/wheels/
 share/python-wheels/
 *.egg-info/
 .installed.cfg
@@ -74,7 +74,7 @@ docs/_build/
 
 # PyBuilder
 .pybuilder/
-target/
+/backend/target/
 
 # Jupyter Notebook
 .ipynb_checkpoints
@@ -153,7 +153,7 @@ activemq-data/
 .env
 .envrc
 .venv
-env/
+/backend/env/
 venv/
 ENV/
 env.bak/
@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Claude Code personal instructions
+CLAUDE.local.md
+
+# Node / Expo
+node_modules/
+.expo/
+apps/mobile/android/
+apps/mobile/ios/
+apps/mobile/.env
+*.tsbuildinfo

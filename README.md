@@ -1,1 +1,97 @@
-# gym-vol-tracker
+# Workout Volume Tracker
+
+App pessoal de registro de treinos de musculação que mostra **onde o treino está progredindo e onde está estagnado**, com base no princípio de *progressive overload*.
+
+O app registra cada série pelo celular, inclusive offline, e calcula por semana:
+- **séries por grupo muscular**, com atribuição fracionada para exercícios compostos;
+- **tonelagem** (carga × reps) por exercício e por músculo;
+- uma **tendência de 4–6 semanas** (progredindo, estável ou regredindo), que ignora semanas de deload.
+
+## Status
+
+**Fase 0 — Fundação técnica.** O walking skeleton (slice 000) está concluído: o app Expo chama a API, que verifica o Postgres, tudo rodando localmente e com CI. Ainda não há funcionalidades de produto; a próxima é auth + perfil (slice 001).
+O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/STATUS.md`](specs/STATUS.md).
+
+## Stack
+
+| Parte | Tecnologia | Status |
+|---|---|---|
+| Backend | Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 17 ([ADR-0008](specs/adr/0008-stack-do-backend.md)) | só `/health` |
+| Mobile (Android) | Expo SDK 58 / React Native; expo-sqlite para o modo offline ([ADR-0010](specs/adr/0010-armazenamento-local-no-mobile.md)) | tela de status da API |
+| Contrato | OpenAPI → cliente TypeScript gerado ([ADR-0009](specs/adr/0009-contrato-openapi-e-cliente-gerado.md)) | ativo, verificado no CI |
+| Web | Dashboard (Fase 2, stack a definir) | futuro |
+| Infra | A definir no SPIKE-01 | em aberto |
+
+## Estrutura do repositório
+
+Definida em [ADR-0007](specs/adr/0007-estrutura-do-repositorio.md):
+
+```text
+backend/               # API Python (uv): src/gymvol, alembic/, tests/
+apps/mobile/           # App Expo (Android)
+packages/api-client/   # openapi.json + cliente TS gerado (commitados)
+specs/                 # PRD, ADRs, status e slices
+docker-compose.yml     # Postgres local
+Makefile               # comandos comuns (tabela abaixo)
+```
+
+A web (`apps/web/`) entra na Fase 2.
+
+## Como rodar
+
+### Pré-requisitos
+
+- Docker (com Compose)
+- [uv](https://docs.astral.sh/uv/) ≥ 0.14 (`uv self update` se for mais antigo)
+- Node 24 (versão exata em `.nvmrc`) e pnpm, ativado com `corepack enable`
+- Android: Android Studio com um emulador e o app **Expo Go**, ou um aparelho físico com Expo Go
+
+### Passo a passo
+
+```bash
+cp .env.example .env                              # Postgres + backend
+cp apps/mobile/.env.example apps/mobile/.env      # URL da API para o app
+make install                                      # dependências Python e JS
+make db-up                                        # Postgres no Docker
+make migrate                                      # migrations
+make api                                          # API em http://localhost:8000 (hot reload)
+```
+
+Confira a API: `curl localhost:8000/health` deve responder `{"status":"ok","database":"ok"}`.
+
+Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo Go. No **emulador**, pressione `a`. A tela deve mostrar **"API: ok · Banco: ok"**.
+
+**URL da API no app** (`apps/mobile/.env`):
+- no emulador Android, use `http://10.0.2.2:8000` (o padrão), que aponta para a sua máquina;
+- em aparelho físico, use `http://<IP-da-sua-máquina-na-rede>:8000` (veja com `hostname -I`). O celular precisa estar no mesmo Wi-Fi. O `make api` já escuta em `0.0.0.0`.
+- com firewall (`ufw`) ativo, libere para a rede local as portas `8000` (API) e `8081` (Metro). Exemplo: `sudo ufw allow from 192.168.0.0/24 to any port 8000 proto tcp` e o mesmo para a 8081.
+
+### Comandos
+
+| Comando | O que faz |
+|---|---|
+| `make install` | Instala as dependências do backend (uv) e do JS (pnpm) |
+| `make db-up` / `make db-down` | Sobe / para o Postgres |
+| `make migrate` | Aplica as migrations do Alembic |
+| `make api` | Roda a API com hot reload |
+| `make mobile` | Inicia o Expo dev server |
+| `make test` | Testes do backend (precisa do Postgres; usam o banco `<db>_test`, nunca o de dev) |
+| `make lint` | ruff, eslint, prettier e typecheck |
+| `make format` | Formata backend e JS |
+| `make gen-client` | Exporta o OpenAPI e regenera o cliente TS |
+| `make check-client` | Falha se o cliente gerado estiver desatualizado (roda no CI) |
+
+**Mudou a API?** Rode `make gen-client` e commite `packages/api-client/`. Sem isso, o CI falha.
+
+## Documentação
+
+- [PRD](specs/prd/prd_workout_volume_tracker.md): produto, regras de negócio, roadmap e backlog
+- [ADRs](specs/adr/README.md): decisões de arquitetura e de produto
+- [Status](specs/STATUS.md): estado atual da implementação
+
+## Como o desenvolvimento funciona
+
+O desenvolvimento acontece em **slices verticais** ([ADR-0012](specs/adr/0012-processo-de-desenvolvimento-por-slices.md)).
+- Cada slice tem uma `spec.md`, um `plan.md`, um `qa.md` e um `handoff.md` em `specs/slices/`.
+- Spec, plan e QA são feitos por agentes em sessão nova, que só conhecem o repositório. Assim, a documentação é testada a cada slice ([ADR-0013](specs/adr/0013-agentes-em-sessao-nova-para-spec-plan-e-qa.md)).
+- Ao fechar um slice, o `STATUS.md` e este README são atualizados, para que o próximo slice parta do estado real do projeto.

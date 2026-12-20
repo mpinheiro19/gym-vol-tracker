@@ -1,0 +1,44 @@
+name: js
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - apps/**
+      - packages/**
+      # Backend changes can change the API contract.
+      - backend/**
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - Makefile
+      - .nvmrc
+      - .prettierrc
+      - .prettierignore
+      - .github/workflows/js.yml
+
+concurrency:
+  group: js-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm format:check
+      - uses: astral-sh/setup-uv@v10.4.2 # no major tag published; pin the full version
+        with:
+          version: '0.14.0'
+      - run: uv sync --locked --project backend
+      - name: Generated API client is up to date
+        run: make check-client

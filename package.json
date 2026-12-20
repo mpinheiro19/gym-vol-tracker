@@ -1,0 +1,25 @@
+{
+  "name": "gym-vol-tracker",
+  "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "engines": {
+    "node": ">=24.3 <25"
+  },
+  "scripts": {
+    "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "gen-client": "pnpm --filter @gymvol/api-client generate"
+  },
+  "pnpm": {
+    "peerDependencyRules": {
+      "allowedVersions": {
+        "openapi-typescript>typescript": "6"
+      }
+    }
+  },
+  "devDependencies": {
+    "prettier": "3.10.3"
+  }
+}
