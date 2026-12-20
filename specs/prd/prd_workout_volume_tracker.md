@@ -1,6 +1,6 @@
 # PRD — Workout Volume Tracker
 
-**Status:** Finalizado — discovery de produto (v1.6)
+**Status:** Finalizado — discovery de produto (v1.7)
 **Data:** 20/12/2026
 **Substitui:** [`draft_de_produto_e_arquitetura_workout_volume_tracker.md`](draft_de_produto_e_arquitetura_workout_volume_tracker.md) (v0.1)
 **Escopo deste documento:** produto, regras de negócio, MVP, roadmap e backlog das Fases 0 e 1. As decisões técnicas estão em [`specs/adr/`](../adr/README.md) (seção 11). Infraestrutura e cloud serão decididas na atividade técnica **SPIKE-01**.
@@ -119,7 +119,7 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
   - **peso corporal:** a **sobrecarga**. `0` = só o corpo; positivo = lastro; negativo = assistência, que deve ser menor que o peso corporal.
 - RF-B2: "Repetir última série" e pré-preenchimento com a última carga e reps do exercício.
 - RF-B3: Editar e excluir séries; a exclusão é *soft delete* (`deleted_at`) para propagar pelo sync.
-- RF-B4: Listar as séries do dia e o histórico por exercício.
+- RF-B4: Listar as séries do dia e o histórico por exercício. A lista do dia foi entregue no slice 003; o histórico por exercício entra no slice 005 (decisão D5 do slice 003).
 
 **RF-C — Sincronização offline**
 - RF-C1: Toda série recebe um `client_id` (UUID v4) gerado no dispositivo.
@@ -198,7 +198,7 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
 | Tonelagem distorcida em exercícios com peso corporal ou unilaterais | Média | Baixo | Convenção fixa ([ADR-0002](../adr/0002-convencao-de-carga.md)); comparação sempre dentro do mesmo exercício; séries por músculo (que não dependem de carga) são a métrica principal |
 | Pesos de contribuição (1,0/0,5) simplificam demais a biomecânica | Média | Baixo | Pesos guardados por linha, ajustáveis sem migração de esquema |
 | Classificação de tendência ruidosa com poucos dados | Média | Médio | Mínimo de 4 semanas; limiares configuráveis; validar H3 |
-| Bugs de sync (duplicação, LWW com relógio do celular errado) | Média | Alto | Idempotência por `client_id`; testes de integração do sync; `updated_at` do cliente + `server_received_at` para auditoria |
+| Bugs de sync (duplicação, LWW com relógio do celular errado) | Média | Alto | Idempotência por `client_id`; testes de integração do sync; `updated_at` do cliente + `server_updated_at` (atribuído pelo servidor) para auditoria |
 | Perda de dados no servidor | Baixa | Alto | Backup diário externo e restore testado |
 | Escopo de arquitetura grande demais para um dev só (monorepo + 2 frontends + infra) | Alta | Médio | Web adiada para a Fase 2; Fase 0 com decisões enxutas |
 | UI crua da Fase 1 desmotiva o uso diário | Baixa | Médio | Usabilidade do registro é Must; o overhaul vem logo depois do marco A |
@@ -215,7 +215,7 @@ Esboço lógico. Nomes em inglês, porque viram código.
 - `muscle_groups`: `id`, `slug`, `name` (13 grupos, ADR-0001).
 - `exercises`: `id`, `slug` (chave estável e imutável do seed, ADR-0017), `name`, `load_type` (`external` | `bodyweight`), `is_active`.
 - `exercise_muscles`: `exercise_id`, `muscle_group_id`, `role` (`primary` | `secondary`), `contribution` (`1.0` | `0.5`). Exatamente 1 `primary` por exercício.
-- `workout_sets`: `id`, `client_id` UNIQUE, `user_id`, `exercise_id`, `weight_kg`, `reps`, `is_warmup`, `notes` (`CHECK (char_length(notes) <= 300)`), `performed_at`, `updated_at`, `deleted_at`.
+- `workout_sets`: `id`, `client_id` UNIQUE, `user_id`, `exercise_id` (FK `ON DELETE RESTRICT`), `weight_kg`, `reps` (`CHECK (reps >= 1)`), `is_warmup`, `notes` (`CHECK (char_length(notes) <= 300)`), `performed_at`, `updated_at` (relógio do aparelho), `deleted_at`, `server_updated_at` (relógio do servidor, ADR-0006).
 - `deload_weeks`: `user_id`, `week_start` (data da segunda-feira ISO), PK composta.
 
 ### Agregação semanal por músculo (PostgreSQL, referência)
@@ -464,3 +464,4 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 | v1.4 | 20/12/2026 | US-6.4: o peso passa a ser obrigatório desde a criação do usuário pela CLI, em vez de pedido antes do primeiro registro (decisão D2 do slice 001, alinhada ao ADR-0003 e ao RF-F1); autenticação e rotas públicas no ADR-0014, que substitui o ADR-0011 |
 | v1.5 | 20/12/2026 | Seção 10: `user_id` vale para as tabelas de dados do usuário; o catálogo é global e não tem `user_id` (esclarecimento, sem mudança de requisito; lacuna apontada pela spec do slice 002) |
 | v1.6 | 20/12/2026 | Seção 10: `exercises` ganha o `slug`, chave estável do seed do catálogo (decisão D3 do slice 002, ADR-0017); seção 15: seed inicial do catálogo feito |
+| v1.7 | 20/12/2026 | Slice 003: seção 10 com `server_updated_at`, `reps >= 1` e a FK `RESTRICT` de `workout_sets`; seção 9 troca o `server_received_at` pelo `server_updated_at` (P8 do plan); RF-B4 dividido entre a lista do dia (003) e o histórico por exercício (005, decisão D5) |

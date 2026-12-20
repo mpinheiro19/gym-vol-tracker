@@ -1,6 +1,6 @@
 # Slice 003 — Registro de série online
 
-- **Status:** em andamento
+- **Status:** qa
 - **Aprovação da spec:** aprovada em 20/12/2026, com as recomendações de D1 a D5
 - **Histórias do PRD:** US-2.1, US-2.3, US-2.5 (RF-B1; parte de RF-B4: a lista do dia; RF-C1 para o `client_id`)
 - **Depende de:** slice 002; ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0006, ADR-0009, ADR-0010, ADR-0014, ADR-0015, ADR-0016, ADR-0017
@@ -75,20 +75,20 @@ Do `specs/STATUS.md` e do [handoff do slice 002](../002-catalogo-exercicios/hand
 ## Critérios de aceite
 
 **Banco e seed (backend)**
-- [ ] Dado um banco migrado, então `workout_sets` existe com as colunas, a unicidade do `client_id`, a FK `ON DELETE RESTRICT` para `exercises` e os `CHECK` de `reps` e `notes`; o `test_migrations` cobre a tabela nova (upgrade e downgrade), e `workout_sets` entra no `TRUNCATE` das fixtures.
-- [ ] Dado um exercício com pelo menos uma série, quando o arquivo do seed troca o `load_type` dele e rodo o seed, então o comando termina com código diferente de zero, com uma mensagem que identifica o exercício e o motivo (ADR-0002), e nada é gravado. Sem séries, a troca continua aceita. Coberto por teste.
+- [x] Dado um banco migrado, então `workout_sets` existe com as colunas, a unicidade do `client_id`, a FK `ON DELETE RESTRICT` para `exercises` e os `CHECK` de `reps` e `notes`; o `test_migrations` cobre a tabela nova (upgrade e downgrade), e `workout_sets` entra no `TRUNCATE` das fixtures.
+- [x] Dado um exercício com pelo menos uma série, quando o arquivo do seed troca o `load_type` dele e rodo o seed, então o comando termina com código diferente de zero, com uma mensagem que identifica o exercício e o motivo (ADR-0002), e nada é gravado. Sem séries, a troca continua aceita. Coberto por teste.
 
 **API**
-- [ ] Dado um token válido, quando envio uma série válida de um exercício `external` (ex.: supino reto, `weight_kg` `60`, `reps` `10`), então ela é gravada com o `user_id` do token e o `server_updated_at` do servidor, e a resposta identifica o resultado pelo `client_id`.
-- [ ] Quando envio a mesma série (mesmo `client_id`) 3 vezes, então existe 1 registro no banco, e as 3 respostas indicam sucesso sem erro.
-- [ ] Quando envio `reps` `0`, `reps` não inteiro, `weight_kg` negativo num exercício `external`, `weight_kg` com 3 casas decimais, nota com 301 caracteres, `exercise_id` inexistente ou `performed_at` sem fuso, então a série é recusada (`422`), nada é gravado, e o erro identifica o campo.
-- [ ] Dado o perfil com 80 kg e "Barra fixa pronada" (`bodyweight`), quando envio `+10`, `0` e `−20`, então as três são aceitas; com `−80` ou `−85`, a série é recusada (`422`). Dado "Rosca alternada com halteres" (`external`) com `10`, então é aceita.
-- [ ] Se a D2 for aprovada: as séries acima são lidas com carga efetiva de 90, 80 e 60 kg (peso corporal) e 10 kg (externo), calculada no backend; depois de mudar o peso do perfil para 75 kg, a mesma leitura devolve 85, 75 e 55 kg (ADR-0003).
-- [ ] Uma série com `is_warmup = true` é gravada e lida com a marcação; o padrão, quando omitido, é `false`.
-- [ ] Dado o fuso do perfil `America/Sao_Paulo`, uma série com `performed_at` num domingo às 23h30 no horário local aparece nas séries daquele domingo, e não nas da segunda-feira (que é o dia dela em UTC).
-- [ ] A leitura do dia devolve só as séries do usuário do token, em ordem cronológica, com o nome e o `load_type` do exercício (inclusive se ele estiver inativo).
-- [ ] Sem token, ou com token inválido, as rotas de séries respondem `401`; o teste de proteção de rotas cobre as rotas novas sem mudar `PUBLIC_PATHS`.
-- [ ] O cliente TS gerado expõe as rotas e os tipos das séries, com `weight_kg` como `number` (ADR-0016), e `make check-client` passa.
+- [x] Dado um token válido, quando envio uma série válida de um exercício `external` (ex.: supino reto, `weight_kg` `60`, `reps` `10`), então ela é gravada com o `user_id` do token e o `server_updated_at` do servidor, e a resposta identifica o resultado pelo `client_id`.
+- [x] Quando envio a mesma série (mesmo `client_id`) 3 vezes, então existe 1 registro no banco, e as 3 respostas indicam sucesso sem erro.
+- [x] Quando envio `reps` `0`, `reps` não inteiro, `weight_kg` negativo num exercício `external`, `weight_kg` com 3 casas decimais, nota com 301 caracteres, `exercise_id` inexistente ou `performed_at` sem fuso, então a série é recusada (`422`), nada é gravado, e o erro identifica o campo.
+- [x] Dado o perfil com 80 kg e "Barra fixa pronada" (`bodyweight`), quando envio `+10`, `0` e `−20`, então as três são aceitas; com `−80` ou `−85`, a série é recusada (`422`). Dado "Rosca alternada com halteres" (`external`) com `10`, então é aceita.
+- [x] Se a D2 for aprovada: as séries acima são lidas com carga efetiva de 90, 80 e 60 kg (peso corporal) e 10 kg (externo), calculada no backend; depois de mudar o peso do perfil para 75 kg, a mesma leitura devolve 85, 75 e 55 kg (ADR-0003).
+- [x] Uma série com `is_warmup = true` é gravada e lida com a marcação; o padrão, quando omitido, é `false`.
+- [x] Dado o fuso do perfil `America/Sao_Paulo`, uma série com `performed_at` num domingo às 23h30 no horário local aparece nas séries daquele domingo, e não nas da segunda-feira (que é o dia dela em UTC).
+- [x] A leitura do dia devolve só as séries do usuário do token, em ordem cronológica, com o nome e o `load_type` do exercício (inclusive se ele estiver inativo).
+- [x] Sem token, ou com token inválido, as rotas de séries respondem `401`; o teste de proteção de rotas cobre as rotas novas sem mudar `PUBLIC_PATHS`.
+- [x] O cliente TS gerado expõe as rotas e os tipos das séries, com `weight_kg` como `number` (ADR-0016), e `make check-client` passa.
 
 **App (Android)**
 - [ ] Dado que estou logado, então chego à tela "Hoje" (conforme a D3), com as séries do dia ou a mensagem de lista vazia, e o perfil e os exercícios continuam acessíveis.

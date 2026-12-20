@@ -14,7 +14,7 @@ O app registra cada série pelo celular, inclusive offline, e calcula por semana
   - walking skeleton (000);
   - auth de usuário único + perfil (001): o usuário é criado por CLI, faz login no app e edita o próprio perfil;
   - catálogo de exercícios (002): 61 exercícios mantidos por um seed versionado, e uma tela "Exercícios" no app com busca e detalhe.
-- Próximo: registro de série online (003).
+- Em andamento: registro de série online (003), com a tela "Hoje" e o registro de séries (carga, repetições, aquecimento e nota), sempre com a API alcançável. O modo offline vem no slice 004.
 
 O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/STATUS.md`](specs/STATUS.md).
 
@@ -22,8 +22,8 @@ O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/S
 
 | Parte | Tecnologia | Status |
 |---|---|---|
-| Backend | Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 17 ([ADR-0008](specs/adr/0008-stack-do-backend.md)) | `/health`, auth (login, refresh, logout), perfil e catálogo de exercícios (`GET /exercises`) |
-| Mobile (Android) | Expo SDK 58 / React Native; expo-sqlite para o modo offline ([ADR-0010](specs/adr/0010-armazenamento-local-no-mobile.md)) | login, perfil, exercícios (lista com busca e detalhe) e status da API (Expo Router) |
+| Backend | Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 17 ([ADR-0008](specs/adr/0008-stack-do-backend.md)) | `/health`, auth (login, refresh, logout), perfil, catálogo de exercícios (`GET /exercises`) e séries (`POST /sets/sync`, `GET /sets/day`) |
+| Mobile (Android) | Expo SDK 58 / React Native; expo-sqlite para o modo offline ([ADR-0010](specs/adr/0010-armazenamento-local-no-mobile.md)) | login, "Hoje" com as séries do dia, registro de série, perfil, exercícios (lista com busca e detalhe) e status da API (Expo Router) |
 | Contrato | OpenAPI → cliente TypeScript gerado ([ADR-0009](specs/adr/0009-contrato-openapi-e-cliente-gerado.md)) | ativo, verificado no CI |
 | Web | Dashboard (Fase 2, stack a definir) | futuro |
 | Design / UI | Fase 1: UI funcional, foco em usabilidade. Fase 2: overhaul com design system compartilhado com a web | futuro |
@@ -34,8 +34,8 @@ O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/S
 Definida em [ADR-0007](specs/adr/0007-estrutura-do-repositorio.md):
 
 ```text
-backend/               # API Python (uv): src/gymvol (api/, catalog/, models, cli), alembic/, tests/
-apps/mobile/           # App Expo (Android): src/app/ (telas, Expo Router), src/session/, src/catalog/, src/api/
+backend/               # API Python (uv): src/gymvol (api/, catalog/, sets/, models, cli), alembic/, tests/
+apps/mobile/           # App Expo (Android): src/app/ (telas, Expo Router), src/session/, src/catalog/, src/sets/, src/api/
 packages/api-client/   # openapi.json + cliente TS gerado (commitados)
 specs/                 # PRD, ADRs, status, slices e parking lot de ideias
 docker-compose.yml     # Postgres local
@@ -72,13 +72,14 @@ make api                                          # API em http://localhost:8000
 
 Confira a API: `curl localhost:8000/health` deve responder `{"status":"ok","database":"ok"}`. As outras rotas exigem token; a documentação interativa fica em `http://localhost:8000/docs` (desligável com `API_DOCS_ENABLED=false`).
 
-Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo Go. No **emulador**, pressione `a`. O app abre na tela de login, que também mostra **"API: ok · Banco: ok"**. Entre com o usuário criado: o app vai para o perfil e lembra a sessão ao ser reaberto. O botão **"Exercícios"**, no cabeçalho do perfil, abre o catálogo, com busca por nome (ignora acentos e maiúsculas) e o detalhe de cada exercício. Depois de 5 senhas erradas em 15 minutos, o login fica bloqueado até a janela passar. O bloqueio fica na memória da API: o `make set-password` não o desfaz, mas reiniciar a API, sim.
+Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo Go. No **emulador**, pressione `a`. O app abre na tela de login, que também mostra **"API: ok · Banco: ok"**. Entre com o usuário criado: o app vai para a tela **"Hoje"**, com as séries do dia no fuso do perfil, e lembra a sessão ao ser reaberto. **"Registrar série"** abre a escolha do exercício e o formulário: carga (ou sobrecarga, com o botão "±" para assistência, nos exercícios de peso corporal), repetições, aquecimento e nota. Ao salvar, a série aparece em "Hoje" com a carga efetiva calculada pela API. Os links **"Exercícios"** e **"Perfil"** ficam no cabeçalho de "Hoje". O catálogo tem busca por nome (ignora acentos e maiúsculas) e o detalhe de cada exercício. Depois de 5 senhas erradas em 15 minutos, o login fica bloqueado até a janela passar. O bloqueio fica na memória da API: o `make set-password` não o desfaz, mas reiniciar a API, sim.
 
 **Catálogo de exercícios:** fica em `backend/src/gymvol/catalog/exercises.toml` ([ADR-0017](specs/adr/0017-catalogo-de-exercicios-mantido-por-seed.md)). Para mudar o catálogo, edite o arquivo e rode `make seed` de novo. Regras:
 - Cada exercício tem um `slug`, um `primary` (exatamente um dos 13 grupos do [ADR-0001](specs/adr/0001-grupos-musculares-e-atribuicao-fracionada.md)) e `secondary` (zero ou mais).
 - O `slug` **nunca muda** depois do primeiro seed. O nome pode ser corrigido à vontade.
 - Para tirar um exercício da lista, marque `active = false`. O seed nunca apaga exercícios: se um exercício do banco sumir do arquivo, o seed falha.
 - O seed é atômico. Se houver qualquer erro no arquivo, ele lista todos os problemas e não grava nada.
+- O `load_type` de um exercício que já tem séries registradas (inclusive excluídas) não pode mudar, porque o significado do `weight_kg` mudaria ([ADR-0002](specs/adr/0002-convencao-de-carga.md)). O seed falha e diz qual exercício. Sem séries, a troca é aceita.
 - Um exercício não pode receber, na mesma execução, um nome que outro exercício ainda tem no banco. Isso vale para a troca de nomes entre dois exercícios e para a renomeação em cadeia (A recebe o nome de B, e B recebe um nome novo). Faça em duas execuções do seed: primeiro libere o nome, depois aplique-o. Se você esquecer, o seed falha sem gravar nada.
 
 **URL da API no app** (`apps/mobile/.env`):
