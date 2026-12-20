@@ -66,9 +66,9 @@ function ExercisePicker({ onSelect }: { onSelect(exercise: Exercise): void }) {
   const { status, exercises, reload } = useCatalog();
 
   useEffect(() => {
-    if (status.kind === 'idle' || status.kind === 'error') void reload();
-    // Only when the picker opens; "Tentar novamente" covers later errors.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // Every time the picker opens: a cached list stays on the screen while it refreshes, and
+    // offline the cache is used without an error (slice 004). "Tentar novamente" covers the rest.
+    void reload();
   }, [reload]);
 
   if (status.kind === 'error') {
