@@ -30,6 +30,7 @@ Um ADR aceito não é editado para mudar a decisão. Para isso, cria-se um novo 
 | [0014](0014-autenticacao-e-rotas-publicas.md) | Autenticação e rotas públicas da API (substitui 0011) | Aceito |
 | [0015](0015-navegacao-no-app-com-expo-router.md) | Navegação no app com Expo Router | Aceito |
 | [0016](0016-decimais-como-number-no-contrato.md) | Decimais como `number` no contrato JSON | Aceito |
+| [0017](0017-catalogo-de-exercicios-mantido-por-seed.md) | Catálogo de exercícios mantido por seed (complementa 0008) | Aceito |
 
 ## Pendentes
 

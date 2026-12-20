@@ -3,18 +3,22 @@ from decimal import Decimal
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
     Identity,
+    Index,
+    Integer,
     Numeric,
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import CHAR
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from gymvol.db import Base
 
@@ -55,3 +59,74 @@ class RefreshToken(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# Exercise catalog (ADR-0001, ADR-0002, ADR-0017). Global: no user_id (RF-A1).
+
+
+class MuscleGroup(Base):
+    """The 13 fixed groups of ADR-0001, inserted by the migration."""
+
+    __tablename__ = "muscle_groups"
+
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    slug: Mapped[str] = mapped_column(String(32), unique=True)
+    name: Mapped[str] = mapped_column(String(64))
+
+
+class Exercise(Base):
+    __tablename__ = "exercises"
+    __table_args__ = (
+        CheckConstraint("slug ~ '^[a-z][a-z0-9_]*$'", name="ck_exercises_slug_format"),
+        CheckConstraint("char_length(btrim(name)) > 0", name="ck_exercises_name_not_blank"),
+        CheckConstraint("load_type IN ('external', 'bodyweight')", name="ck_exercises_load_type"),
+        Index("uq_exercises_name_lower", text("lower(name)"), unique=True),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    # Stable key used by the seed; never changes once seeded (ADR-0017).
+    slug: Mapped[str] = mapped_column(String(64), unique=True)
+    name: Mapped[str] = mapped_column(String(100))
+    # Defines what weight_kg means for the sets of this exercise (ADR-0002).
+    load_type: Mapped[str] = mapped_column(String(16))
+    is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    muscles: Mapped[list["ExerciseMuscle"]] = relationship(
+        back_populates="exercise", cascade="all, delete-orphan"
+    )
+
+
+class ExerciseMuscle(Base):
+    __tablename__ = "exercise_muscles"
+    __table_args__ = (
+        CheckConstraint("role IN ('primary', 'secondary')", name="ck_exercise_muscles_role"),
+        CheckConstraint(
+            "contribution > 0 AND contribution <= 1", name="ck_exercise_muscles_contribution"
+        ),
+        CheckConstraint(
+            "role <> 'primary' OR contribution = 1", name="ck_exercise_muscles_primary_full"
+        ),
+        # At most one primary per exercise; "at least one" is enforced by the seed.
+        Index(
+            "uq_exercise_muscles_one_primary",
+            "exercise_id",
+            unique=True,
+            postgresql_where=text("role = 'primary'"),
+        ),
+    )
+
+    exercise_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("exercises.id", ondelete="RESTRICT"), primary_key=True
+    )
+    muscle_group_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("muscle_groups.id", ondelete="RESTRICT"), primary_key=True
+    )
+    role: Mapped[str] = mapped_column(String(16))
+    contribution: Mapped[Decimal] = mapped_column(Numeric(3, 2))
+
+    exercise: Mapped[Exercise] = relationship(back_populates="muscles")
+    muscle_group: Mapped[MuscleGroup] = relationship()

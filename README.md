@@ -9,15 +9,21 @@ O app registra cada série pelo celular, inclusive offline, e calcula por semana
 
 ## Status
 
-**Fase 0 — Fundação técnica.** O walking skeleton (slice 000) está concluído. O slice 001 (auth de usuário único + perfil) está concluído: o usuário é criado por CLI, faz login no app e edita o próprio perfil (nome, peso, altura, data de nascimento). A próxima funcionalidade é o catálogo de exercícios (slice 002).
+**Fase 1 — MVP Android pessoal.** A Fase 0 está entregue, exceto o SPIKE-01 (infra), que corre em paralelo.
+- Slices concluídos:
+  - walking skeleton (000);
+  - auth de usuário único + perfil (001): o usuário é criado por CLI, faz login no app e edita o próprio perfil;
+  - catálogo de exercícios (002): 61 exercícios mantidos por um seed versionado, e uma tela "Exercícios" no app com busca e detalhe.
+- Próximo: registro de série online (003).
+
 O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/STATUS.md`](specs/STATUS.md).
 
 ## Stack
 
 | Parte | Tecnologia | Status |
 |---|---|---|
-| Backend | Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 17 ([ADR-0008](specs/adr/0008-stack-do-backend.md)) | `/health`, auth (login, refresh, logout) e perfil |
-| Mobile (Android) | Expo SDK 58 / React Native; expo-sqlite para o modo offline ([ADR-0010](specs/adr/0010-armazenamento-local-no-mobile.md)) | login, perfil e status da API (Expo Router) |
+| Backend | Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 17 ([ADR-0008](specs/adr/0008-stack-do-backend.md)) | `/health`, auth (login, refresh, logout), perfil e catálogo de exercícios (`GET /exercises`) |
+| Mobile (Android) | Expo SDK 58 / React Native; expo-sqlite para o modo offline ([ADR-0010](specs/adr/0010-armazenamento-local-no-mobile.md)) | login, perfil, exercícios (lista com busca e detalhe) e status da API (Expo Router) |
 | Contrato | OpenAPI → cliente TypeScript gerado ([ADR-0009](specs/adr/0009-contrato-openapi-e-cliente-gerado.md)) | ativo, verificado no CI |
 | Web | Dashboard (Fase 2, stack a definir) | futuro |
 | Design / UI | Fase 1: UI funcional, foco em usabilidade. Fase 2: overhaul com design system compartilhado com a web | futuro |
@@ -28,8 +34,8 @@ O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/S
 Definida em [ADR-0007](specs/adr/0007-estrutura-do-repositorio.md):
 
 ```text
-backend/               # API Python (uv): src/gymvol (api/, models, cli), alembic/, tests/
-apps/mobile/           # App Expo (Android): src/app/ (telas, Expo Router), src/session/, src/api/
+backend/               # API Python (uv): src/gymvol (api/, catalog/, models, cli), alembic/, tests/
+apps/mobile/           # App Expo (Android): src/app/ (telas, Expo Router), src/session/, src/catalog/, src/api/
 packages/api-client/   # openapi.json + cliente TS gerado (commitados)
 specs/                 # PRD, ADRs, status, slices e parking lot de ideias
 docker-compose.yml     # Postgres local
@@ -54,7 +60,8 @@ cp .env.example .env                              # Postgres + backend (inclui J
 cp apps/mobile/.env.example apps/mobile/.env      # URL da API para o app
 make install                                      # dependências Python e JS
 make db-up                                        # Postgres no Docker
-make migrate                                      # migrations
+make migrate                                      # migrations (inclui os 13 grupos musculares)
+make seed                                         # catálogo de exercícios
 make create-user                                  # cria o seu usuário (pede e-mail, nome, peso e senha)
 make api                                          # API em http://localhost:8000 (hot reload)
 ```
@@ -65,7 +72,14 @@ make api                                          # API em http://localhost:8000
 
 Confira a API: `curl localhost:8000/health` deve responder `{"status":"ok","database":"ok"}`. As outras rotas exigem token; a documentação interativa fica em `http://localhost:8000/docs` (desligável com `API_DOCS_ENABLED=false`).
 
-Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo Go. No **emulador**, pressione `a`. O app abre na tela de login, que também mostra **"API: ok · Banco: ok"**. Entre com o usuário criado: o app vai para o perfil e lembra a sessão ao ser reaberto. Depois de 5 senhas erradas em 15 minutos, o login fica bloqueado até a janela passar. O bloqueio fica na memória da API: o `make set-password` não o desfaz, mas reiniciar a API, sim.
+Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo Go. No **emulador**, pressione `a`. O app abre na tela de login, que também mostra **"API: ok · Banco: ok"**. Entre com o usuário criado: o app vai para o perfil e lembra a sessão ao ser reaberto. O botão **"Exercícios"**, no cabeçalho do perfil, abre o catálogo, com busca por nome (ignora acentos e maiúsculas) e o detalhe de cada exercício. Depois de 5 senhas erradas em 15 minutos, o login fica bloqueado até a janela passar. O bloqueio fica na memória da API: o `make set-password` não o desfaz, mas reiniciar a API, sim.
+
+**Catálogo de exercícios:** fica em `backend/src/gymvol/catalog/exercises.toml` ([ADR-0017](specs/adr/0017-catalogo-de-exercicios-mantido-por-seed.md)). Para mudar o catálogo, edite o arquivo e rode `make seed` de novo. Regras:
+- Cada exercício tem um `slug`, um `primary` (exatamente um dos 13 grupos do [ADR-0001](specs/adr/0001-grupos-musculares-e-atribuicao-fracionada.md)) e `secondary` (zero ou mais).
+- O `slug` **nunca muda** depois do primeiro seed. O nome pode ser corrigido à vontade.
+- Para tirar um exercício da lista, marque `active = false`. O seed nunca apaga exercícios: se um exercício do banco sumir do arquivo, o seed falha.
+- O seed é atômico. Se houver qualquer erro no arquivo, ele lista todos os problemas e não grava nada.
+- Um exercício não pode receber, na mesma execução, um nome que outro exercício ainda tem no banco. Isso vale para a troca de nomes entre dois exercícios e para a renomeação em cadeia (A recebe o nome de B, e B recebe um nome novo). Faça em duas execuções do seed: primeiro libere o nome, depois aplique-o. Se você esquecer, o seed falha sem gravar nada.
 
 **URL da API no app** (`apps/mobile/.env`):
 - no emulador Android, use `http://10.0.2.2:8000` (o padrão), que aponta para a sua máquina;
@@ -80,12 +94,13 @@ Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo
 | `make db-up` / `make db-down` | Sobe / para o Postgres |
 | `make migrate` | Aplica as migrations do Alembic |
 | `make create-user` | Cria o usuário (interativo; a senha é pedida sem eco) |
+| `make seed` | Cria ou atualiza o catálogo de exercícios a partir do arquivo de seed |
 | `make set-password EMAIL=...` | Redefine a senha e encerra todas as sessões |
 | `make api` | Roda a API com hot reload |
 | `make mobile` | Inicia o Expo dev server |
 | `make test` | Todos os testes: `make test-backend` + `make test-js` |
 | `make test-backend` | Testes do backend (precisa do Postgres; usam o banco `<db>_test`, nunca o de dev) |
-| `make test-js` | Testes do JS (Jest, só lógica pura: sessão, formulários, erros) |
+| `make test-js` | Testes do JS (Jest, só lógica pura: sessão, formulários, erros, busca de exercícios) |
 | `make lint` | ruff, eslint, prettier e typecheck |
 | `make format` | Formata backend e JS |
 | `make gen-client` | Exporta o OpenAPI e regenera o cliente TS |

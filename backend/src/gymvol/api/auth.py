@@ -99,11 +99,18 @@ def login(
             headers={"Retry-After": str(retry_after)},
         )
 
-    user = session.scalars(select(User).where(User.email == email)).one_or_none()
-    if user is None:
-        burn_password_check(body.password)
-        raise _invalid_credentials()
-    if not verify_password(user.password_hash, body.password):
+    try:
+        user = session.scalars(select(User).where(User.email == email)).one_or_none()
+        if user is None:
+            burn_password_check(body.password)
+            password_ok = False
+        else:
+            password_ok = verify_password(user.password_hash, body.password)
+    except Exception:
+        # No verdict on the password (e.g. database down): do not count it towards the block.
+        limiter.cancel_attempt(email)
+        raise
+    if user is None or not password_ok:
         raise _invalid_credentials()
 
     limiter.reset(email)

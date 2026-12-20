@@ -11,6 +11,10 @@ export type Profile = components['schemas']['Profile'];
 export type ProfileUpdate = components['schemas']['ProfileUpdate'];
 export type ErrorResponse = components['schemas']['ErrorResponse'];
 export type ValidationError = components['schemas']['HTTPValidationError'];
+export type Exercise = components['schemas']['Exercise'];
+export type ExerciseMuscle = components['schemas']['ExerciseMuscle'];
+export type LoadType = Exercise['load_type'];
+export type MuscleRole = ExerciseMuscle['role'];
 
 export type ApiClient = ReturnType<typeof createApiClient>;
 

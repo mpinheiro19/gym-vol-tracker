@@ -1,0 +1,435 @@
+# Exercise catalog (ADR-0001, ADR-0002, ADR-0017). Apply with `make seed`.
+#
+# - slug: stable key, snake_case, NEVER changes once seeded. The name can be corrected freely.
+# - load_type: "external" (load on one side for dumbbells and unilateral exercises) or
+#   "bodyweight" (weight_kg is the added load, negative when assisted).
+# - primary: exactly one muscle group (contribution 1.0); secondary: 0..n (0.5 each).
+#   Muscle group slugs are the 13 of ADR-0001.
+# - To remove an exercise, set active = false: the seed never deletes exercises.
+
+[[exercise]]
+slug = "barbell_bench_press"
+name = "Supino reto com barra"
+load_type = "external"
+primary = "chest"
+secondary = ["triceps", "front_side_delts"]
+
+[[exercise]]
+slug = "barbell_incline_bench_press"
+name = "Supino inclinado com barra"
+load_type = "external"
+primary = "chest"
+secondary = ["triceps", "front_side_delts"]
+
+[[exercise]]
+slug = "dumbbell_bench_press"
+name = "Supino reto com halteres"
+load_type = "external"
+primary = "chest"
+secondary = ["triceps", "front_side_delts"]
+
+[[exercise]]
+slug = "dumbbell_incline_bench_press"
+name = "Supino inclinado com halteres"
+load_type = "external"
+primary = "chest"
+secondary = ["triceps", "front_side_delts"]
+
+[[exercise]]
+slug = "machine_chest_press"
+name = "Supino na máquina"
+load_type = "external"
+primary = "chest"
+secondary = ["triceps", "front_side_delts"]
+
+[[exercise]]
+slug = "dumbbell_fly"
+name = "Crucifixo com halteres"
+load_type = "external"
+primary = "chest"
+secondary = []
+
+[[exercise]]
+slug = "cable_crossover"
+name = "Crossover na polia"
+load_type = "external"
+primary = "chest"
+secondary = []
+
+[[exercise]]
+slug = "pec_deck"
+name = "Voador (peck deck)"
+load_type = "external"
+primary = "chest"
+secondary = []
+
+[[exercise]]
+slug = "push_up"
+name = "Flexão de braço"
+load_type = "bodyweight"
+primary = "chest"
+secondary = ["triceps", "front_side_delts"]
+
+[[exercise]]
+slug = "dip"
+name = "Paralelas (mergulho)"
+load_type = "bodyweight"
+primary = "chest"
+secondary = ["triceps", "front_side_delts"]
+
+[[exercise]]
+slug = "pull_up"
+name = "Barra fixa pronada"
+load_type = "bodyweight"
+primary = "back"
+secondary = ["biceps"]
+
+[[exercise]]
+slug = "chin_up"
+name = "Barra fixa supinada"
+load_type = "bodyweight"
+primary = "back"
+secondary = ["biceps"]
+
+[[exercise]]
+slug = "lat_pulldown"
+name = "Puxada frontal na polia"
+load_type = "external"
+primary = "back"
+secondary = ["biceps"]
+
+[[exercise]]
+slug = "barbell_bent_over_row"
+name = "Remada curvada com barra"
+load_type = "external"
+primary = "back"
+secondary = ["rear_delts", "biceps"]
+
+[[exercise]]
+slug = "one_arm_dumbbell_row"
+name = "Remada unilateral com halter"
+load_type = "external"
+primary = "back"
+secondary = ["rear_delts", "biceps"]
+
+[[exercise]]
+slug = "seated_cable_row"
+name = "Remada baixa na polia"
+load_type = "external"
+primary = "back"
+secondary = ["rear_delts", "biceps"]
+
+[[exercise]]
+slug = "t_bar_row"
+name = "Remada cavalinho"
+load_type = "external"
+primary = "back"
+secondary = ["rear_delts", "biceps"]
+
+[[exercise]]
+slug = "straight_arm_pulldown"
+name = "Pulldown com braços estendidos"
+load_type = "external"
+primary = "back"
+secondary = []
+
+[[exercise]]
+slug = "deadlift"
+name = "Levantamento terra"
+load_type = "external"
+primary = "glutes"
+secondary = ["hamstrings", "back"]
+
+[[exercise]]
+slug = "barbell_overhead_press"
+name = "Desenvolvimento com barra"
+load_type = "external"
+primary = "front_side_delts"
+secondary = ["triceps"]
+
+[[exercise]]
+slug = "dumbbell_shoulder_press"
+name = "Desenvolvimento com halteres"
+load_type = "external"
+primary = "front_side_delts"
+secondary = ["triceps"]
+
+[[exercise]]
+slug = "dumbbell_lateral_raise"
+name = "Elevação lateral com halteres"
+load_type = "external"
+primary = "front_side_delts"
+secondary = []
+
+[[exercise]]
+slug = "cable_lateral_raise"
+name = "Elevação lateral na polia"
+load_type = "external"
+primary = "front_side_delts"
+secondary = []
+
+[[exercise]]
+slug = "dumbbell_front_raise"
+name = "Elevação frontal com halteres"
+load_type = "external"
+primary = "front_side_delts"
+secondary = []
+
+[[exercise]]
+slug = "dumbbell_reverse_fly"
+name = "Crucifixo invertido com halteres"
+load_type = "external"
+primary = "rear_delts"
+secondary = []
+
+[[exercise]]
+slug = "reverse_pec_deck"
+name = "Voador invertido"
+load_type = "external"
+primary = "rear_delts"
+secondary = []
+
+[[exercise]]
+slug = "cable_face_pull"
+name = "Face pull na polia"
+load_type = "external"
+primary = "rear_delts"
+secondary = []
+
+[[exercise]]
+slug = "barbell_curl"
+name = "Rosca direta com barra"
+load_type = "external"
+primary = "biceps"
+secondary = ["forearms"]
+
+[[exercise]]
+slug = "alternating_dumbbell_curl"
+name = "Rosca alternada com halteres"
+load_type = "external"
+primary = "biceps"
+secondary = ["forearms"]
+
+[[exercise]]
+slug = "dumbbell_hammer_curl"
+name = "Rosca martelo com halteres"
+load_type = "external"
+primary = "biceps"
+secondary = ["forearms"]
+
+[[exercise]]
+slug = "preacher_curl"
+name = "Rosca Scott"
+load_type = "external"
+primary = "biceps"
+secondary = []
+
+[[exercise]]
+slug = "cable_curl"
+name = "Rosca na polia"
+load_type = "external"
+primary = "biceps"
+secondary = []
+
+[[exercise]]
+slug = "cable_triceps_pushdown"
+name = "Tríceps na polia"
+load_type = "external"
+primary = "triceps"
+secondary = []
+
+[[exercise]]
+slug = "skull_crusher"
+name = "Tríceps testa"
+load_type = "external"
+primary = "triceps"
+secondary = []
+
+[[exercise]]
+slug = "overhead_triceps_extension"
+name = "Tríceps francês"
+load_type = "external"
+primary = "triceps"
+secondary = []
+
+[[exercise]]
+slug = "close_grip_bench_press"
+name = "Supino fechado"
+load_type = "external"
+primary = "triceps"
+secondary = ["chest", "front_side_delts"]
+
+[[exercise]]
+slug = "wrist_curl"
+name = "Rosca de punho"
+load_type = "external"
+primary = "forearms"
+secondary = []
+
+[[exercise]]
+slug = "reverse_wrist_curl"
+name = "Rosca de punho invertida"
+load_type = "external"
+primary = "forearms"
+secondary = []
+
+[[exercise]]
+slug = "barbell_back_squat"
+name = "Agachamento livre com barra"
+load_type = "external"
+primary = "quads"
+secondary = ["glutes", "adductors"]
+
+[[exercise]]
+slug = "hack_squat"
+name = "Agachamento hack"
+load_type = "external"
+primary = "quads"
+secondary = ["glutes"]
+
+[[exercise]]
+slug = "leg_press_45"
+name = "Leg press 45°"
+load_type = "external"
+primary = "quads"
+secondary = ["glutes"]
+
+[[exercise]]
+slug = "leg_extension"
+name = "Cadeira extensora"
+load_type = "external"
+primary = "quads"
+secondary = []
+
+[[exercise]]
+slug = "dumbbell_bulgarian_split_squat"
+name = "Agachamento búlgaro com halteres"
+load_type = "external"
+primary = "quads"
+secondary = ["glutes"]
+
+[[exercise]]
+slug = "dumbbell_lunge"
+name = "Afundo com halteres"
+load_type = "external"
+primary = "quads"
+secondary = ["glutes"]
+
+[[exercise]]
+slug = "barbell_stiff_leg_deadlift"
+name = "Stiff com barra"
+load_type = "external"
+primary = "hamstrings"
+secondary = ["glutes"]
+
+[[exercise]]
+slug = "lying_leg_curl"
+name = "Mesa flexora"
+load_type = "external"
+primary = "hamstrings"
+secondary = []
+
+[[exercise]]
+slug = "seated_leg_curl"
+name = "Cadeira flexora"
+load_type = "external"
+primary = "hamstrings"
+secondary = []
+
+[[exercise]]
+slug = "barbell_hip_thrust"
+name = "Elevação pélvica com barra"
+load_type = "external"
+primary = "glutes"
+secondary = ["hamstrings"]
+
+[[exercise]]
+slug = "cable_glute_kickback"
+name = "Glúteo na polia"
+load_type = "external"
+primary = "glutes"
+secondary = []
+
+[[exercise]]
+slug = "hip_abduction_machine"
+name = "Cadeira abdutora"
+load_type = "external"
+primary = "glutes"
+secondary = []
+
+[[exercise]]
+slug = "hip_adduction_machine"
+name = "Cadeira adutora"
+load_type = "external"
+primary = "adductors"
+secondary = []
+
+[[exercise]]
+slug = "standing_calf_raise"
+name = "Panturrilha em pé"
+load_type = "external"
+primary = "calves"
+secondary = []
+
+[[exercise]]
+slug = "seated_calf_raise"
+name = "Panturrilha sentado"
+load_type = "external"
+primary = "calves"
+secondary = []
+
+[[exercise]]
+slug = "floor_crunch"
+name = "Abdominal no solo"
+load_type = "bodyweight"
+primary = "abs"
+secondary = []
+
+[[exercise]]
+slug = "cable_crunch"
+name = "Abdominal na polia"
+load_type = "external"
+primary = "abs"
+secondary = []
+
+[[exercise]]
+slug = "hanging_leg_raise"
+name = "Elevação de pernas na barra"
+load_type = "bodyweight"
+primary = "abs"
+secondary = []
+
+[[exercise]]
+slug = "machine_crunch"
+name = "Abdominal na máquina"
+load_type = "external"
+primary = "abs"
+secondary = []
+
+[[exercise]]
+slug = "cable_overhead_triceps_extension"
+name = "Tríceps francês na polia"
+load_type = "external"
+primary = "triceps"
+secondary = []
+
+[[exercise]]
+slug = "machine_shoulder_press"
+name = "Desenvolvimento na máquina"
+load_type = "external"
+primary = "front_side_delts"
+secondary = ["triceps"]
+
+[[exercise]]
+slug = "single_leg_horizontal_leg_press"
+name = "Leg press horizontal unilateral"
+load_type = "external"
+primary = "quads"
+secondary = ["glutes"]
+
+[[exercise]]
+slug = "machine_hip_thrust"
+name = "Elevação pélvica na máquina"
+load_type = "external"
+primary = "glutes"
+secondary = ["hamstrings"]

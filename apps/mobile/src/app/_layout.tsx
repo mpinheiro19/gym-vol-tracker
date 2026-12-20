@@ -1,6 +1,8 @@
-import { Stack } from 'expo-router';
+import { Link, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { CatalogProvider } from '../catalog/CatalogProvider';
 
 import { MissingApiUrl } from '../components/MissingApiUrl';
 import { API_URL } from '../config';
@@ -30,18 +32,37 @@ function Routes() {
   }
   const signedIn = status === 'signedIn';
   // Screens behind a false guard leave the stack: "back" never reopens them after sign-out.
+  // The catalog state is dropped with the session (key) and fetched again after a new sign-in.
   return (
-    <Stack>
-      <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="index" options={{ title: 'Perfil' }} />
-      </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="login" options={{ title: 'Entrar' }} />
-      </Stack.Protected>
-    </Stack>
+    <CatalogProvider key={signedIn ? 'signedIn' : 'signedOut'}>
+      <Stack>
+        <Stack.Protected guard={signedIn}>
+          <Stack.Screen
+            name="index"
+            options={{ title: 'Perfil', headerRight: () => <ExercisesLink /> }}
+          />
+          <Stack.Screen name="exercises/index" options={{ title: 'Exercícios' }} />
+          <Stack.Screen name="exercises/[id]" options={{ title: 'Exercício' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="login" options={{ title: 'Entrar' }} />
+        </Stack.Protected>
+      </Stack>
+    </CatalogProvider>
+  );
+}
+
+function ExercisesLink() {
+  return (
+    <Link href="/exercises" asChild>
+      <Pressable accessibilityRole="button" hitSlop={8}>
+        <Text style={styles.headerLink}>Exercícios</Text>
+      </Pressable>
+    </Link>
   );
 }
 
 const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  headerLink: { fontSize: 16, color: '#1565c0' },
 });

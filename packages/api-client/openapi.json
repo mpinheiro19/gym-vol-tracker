@@ -283,6 +283,47 @@
           }
         ]
       }
+    },
+    "/exercises": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "List Exercises",
+        "description": "Every exercise, active or not: past sets keep pointing at deactivated ones.",
+        "operationId": "listExercises",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Exercise"
+                  },
+                  "type": "array",
+                  "title": "Response Listexercises"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -300,6 +341,85 @@
         ],
         "title": "ErrorResponse",
         "description": "Error body with a stable machine-readable code."
+      },
+      "Exercise": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "load_type": {
+            "type": "string",
+            "enum": [
+              "external",
+              "bodyweight"
+            ],
+            "title": "Load Type"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
+          },
+          "muscles": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseMuscle"
+            },
+            "type": "array",
+            "title": "Muscles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "load_type",
+          "is_active",
+          "muscles"
+        ],
+        "title": "Exercise"
+      },
+      "ExerciseMuscle": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "primary",
+              "secondary"
+            ],
+            "title": "Role"
+          },
+          "contribution": {
+            "type": "number",
+            "maximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Contribution"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "role",
+          "contribution"
+        ],
+        "title": "ExerciseMuscle"
       },
       "HTTPValidationError": {
         "properties": {

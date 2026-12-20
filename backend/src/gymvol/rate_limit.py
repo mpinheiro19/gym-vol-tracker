@@ -48,6 +48,22 @@ class LoginRateLimiter:
             failures.append(now)
             return None
 
+    def cancel_attempt(self, key: str) -> None:
+        """Undo the latest attempt counted for `key`, when the login ended without a verdict.
+
+        Used when checking the password failed with a server error (e.g. the database is down):
+        such an attempt says nothing about the password, so it must not count towards the block.
+        With concurrent requests the removed entry may belong to another request; the count is
+        what matters, and Retry-After may differ by a few seconds. No effect if `key` has no
+        attempts (already reset or pruned).
+        """
+        with self._lock:
+            failures = self._failures.get(key)
+            if failures:
+                failures.pop()
+                if not failures:
+                    del self._failures[key]
+
     def reset(self, key: str) -> None:
         with self._lock:
             self._failures.pop(key, None)
