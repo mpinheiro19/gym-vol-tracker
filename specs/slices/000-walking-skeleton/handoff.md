@@ -1,6 +1,6 @@
 # Handoff — Slice 000 — Walking skeleton
 
-- **Implementação concluída em:** 20/12/2026. O fechamento depende do QA ([qa.md](qa.md)), aplicado de forma retroativa pelo ADR-0013.
+- **Concluído em:** 20/12/2026, depois de 3 rodadas de QA ([qa.md](qa.md)) aplicadas de forma retroativa pelo ADR-0013.
 - **Commits/PR:** [#1](https://github.com/mpinheiro19/gym-vol-tracker/pull/1) (branch `slice/000-walking-skeleton`)
 
 ## Entregue
@@ -45,6 +45,10 @@
 
 ## Dívidas técnicas criadas
 
+Também registradas no `specs/STATUS.md`:
+
+- **O JS não tem framework de testes.** A lógica pura do app (`toHealthState`) só foi validada por typecheck e scripts ad hoc com respostas HTTP reais (ver `qa.md`). Adicionar até o slice 004.
+- **Um `2xx` com corpo não-JSON aparece como erro de rede, não como erro HTTP** (QA rodada 3, achado 1). Corrigir junto com o framework de testes.
 - **`openapi-typescript` com `typescript@6` fora do range de peer declarado.** Revisar quando sair uma versão do `openapi-typescript` que declare suporte à 6.
 
 ## Para o próximo slice
@@ -62,7 +66,7 @@
 
 ## Checklist do DoD (ADR-0012 + ADR-0013)
 
-- [ ] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md)). _Aplicação retroativa: o ADR-0013 foi adotado depois da implementação deste slice._
+- [x] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md)). Foram 3 rodadas, e a última aprovou com ressalvas. _Aplicação retroativa: o ADR-0013 foi adotado depois da implementação deste slice._
 - [x] Critérios de aceite verificados
 - [x] Testes e lint passando (local + CI)
 - [x] `specs/STATUS.md` atualizado

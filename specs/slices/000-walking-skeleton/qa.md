@@ -217,6 +217,8 @@ Esta rodada reverifica os achados da rodada 2 (corrigidos em `274cbde`) e repete
 
 | # | Ação | Commit / justificativa |
 |---|---|---|
-| 1 | | |
-| 2 | | |
-| 3 | | |
+| 1 | virou dívida | Registrado no `STATUS.md` e no handoff. É um caso raro (um `2xx` não-JSON vindo de proxy), e corrigir exigiria uma rodada 4 de QA para um achado menor. A correção vai junto com o framework de testes do JS, que já é dívida, para nascer com teste. |
+| 2 | corrigido no fechamento | A seção "Dívidas técnicas criadas" do handoff agora lista as três dívidas do `STATUS.md`. |
+| 3 | corrigido no fechamento | A "Última atualização" do `STATUS.md` reflete o fechamento. |
+
+**Encerramento do ciclo:** 3 rodadas, nenhum bloqueante aberto, e a rodada 3 aprovou com ressalvas. Como esta resposta só registra dívida e ajustes de documentação de fechamento, não há nova rodada (regra adicionada ao `CLAUDE.md`). A lacuna "o QA espera o CI do commit avaliado" também virou regra no `CLAUDE.md`.

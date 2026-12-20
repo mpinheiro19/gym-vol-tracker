@@ -15,13 +15,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   1. spec, escrita por um **agente em sessão nova** → aprovação do dono;
   2. plan, escrito por um **agente em sessão nova** → aprovação do dono;
   3. implementação, feita pela sessão de desenvolvimento (o "dev");
-  4. QA, feito por um **agente em sessão nova** que escreve o `qa.md`. O dev corrige os achados, e um novo agente de QA reverifica, até não haver bloqueantes;
+  4. QA, feito por um **agente em sessão nova** que escreve o `qa.md`. O dev corrige os achados, e um novo agente de QA reverifica, até não haver bloqueantes. Se a resposta do dev só registrar dívidas ou ajustes de documentação de fechamento (sem mudança de código), não há nova rodada;
   5. fechamento.
 - Nunca implemente sem o plan aprovado. Só pode haver um slice em andamento (`em andamento` ou `qa`) por vez.
 - **Agente em sessão nova** = subagente que não herda a conversa. O prompt dele leva só o número do slice, o papel (spec, plan ou QA) e a instrução de seguir este arquivo. Não passe contexto da conversa: o repositório precisa bastar.
 - **Agente de QA:** não altera código nem documentos do slice, só o `qa.md` (template em `specs/slices/_templates/qa.md`). Ele avalia a branch do slice contra a `main`. Regras:
   - não commita: o dev commita o `qa.md` de cada rodada;
-  - pode usar o `gh` **só para leitura** (checks e runs do PR);
+  - pode usar o `gh` **só para leitura** (checks e runs do PR). Espera o CI do commit avaliado terminar e registra o resultado final;
   - não para nem recria containers ou bancos que não subiu. Para testar o banco indisponível, sobe uma segunda API apontando para um banco inalcançável: `DATABASE_URL=postgresql+psycopg://x:x@127.0.0.1:1/x uv run --project backend uvicorn gymvol.main:app --port 8766`;
   - um critério que o dono já verificou vira "ok (verificado pelo dono)", com a evidência do handoff. Se o código desse critério mudou depois da verificação, o QA reconfirma o que puder executar. O que não puder reconfirmar volta a "pendente do dono";
   - refaz o clone limpo se a seção "Como rodar" do README ou o setup mudarem desde a última rodada de QA (na rodada 1, em relação à `main`). Caso contrário, roda os comandos no próprio repo.

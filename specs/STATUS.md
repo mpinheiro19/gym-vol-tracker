@@ -2,12 +2,12 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 20/12/2026, ADR-0013 adotado; slice 000 reaberto em `qa` para a primeira rodada de QA ([PR #1](https://github.com/mpinheiro19/gym-vol-tracker/pull/1))
+**Última atualização:** 20/12/2026, slice 000 concluído depois de 3 rodadas de QA ([PR #1](https://github.com/mpinheiro19/gym-vol-tracker/pull/1), aguardando merge do dono)
 
 ## Agora
 
 - **Fase:** 0 — Fundação técnica
-- **Slice em andamento:** 000 — Walking skeleton (em `qa`: aplicação retroativa do ADR-0013)
+- **Slice em andamento:** nenhum
 - **Próximo slice:** 001 — Auth de usuário único + perfil (spec ainda não escrita; herda a decisão sobre o `/health` público)
 - **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
 
@@ -26,7 +26,7 @@ Status possíveis:
 
 | # | Slice | Histórias do PRD | Status |
 |---|---|---|---|
-| 000 | [Walking skeleton](slices/000-walking-skeleton/spec.md) | Fase 0 | qa |
+| 000 | [Walking skeleton](slices/000-walking-skeleton/spec.md) | Fase 0 | concluído |
 | 001 | Auth de usuário único + perfil | US-6.1, US-6.4 | planejado |
 | 002 | Catálogo de exercícios (13 grupos, seed, seletor) | US-1.1, US-1.2 | planejado |
 | 003 | Registro de série online (aquecimento, peso corporal, assistido) | US-2.1, US-2.3, US-2.5 | planejado |
@@ -42,6 +42,7 @@ Status possíveis:
 | Origem | Dívida |
 |---|---|
 | Slice 000 | O JS não tem framework de testes: a lógica pura do app (ex.: `toHealthState`) só é validada por typecheck e verificação ad hoc. Adicionar um framework (ex.: Jest com o preset do Expo) no primeiro slice com lógica de cliente relevante (até o 004, outbox/sync) |
+| Slice 000 | Um `2xx` com corpo não-JSON (ex.: HTML de proxy) lança `SyntaxError` no parse e aparece no app como erro de rede (`reason: 'network'`), não como erro HTTP (`useHealth.ts`). Corrigir junto com o framework de testes do JS (QA rodada 3, achado 1) |
 | Slice 000 | `openapi-typescript` declara peer `typescript@^5`, e o projeto usa a 6 (liberado via `pnpm.peerDependencyRules`). Revisar quando houver suporte oficial |
 
 ## Decisões pendentes
@@ -58,4 +59,4 @@ Status possíveis:
 
 | Data | Slice | Resumo | Handoff |
 |---|---|---|---|
-| — | — | — | — |
+| 20/12/2026 | 000 — Walking skeleton | App Expo → cliente gerado → FastAPI `/health` → Postgres, rodando localmente; CI com checagem de contrato; verificado num Android físico; QA em 3 rodadas (ADR-0013) | [handoff](slices/000-walking-skeleton/handoff.md) · [qa](slices/000-walking-skeleton/qa.md) |

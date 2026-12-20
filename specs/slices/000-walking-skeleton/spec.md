@@ -1,6 +1,6 @@
 # Slice 000 — Walking skeleton
 
-- **Status:** qa (implementação concluída em 20/12/2026; QA retroativo pelo ADR-0013)
+- **Status:** concluído (20/12/2026, depois de 3 rodadas de QA)
 - **Aprovação da spec:** aprovada em 20/12/2026
 - **Histórias do PRD:** Fase 0, Fundação técnica (seção 13)
 - **Depende de:** ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0012
