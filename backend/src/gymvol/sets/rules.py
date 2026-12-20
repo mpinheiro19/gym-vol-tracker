@@ -3,7 +3,7 @@
 Pure functions and Pydantic types only: no database access here.
 """
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated
 
@@ -22,6 +22,9 @@ NOTES_MAX_LENGTH = 300
 
 # A set logged more than this ahead of the server clock is refused (device clock too far ahead).
 MAX_FUTURE_SKEW = timedelta(hours=1)
+# Oldest date accepted in a push. Far from any real set, and it keeps every stored date inside
+# the range that the database driver reads back (a year 1 date came back as a 500 in slice 003).
+MIN_SET_DATETIME = datetime(2000, 1, 1, tzinfo=UTC)
 
 NEGATIVE_EXTERNAL_LOAD = "negative_external_load"
 ASSISTANCE_EXCEEDS_BODY_WEIGHT = "assistance_exceeds_body_weight"
@@ -68,4 +71,17 @@ def load_error(load_type: LoadType, weight_kg: Decimal, body_weight_kg: Decimal)
         return NEGATIVE_EXTERNAL_LOAD
     if load_type == "bodyweight" and weight_kg <= -body_weight_kg:
         return ASSISTANCE_EXCEEDS_BODY_WEIGHT
+    return None
+
+
+def datetime_error(field: str, value: datetime, now: datetime) -> str | None:
+    """Error code for a pushed date outside [MIN_SET_DATETIME, now + MAX_FUTURE_SKEW], or None.
+
+    Codes: "<field>_out_of_range" below the minimum, "<field>_in_future" above the maximum. A
+    future updated_at would win every later edit under last-write-wins (ADR-0006).
+    """
+    if value < MIN_SET_DATETIME:
+        return f"{field}_out_of_range"
+    if value > now + MAX_FUTURE_SKEW:
+        return f"{field}_in_future"
     return None

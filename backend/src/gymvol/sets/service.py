@@ -15,12 +15,18 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, joinedload
 
 from gymvol.models import Exercise, User, WorkoutSet
-from gymvol.sets.rules import MAX_FUTURE_SKEW, load_error
+from gymvol.sets.rules import datetime_error, load_error
 
 CLIENT_ID_CONFLICT = "client_id_conflict"
 UNKNOWN_EXERCISE = "unknown_exercise"
 DUPLICATE_CLIENT_ID = "duplicate_client_id"
-PERFORMED_AT_IN_FUTURE = "performed_at_in_future"
+
+# Dates checked by datetime_error, with the message of each error code.
+_DATE_FIELDS = ("performed_at", "updated_at", "deleted_at")
+_DATE_MESSAGES = {
+    "out_of_range": "{field} is before 2000-01-01T00:00Z",
+    "in_future": "{field} is more than 1 hour ahead of the server clock",
+}
 
 SyncStatus = Literal["applied", "ignored"]
 
@@ -104,16 +110,15 @@ def _validate(
                         index, "weight_kg", code, _LOAD_ERROR_MESSAGES[code], float(item.weight_kg)
                     )
                 )
-        if item.performed_at > now + MAX_FUTURE_SKEW:
-            errors.append(
-                _error(
-                    index,
-                    "performed_at",
-                    PERFORMED_AT_IN_FUTURE,
-                    "performed_at is more than 1 hour ahead of the server clock",
-                    item.performed_at.isoformat(),
-                )
-            )
+        for field in _DATE_FIELDS:
+            value: datetime | None = getattr(item, field, None)
+            if value is None:
+                continue
+            code = datetime_error(field, value, now)
+            if code is not None:
+                kind = code.removeprefix(f"{field}_")
+                message = _DATE_MESSAGES[kind].format(field=field)
+                errors.append(_error(index, field, code, message, value.isoformat()))
     return errors
 
 

@@ -244,6 +244,48 @@ def test_performed_at_in_the_future_has_its_own_code(
     assert response.json()["detail"][0]["type"] == "performed_at_in_future"
 
 
+@pytest.mark.parametrize(
+    ("field", "value", "code"),
+    [
+        ("performed_at", "1999-12-31T23:59:00+00:00", "performed_at_out_of_range"),
+        ("performed_at", "0001-01-01T00:00:00+00:00", "performed_at_out_of_range"),
+        ("updated_at", "1999-12-31T23:59:00+00:00", "updated_at_out_of_range"),
+        ("updated_at", "future", "updated_at_in_future"),
+        ("updated_at", "9999-12-31T00:00:00+00:00", "updated_at_in_future"),
+    ],
+)
+def test_dates_out_of_range_are_refused_and_nothing_is_written(
+    db_client: TestClient,
+    headers: dict[str, str],
+    bench: int,
+    db_engine: Engine,
+    field: str,
+    value: str,
+    code: str,
+) -> None:
+    value = _future() if value == "future" else value
+    bad = set_item(bench, **{field: value})
+
+    response = sync(db_client, headers, set_item(bench), bad)
+
+    assert response.status_code == 422
+    [error] = response.json()["detail"]
+    assert (error["type"], error["loc"]) == (code, ["body", "sets", 1, field])
+    assert stored_sets(db_engine) == []
+    # Nothing out of range reached the database, so the day view still reads (slice 003 debt).
+    assert db_client.get("/sets/day", headers=headers).status_code == 200
+
+
+def test_first_accepted_instant_is_2000(
+    db_client: TestClient, headers: dict[str, str], bench: int
+) -> None:
+    at = "2000-01-01T00:00:00+00:00"
+
+    response = sync(db_client, headers, set_item(bench, performed_at=at, updated_at=at))
+
+    assert response.status_code == 200
+
+
 def test_client_id_of_another_user_is_a_conflict(
     db_client: TestClient,
     user_factory: Callable[..., User],
