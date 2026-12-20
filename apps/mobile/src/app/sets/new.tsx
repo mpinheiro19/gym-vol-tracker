@@ -36,6 +36,19 @@ import {
 export default function NewSetScreen() {
   const [exercise, setExercise] = useState<Exercise | null>(null);
   const [form, setForm] = useState<SetFormValues>(EMPTY_SET_FORM);
+  // Kept here, not in SetForm, so they survive "Trocar exercício" (QA round 1, finding 1).
+  // One id per set: every retry sends the same one, so the API never stores it twice.
+  const [clientId] = useState(() => randomUUID());
+  // The set happened at the first "Salvar"; retries keep that time.
+  const performedAt = useRef<string | null>(null);
+
+  function stampPerformedAt(): string {
+    performedAt.current ??= new Date().toISOString();
+    return performedAt.current;
+  }
+  function clearPerformedAt() {
+    performedAt.current = null;
+  }
 
   if (!exercise) {
     return <ExercisePicker onSelect={setExercise} />;
@@ -45,6 +58,9 @@ export default function NewSetScreen() {
       exercise={exercise}
       form={form}
       onChange={setForm}
+      clientId={clientId}
+      stampPerformedAt={stampPerformedAt}
+      clearPerformedAt={clearPerformedAt}
       onChangeExercise={() => setExercise(null)}
     />
   );
@@ -87,17 +103,19 @@ function SetForm({
   form,
   onChange,
   onChangeExercise,
+  clientId,
+  stampPerformedAt,
+  clearPerformedAt,
 }: {
   exercise: Exercise;
   form: SetFormValues;
   onChange(form: SetFormValues): void;
   onChangeExercise(): void;
+  clientId: string;
+  stampPerformedAt(): string;
+  clearPerformedAt(): void;
 }) {
   const { client, apiUrl } = useSession();
-  // One id per set: every retry sends the same one, so the API never stores it twice.
-  const [clientId] = useState(() => randomUUID());
-  // The set happened at the first "Salvar"; retries keep that time.
-  const performedAt = useRef<string | null>(null);
   const [errors, setErrors] = useState<SetFieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -115,12 +133,12 @@ function SetForm({
       setMessage('Corrija os campos destacados.');
       return;
     }
-    performedAt.current ??= new Date().toISOString();
+    const performedAt = stampPerformedAt();
     const item: SetIn = {
       client_id: clientId,
       exercise_id: exercise.id,
       ...parsed.input,
-      performed_at: performedAt.current,
+      performed_at: performedAt,
       updated_at: new Date().toISOString(),
     };
     setSaving(true);
@@ -138,6 +156,9 @@ function SetForm({
       }
       if (response.status === 422) {
         const fieldErrors = setFieldErrors(error);
+        // Refused: nothing was stored, so the next attempt may take a fresh time once the
+        // device clock is fixed (QA round 1, finding 3). The client_id stays the same.
+        if (fieldErrors.performed_at) clearPerformedAt();
         setErrors(fieldErrors);
         const general = fieldErrors.performed_at ?? fieldErrors.exercise_id;
         setMessage(general ?? 'Corrija os campos destacados. Nada foi salvo.');
