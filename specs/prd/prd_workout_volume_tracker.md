@@ -30,7 +30,7 @@
 | Grupos musculares | 13 grupos; deltoide dividido em anterior + lateral (push) e posterior (pull); adutores como grupo próprio | Revisão ([ADR-0001](../adr/0001-grupos-musculares-e-atribuicao-fracionada.md)) |
 | Perfil do usuário | Nome, peso, altura e data de nascimento; o peso do perfil alimenta a carga dos exercícios de peso corporal | Revisão ([ADR-0003](../adr/0003-perfil-do-usuario-e-peso-corporal.md)) |
 | Demais decisões técnicas | ADRs 0007–0011 aceitos pelo dono | Revisão |
-| Design, UI e UX | Fase 1: UI funcional, focada em provar valor e usabilidade (H1), sem polimento visual. Fase 2: **overhaul completo de design, UI e UX**, junto com o dashboard web | Revisão (20/12/2026) |
+| Design, UI e UX | Fase 1: UI funcional, focada em provar valor e usabilidade (H1), sem polimento visual. Fase 2: **overhaul completo de design, UI e UX**, junto com o dashboard web, conduzido pelo próprio dono, com Figma recomendado (opcional) | Revisão (20/12/2026) |
 
 ### Mapa de lacunas
 
@@ -203,7 +203,7 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
 | Escopo de arquitetura grande demais para um dev só (monorepo + 2 frontends + infra) | Alta | Médio | Web adiada para a Fase 2; Fase 0 com decisões enxutas |
 | UI crua da Fase 1 desmotiva o uso diário | Baixa | Médio | Usabilidade do registro é Must; o overhaul vem logo depois do marco A |
 | O overhaul da Fase 2 piora a velocidade de registro | Média | Alto | Limites de H1 como critério de regressão (RF-G3); redesign guiado pelos atritos anotados na Fase 1 |
-| Overhaul e web juntos tornam a Fase 2 grande demais | Média | Médio | Design system antes da web, para a web já nascer nele; T5 e T9 decididas juntas |
+| Overhaul e web juntos tornam a Fase 2 grande demais | Média | Médio | Design system antes da web, para a web já nascer nele; T5 e T9 decididas juntas; o dono conduz sozinho, então o redesign se limita aos fluxos que já existem, sem telas novas |
 
 **Dependências:** contas na loja e no build (EAS ou build local) para distribuir o APK; um provedor de hospedagem (SPIKE-01); seed inicial do catálogo.
 
@@ -320,7 +320,7 @@ Estimativas **relativas** (S/M/L), para um dev solo. Não há datas porque não 
 | **0 — Fundação técnica** | Começar sem retrabalho, rodando localmente | Aceite dos ADRs 0007–0011; scaffold do repo; CI com lint e testes; ambiente local (docker-compose com Postgres); **SPIKE-01** (infra) em paralelo | ADRs aceitos; API e app Expo rodando localmente contra o Postgres do compose; SPIKE-01 concluído com ADR de infra | SPIKE-01 não bloqueia o scaffold, só o deploy | S |
 | **1 — MVP Android pessoal** | Registrar todos os treinos sem atrito e ver tendências por músculo e exercício | Épicos E1–E6 (seção 14), com UI funcional focada em usabilidade; atritos de UX anotados no parking lot; deploy no ambiente escolhido no SPIKE-01 | Todas as histórias Must aceitas; 2 semanas de uso real sem perda de dados; restore de backup testado | Resultado do SPIKE-01; distribuição do APK; seed do catálogo | L |
 | ⟶ **Marco de validação A** | Após ~6 semanas de uso: H1 validada? | | Aderência ≥ 90% e registro ≤ 10 s → seguir. Se não, iterar no fluxo de registro antes de qualquer coisa | | |
-| **2 — Dashboard web e overhaul de design, UI e UX** | Análise de longo prazo em tela grande e uma experiência coesa e agradável no app e na web | (1) Overhaul: revisão dos atritos da Fase 1, identidade visual, design system (T9) e redesign dos fluxos do app (RF-G); (2) dashboard web (T5) construído já no design system, com gráficos de 12+ semanas e export CSV | App redesenhado e web no mesmo design system; H1 sem regressão (≤ 3 toques, ≤ 10 s); visões web equivalentes às do app; dados consistentes entre plataformas | Decisões T5 e T9; atritos anotados na Fase 1 | L |
+| **2 — Dashboard web e overhaul de design, UI e UX** | Análise de longo prazo em tela grande e uma experiência coesa e agradável no app e na web | (1) Overhaul, conduzido pelo dono: revisão dos atritos da Fase 1, identidade visual, design system (T9) e redesign dos fluxos do app (RF-G), com telas desenhadas antes no Figma (recomendado, opcional); (2) dashboard web (T5) construído já no design system, com gráficos de 12+ semanas e export CSV | App redesenhado e web no mesmo design system; H1 sem regressão (≤ 3 toques, ≤ 10 s); visões web equivalentes às do app; dados consistentes entre plataformas | Decisões T5 e T9; atritos anotados na Fase 1 | L |
 | ⟶ **Marco de validação B** | Após 2 blocos (~8–12 semanas): H2 e H3 validadas? | | Ajustes motivados pelo app ocorreram e os alertas não foram considerados falsos → seguir. Se não, recalibrar janela e limiares (RF-D5) | | |
 | **3 — Refinamento científico** | Aproximar a métrica da literatura | RIR por série e contagem de séries duras; faixas-alvo por músculo; e1RM e estagnação por exercício com sugestão; ajuste dos pesos de contribuição | Métricas novas validadas contra a percepção do usuário | Dados de pelo menos 3 meses | M/L |
 | **Depois** | Abrir para amigos | Multiusuário, auth completa, exercícios personalizados na UI | `[Em aberto]` | Revisão de segurança e custo | L |
@@ -449,10 +449,9 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 **Em aberto**
 1. **T1:** infra e cloud (SPIKE-01).
 2. **T5:** stack da web (início da Fase 2).
-3. **T9:** design system e biblioteca de UI compartilhados por app e web (início da Fase 2, junto com T5).
-4. Quem conduz o overhaul: o próprio dono, com ou sem ferramenta de design (ex.: Figma), ou um designer.
-5. Meta numérica da métrica norte, a definir após o baseline de 6 semanas.
-6. Se a nota pode também ser por sessão (hoje: só por série).
+3. **T9:** design system e biblioteca de UI compartilhados por app e web (início da Fase 2, junto com T5). Ainda sem opções pré-selecionadas.
+4. Meta numérica da métrica norte, a definir após o baseline de 6 semanas.
+5. Se a nota pode também ser por sessão (hoje: só por série).
 
 ## 17. Histórico de revisões
 
@@ -461,4 +460,4 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 | v1.0 | 20/12/2026 | Discovery inicial a partir do draft v0.1 |
 | v1.1 | 20/12/2026 | Convenção de carga (halteres de um lado; peso corporal com sobrecarga e assistidos); 13 grupos musculares com deltoide em 2 grupos e adutores; perfil do usuário com peso; infra movida para o SPIKE-01; ADRs 0001–0011 criados |
 | v1.2 | 20/12/2026 | ADRs 0007–0011 aceitos; processo por slices (ADR-0012) e mapa de slices em `specs/STATUS.md` |
-| v1.3 | 20/12/2026 | UI e UX explícitos no roadmap: Fase 1 com UI funcional focada em usabilidade; Fase 2 passa a incluir o overhaul completo de design, UI e UX (RF-G, decisão T9); parking lot de ideias em `specs/parking-lot/` |
+| v1.3 | 20/12/2026 | UI e UX explícitos no roadmap: Fase 1 com UI funcional focada em usabilidade; Fase 2 passa a incluir o overhaul completo de design, UI e UX (RF-G, decisão T9), conduzido pelo dono com Figma recomendado (opcional); parking lot de ideias em `specs/parking-lot/` |
