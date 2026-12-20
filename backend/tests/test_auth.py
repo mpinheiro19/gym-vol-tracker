@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -188,3 +189,18 @@ def test_login_removes_expired_refresh_rows(
     login(db_client, password=DEFAULT_PASSWORD)
 
     assert hash_refresh_token("old") not in {row.token_hash for row in _rows(db_engine)}
+
+
+def test_concurrent_wrong_passwords_are_limited(
+    db_client: TestClient, user_factory: UserFactory
+) -> None:
+    # QA round 1, finding 1: the limit must hold for simultaneous requests, not only sequential.
+    user_factory()
+
+    with ThreadPoolExecutor(max_workers=20) as pool:
+        statuses = list(
+            pool.map(lambda _: login(db_client, password="wrong password!!").status_code, range(20))
+        )
+
+    assert statuses.count(401) == 5
+    assert statuses.count(429) == 15

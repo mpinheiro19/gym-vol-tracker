@@ -89,8 +89,9 @@ def login(
     limiter: Annotated[LoginRateLimiter, Depends(get_login_limiter)],
 ) -> TokenPair:
     email = body.email.strip().lower()
-    # Checked before the password: a blocked e-mail gets 429 even with the right password.
-    retry_after = limiter.retry_after(email)
+    # Counted before the password is checked: a blocked e-mail gets 429 even with the right
+    # password, and concurrent attempts cannot slip past the limit.
+    retry_after = limiter.begin_attempt(email)
     if retry_after is not None:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -101,10 +102,8 @@ def login(
     user = session.scalars(select(User).where(User.email == email)).one_or_none()
     if user is None:
         burn_password_check(body.password)
-        limiter.record_failure(email)
         raise _invalid_credentials()
     if not verify_password(user.password_hash, body.password):
-        limiter.record_failure(email)
         raise _invalid_credentials()
 
     limiter.reset(email)

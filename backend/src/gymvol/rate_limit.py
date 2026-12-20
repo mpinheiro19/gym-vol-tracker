@@ -31,19 +31,22 @@ class LoginRateLimiter:
             if not failures:
                 del self._failures[key]
 
-    def retry_after(self, key: str) -> int | None:
-        """Seconds until `key` may try again, or None if it is not blocked."""
+    def begin_attempt(self, key: str) -> int | None:
+        """Count a login attempt for `key` before the password is checked.
+
+        Returns the seconds until `key` may try again if it is blocked, or None if the attempt
+        may proceed. The attempt counts as a failure from the start, atomically, so concurrent
+        requests cannot all pass the check before any failure is recorded; a successful login
+        then calls `reset`.
+        """
         with self._lock:
             now = self._clock()
             self._prune(now)
-            failures = self._failures.get(key)
-            if failures is None or len(failures) < self._max_failures:
-                return None
-            return max(1, math.ceil(failures[0] + self._window - now))
-
-    def record_failure(self, key: str) -> None:
-        with self._lock:
-            self._failures.setdefault(key, deque()).append(self._clock())
+            failures = self._failures.setdefault(key, deque())
+            if len(failures) >= self._max_failures:
+                return max(1, math.ceil(failures[0] + self._window - now))
+            failures.append(now)
+            return None
 
     def reset(self, key: str) -> None:
         with self._lock:
