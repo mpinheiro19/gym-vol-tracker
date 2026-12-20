@@ -41,6 +41,7 @@ Status possíveis:
 
 | Origem | Dívida |
 |---|---|
+| Slice 000 | O JS não tem framework de testes: a lógica pura do app (ex.: `toHealthState`) só é validada por typecheck e verificação ad hoc. Adicionar um framework (ex.: Jest com o preset do Expo) no primeiro slice com lógica de cliente relevante (até o 004, outbox/sync) |
 | Slice 000 | `openapi-typescript` declara peer `typescript@^5`, e o projeto usa a 6 (liberado via `pnpm.peerDependencyRules`). Revisar quando houver suporte oficial |
 
 ## Decisões pendentes

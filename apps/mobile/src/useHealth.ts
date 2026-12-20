@@ -7,7 +7,7 @@ export type HealthState =
   | { kind: 'loading' }
   | { kind: 'ok'; health: HealthResponse }
   | { kind: 'degraded'; health: HealthResponse }
-  | { kind: 'error'; url: string; message: string };
+  | { kind: 'error'; reason: 'network' | 'http'; url: string; message: string };
 
 function isHealthResponse(body: unknown): body is HealthResponse {
   return (
@@ -23,7 +23,7 @@ export function toHealthState(
   apiUrl: string,
 ): HealthState {
   const { data, error, response } = result;
-  if (response.ok && data) {
+  if (response.ok && isHealthResponse(data)) {
     return { kind: 'ok', health: data };
   }
   if (response.status === 503 && isHealthResponse(error)) {
@@ -31,7 +31,7 @@ export function toHealthState(
     return { kind: 'degraded', health: error };
   }
   // Anything else (e.g. a proxy 502 with no body) is not a response from our API.
-  return { kind: 'error', url: apiUrl, message: `HTTP ${response.status}` };
+  return { kind: 'error', reason: 'http', url: apiUrl, message: `HTTP ${response.status}` };
 }
 
 export function useHealth(apiUrl: string) {
@@ -47,7 +47,7 @@ export function useHealth(apiUrl: string) {
       setState(toHealthState(result, apiUrl));
     } catch (err) {
       const message = controller.signal.aborted ? 'timeout' : String(err);
-      setState({ kind: 'error', url: apiUrl, message });
+      setState({ kind: 'error', reason: 'network', url: apiUrl, message });
     } finally {
       clearTimeout(timeout);
     }

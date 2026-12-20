@@ -23,8 +23,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - não commita: o dev commita o `qa.md` de cada rodada;
   - pode usar o `gh` **só para leitura** (checks e runs do PR);
   - não para nem recria containers ou bancos que não subiu. Para testar o banco indisponível, sobe uma segunda API apontando para um banco inalcançável: `DATABASE_URL=postgresql+psycopg://x:x@127.0.0.1:1/x uv run --project backend uvicorn gymvol.main:app --port 8766`;
-  - um critério que o dono já verificou vira "ok (verificado pelo dono)", com a evidência do handoff;
-  - refaz o clone limpo só se a seção "Como rodar" do README ou o setup mudarem no slice. Caso contrário, roda os comandos no próprio repo.
+  - um critério que o dono já verificou vira "ok (verificado pelo dono)", com a evidência do handoff. Se o código desse critério mudou depois da verificação, o QA reconfirma o que puder executar. O que não puder reconfirmar volta a "pendente do dono";
+  - refaz o clone limpo se a seção "Como rodar" do README ou o setup mudarem desde a última rodada de QA (na rodada 1, em relação à `main`). Caso contrário, roda os comandos no próprio repo.
 - Ao abrir um slice: leia o `STATUS.md` e o `handoff.md` do slice anterior, e preencha a seção "Contexto herdado" da spec.
 - Antes do QA: `make lint` e `make test` passando, rascunho do `handoff.md` e status `qa` no `STATUS.md`.
 - Ao fechar (DoD):

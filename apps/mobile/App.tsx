@@ -38,7 +38,9 @@ function describe(state: HealthState): string {
     case 'degraded':
       return `API: ${state.health.status} · Banco: ${state.health.database}`;
     case 'error':
-      return `Erro: não foi possível conectar à API em ${state.url} (${state.message})`;
+      return state.reason === 'network'
+        ? `Erro: não foi possível conectar à API em ${state.url} (${state.message})`
+        : `Erro: a API em ${state.url} respondeu ${state.message}`;
   }
 }
 
