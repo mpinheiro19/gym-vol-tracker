@@ -1,7 +1,7 @@
 # Handoff — Slice 003 — Registro de série online
 
-- **Concluído em:** rascunho de 20/12/2026, antes do QA
-- **Commits/PR:** branch `slice/003-registro-serie-online` (PR a abrir com o OK do dono, para o CI rodar)
+- **Concluído em:** 20/12/2026, depois de 2 rodadas de QA ([qa.md](qa.md)), "aprovado com ressalvas" e sem bloqueantes
+- **Commits/PR:** [#6](https://github.com/mpinheiro19/gym-vol-tracker/pull/6) (branch `slice/003-registro-serie-online`)
 
 ## Entregue
 
@@ -27,7 +27,7 @@
 
 ## Critérios de aceite
 
-Verificados pelo dev; o QA reverifica.
+Verificados pelo dev e reverificados pelo QA nas rodadas 1 e 2:
 
 - [x] **Tabela e restrições:** `test_migrations.py` (colunas e nulos, `reps = 0`, nota de 301 caracteres, `exercise_id` inexistente, `client_id` repetido, exclusão de exercício com série barrada, downgrade até `0003` remove só `workout_sets`); `workout_sets` no `TRUNCATE` do `conftest.py`.
 - [x] **Seed recusa troca de `load_type` com séries:** `test_catalog_seed.py::test_load_type_change_is_refused_for_an_exercise_with_sets` (série ativa e excluída; outra mudança válida no mesmo arquivo também não é gravada) e `test_load_type_change_is_accepted_without_sets`. Manual: `make seed` com a barra fixa trocada para `external` → saída `≠ 0` e a mensagem acima; sem séries, aceito e desfeito.
@@ -41,10 +41,10 @@ Verificados pelo dev; o QA reverifica.
 - [x] **Leitura do dia:** só do usuário, ordem cronológica, exercício inativo com nome e `load_type`, excluídas ocultas, `date` inválido ou fora do intervalo de `datetime` (`9999-12-31`, `0001-01-01` a leste de UTC) → `422` (achado 2), padrão = hoje.
 - [x] **`401`:** `test_route_protection.py` com asserções explícitas para as duas rotas; manual com `curl` → `401` nas duas.
 - [x] **Contrato:** `make check-client` passa; `test_sets_sync.py::test_contract_types`.
-- [ ] **App no Android físico (Expo Go):** pendente do dono (roteiro abaixo). Evidências do dev: testes Jest de `setForm`, `setErrors` e `format`; `expo export --platform android` sem erros.
-- [ ] **CI verde:** pendente do PR. Local: `make lint`, `make test` e `make check-client` passam.
+- [x] **App no Android físico (Expo Go): verificado pelo dono em 20/12/2026.** O dono seguiu o roteiro abaixo e deu a implementação como validada. Evidências do dev, antes: testes Jest de `setForm`, `setErrors` e `format`; `expo export --platform android` sem erros.
+- [x] **CI verde:** `backend` e `js` com `success` no PR #6, no commit `1e6408e`, o último com mudança de código (registrado pelo QA na rodada 2). Os commits seguintes são só de documentação.
 
-### Roteiro de verificação do dono (Expo Go)
+### Roteiro de verificação do dono (Expo Go), executado em 20/12/2026
 
 Antes: `make install` (o app ganhou o `expo-crypto`; sem ele o Metro falha com `Unable to resolve "expo-crypto"`), `make migrate` (migration `0004`) e `make seed`, com a API rodando (`make api`) e o peso do perfil em 80 kg. Reinicie o `make mobile` depois do `make install`.
 
@@ -78,6 +78,8 @@ Antes: `make install` (o app ganhou o `expo-crypto`; sem ele o Metro falha com `
 
 ## Para o próximo slice
 
+**Atrito de UX observado pelo dono (para o slice 005):** registrar a série seguinte do mesmo exercício exige refazer todo o fluxo ("Registrar série", achar o exercício, preencher do zero). Quem treina faz 3 ou 4 séries seguidas de cada exercício, registrando à medida que executa. A US-2.2 (repetir a última série) e o pré-preenchimento da carga do slice 005 devem partir desse relato. Registrado no [parking lot](../../parking-lot/README.md) ("Atritos de UX observados").
+
 **Slice 004 (outbox offline + sync + pull):**
 - **Contrato da gravação:** `POST /sets/sync` com lote de 1 a 100; resposta `applied`/`ignored` por `client_id`; `422` atômico (qualquer item inválido recusa o lote, com o índice no `loc`); `409` para `client_id` de outro usuário. Neste slice, um `client_id` existente é sempre `ignored`, sem update: o LWW por `updated_at` é do 004.
 - **Item inválido na outbox:** com o `422` atômico, uma série offline que a API recusa (ex.: assistência ≥ peso do perfil, que o app não valida) travaria o lote. O 004 decide: enviar o item recusado sozinho e marcá-lo "com erro", ou criar um status `rejected` por item (muda o contrato e pede ADR).
@@ -95,10 +97,10 @@ Antes: `make install` (o app ganhou o `expo-crypto`; sem ele o Metro falha com `
 
 ## Checklist do DoD (ADR-0012 + ADR-0013)
 
-- [ ] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md))
-- [ ] Critérios de aceite verificados (os do app, pelo dono num Android físico)
-- [ ] Testes e lint passando (local + CI)
-- [x] `specs/STATUS.md` atualizado (status `qa`)
+- [x] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md)): 2 rodadas, "aprovado com ressalvas"
+- [x] Critérios de aceite verificados (os do app, pelo dono num Android físico)
+- [x] Testes e lint passando (local + CI)
+- [x] `specs/STATUS.md` atualizado
 - [x] `README.md` atualizado
 - [x] ADRs novos para decisões de arquitetura: nenhum (P9)
 - [x] PRD atualizado: v1.7

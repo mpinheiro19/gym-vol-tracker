@@ -13,8 +13,9 @@ O app registra cada série pelo celular, inclusive offline, e calcula por semana
 - Slices concluídos:
   - walking skeleton (000);
   - auth de usuário único + perfil (001): o usuário é criado por CLI, faz login no app e edita o próprio perfil;
-  - catálogo de exercícios (002): 61 exercícios mantidos por um seed versionado, e uma tela "Exercícios" no app com busca e detalhe.
-- Em andamento: registro de série online (003), com a tela "Hoje" e o registro de séries (carga, repetições, aquecimento e nota), sempre com a API alcançável. O modo offline vem no slice 004.
+  - catálogo de exercícios (002): 61 exercícios mantidos por um seed versionado, e uma tela "Exercícios" no app com busca e detalhe;
+  - registro de série online (003): a tela "Hoje" e o registro de séries (carga ou sobrecarga, repetições, aquecimento e nota), com a API alcançável.
+- Próximo: modo offline com outbox, sync e cache do catálogo (004).
 
 O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/STATUS.md`](specs/STATUS.md).
 

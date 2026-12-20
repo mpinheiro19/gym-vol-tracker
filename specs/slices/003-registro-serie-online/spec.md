@@ -1,6 +1,6 @@
 # Slice 003 — Registro de série online
 
-- **Status:** qa
+- **Status:** concluído
 - **Aprovação da spec:** aprovada em 20/12/2026, com as recomendações de D1 a D5
 - **Histórias do PRD:** US-2.1, US-2.3, US-2.5 (RF-B1; parte de RF-B4: a lista do dia; RF-C1 para o `client_id`)
 - **Depende de:** slice 002; ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0006, ADR-0009, ADR-0010, ADR-0014, ADR-0015, ADR-0016, ADR-0017
@@ -91,17 +91,17 @@ Do `specs/STATUS.md` e do [handoff do slice 002](../002-catalogo-exercicios/hand
 - [x] O cliente TS gerado expõe as rotas e os tipos das séries, com `weight_kg` como `number` (ADR-0016), e `make check-client` passa.
 
 **App (Android)**
-- [ ] Dado que estou logado, então chego à tela "Hoje" (conforme a D3), com as séries do dia ou a mensagem de lista vazia, e o perfil e os exercícios continuam acessíveis.
-- [ ] Quando toco em "Registrar série", escolho um exercício pela lista com busca (só ativos), preencho carga e repetições e salvo, então volto à tela "Hoje" e a série aparece nela, sem precisar recarregar.
-- [ ] Num exercício `bodyweight`, o campo se chama "Sobrecarga (kg)" e aceita valores negativos; num `external`, "Carga (kg)", com a dica do peso de um lado. Carga com vírgula ou ponto (`22,5` / `22.5`) é aceita.
-- [ ] Com repetições vazias ou `0`, carga negativa num exercício externo, carga inválida ou nota com mais de 300 caracteres, o app bloqueia o envio e mostra a mensagem junto ao campo. Uma assistência maior ou igual ao peso do perfil é recusada pela API, e o app mostra a mensagem em português. Coberto por teste Jest da validação do formulário.
-- [ ] Uma série marcada como aquecimento aparece na lista com a indicação "Aquecimento"; a nota, quando existe, aparece com a série.
-- [ ] Com a API parada, ao salvar, vejo uma mensagem legível em português, os campos continuam preenchidos e posso tentar de novo; com a API de volta, a nova tentativa grava **uma** série só (mesmo `client_id`). Com a sessão expirada, volto ao login como nos slices anteriores.
-- [ ] Os itens acima foram verificados pelo dono num aparelho Android físico com Expo Go.
+- [x] Dado que estou logado, então chego à tela "Hoje" (conforme a D3), com as séries do dia ou a mensagem de lista vazia, e o perfil e os exercícios continuam acessíveis.
+- [x] Quando toco em "Registrar série", escolho um exercício pela lista com busca (só ativos), preencho carga e repetições e salvo, então volto à tela "Hoje" e a série aparece nela, sem precisar recarregar.
+- [x] Num exercício `bodyweight`, o campo se chama "Sobrecarga (kg)" e aceita valores negativos; num `external`, "Carga (kg)", com a dica do peso de um lado. Carga com vírgula ou ponto (`22,5` / `22.5`) é aceita.
+- [x] Com repetições vazias ou `0`, carga negativa num exercício externo, carga inválida ou nota com mais de 300 caracteres, o app bloqueia o envio e mostra a mensagem junto ao campo. Uma assistência maior ou igual ao peso do perfil é recusada pela API, e o app mostra a mensagem em português. Coberto por teste Jest da validação do formulário.
+- [x] Uma série marcada como aquecimento aparece na lista com a indicação "Aquecimento"; a nota, quando existe, aparece com a série.
+- [x] Com a API parada, ao salvar, vejo uma mensagem legível em português, os campos continuam preenchidos e posso tentar de novo; com a API de volta, a nova tentativa grava **uma** série só (mesmo `client_id`). Com a sessão expirada, volto ao login como nos slices anteriores.
+- [x] Os itens acima foram verificados pelo dono num aparelho Android físico com Expo Go.
 
 **Qualidade e processo**
-- [ ] `make lint`, `make test` e `make check-client` passam localmente e no CI.
-- [ ] DoD do ADR-0012/0013: README, `STATUS.md`, PRD (seção 10 e o que mudar nas decisões), ADR novo se houver decisão de arquitetura, e `handoff.md` com as instruções para o slice 004 (rota de gravação, `client_id`, `updated_at`, como a tela "Hoje" lê as séries) e para o 005.
+- [x] `make lint`, `make test` e `make check-client` passam localmente e no CI.
+- [x] DoD do ADR-0012/0013: README, `STATUS.md`, PRD (seção 10 e o que mudar nas decisões), ADR novo se houver decisão de arquitetura, e `handoff.md` com as instruções para o slice 004 (rota de gravação, `client_id`, `updated_at`, como a tela "Hoje" lê as séries) e para o 005.
 
 ## Decisões e premissas do slice
 

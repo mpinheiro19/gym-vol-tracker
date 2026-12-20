@@ -152,3 +152,5 @@ Os critérios de backend, contrato, testes e CI continuam ok, como na rodada 1 (
 | 5 | **Dívida para o slice 004.** O app não chega a esse caso (manda sempre a hora do aparelho), e o slice 004 já vai revisar o contrato do `POST /sets/sync` (LWW, item inválido na outbox) e criar o pull, que leria essas linhas. Registrada no handoff ("Dívidas técnicas criadas" e "Para o próximo slice") e no `STATUS.md`, com a sugestão de limitar `performed_at` e `updated_at` a uma faixa razoável, com `422` e teste. | commit de documentação desta resposta |
 
 Pelo `CLAUDE.md`, a resposta só traz documentação e dívida, sem mudança de código, então não há nova rodada de QA.
+
+**Verificação do dono (20/12/2026):** o dono seguiu o roteiro do handoff num Android físico com Expo Go e deu a implementação como validada. Os critérios do app marcados como "pendente do dono" passam a "ok (verificado pelo dono)". O dono observou um atrito de UX (registrar a série seguinte do mesmo exercício exige refazer todo o fluxo), registrado no parking lot e encaminhado ao slice 005 (US-2.2), sem mudança neste slice.
