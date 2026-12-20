@@ -2,7 +2,7 @@ UV := uv run --project backend
 API_HOST ?= 0.0.0.0
 API_PORT ?= 8000
 
-.PHONY: install db-up db-down migrate api mobile gen-client check-client lint test format
+.PHONY: install db-up db-down migrate create-user set-password api mobile gen-client check-client lint test test-backend test-js format
 
 install: ## Install backend and JS dependencies
 	uv sync --project backend
@@ -16,6 +16,13 @@ db-down: ## Stop Postgres
 
 migrate: ## Apply database migrations
 	cd backend && uv run alembic upgrade head
+
+create-user: ## Create the single user (asks for the fields and the password)
+	$(UV) gymvol-user create
+
+set-password: ## Reset the user's password and sign out all sessions: make set-password EMAIL=...
+	@test -n "$(EMAIL)" || (echo "usage: make set-password EMAIL=you@example.com" && exit 2)
+	$(UV) gymvol-user set-password --email "$(EMAIL)"
 
 api: ## Run the API with hot reload
 	$(UV) uvicorn gymvol.main:app --reload --host $(API_HOST) --port $(API_PORT)
@@ -37,8 +44,13 @@ lint: ## Lint and format-check everything, plus typecheck
 	pnpm format:check
 	pnpm typecheck
 
-test: ## Run backend tests (needs `make db-up`)
+test: test-backend test-js ## Run all tests (backend needs `make db-up`)
+
+test-backend: ## Run backend tests (needs `make db-up`)
 	$(UV) pytest backend
+
+test-js: ## Run JS tests (Jest; pure logic only)
+	pnpm test
 
 format: ## Auto-format backend and JS
 	$(UV) ruff format backend

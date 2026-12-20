@@ -9,15 +9,15 @@ O app registra cada série pelo celular, inclusive offline, e calcula por semana
 
 ## Status
 
-**Fase 0 — Fundação técnica.** O walking skeleton (slice 000) está concluído: o app Expo chama a API, que verifica o Postgres, tudo rodando localmente e com CI. Ainda não há funcionalidades de produto; a próxima é auth + perfil (slice 001).
+**Fase 0 — Fundação técnica.** O walking skeleton (slice 000) está concluído. O slice 001 (auth de usuário único + perfil) está concluído: o usuário é criado por CLI, faz login no app e edita o próprio perfil (nome, peso, altura, data de nascimento). A próxima funcionalidade é o catálogo de exercícios (slice 002).
 O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/STATUS.md`](specs/STATUS.md).
 
 ## Stack
 
 | Parte | Tecnologia | Status |
 |---|---|---|
-| Backend | Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 17 ([ADR-0008](specs/adr/0008-stack-do-backend.md)) | só `/health` |
-| Mobile (Android) | Expo SDK 58 / React Native; expo-sqlite para o modo offline ([ADR-0010](specs/adr/0010-armazenamento-local-no-mobile.md)) | tela de status da API |
+| Backend | Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 17 ([ADR-0008](specs/adr/0008-stack-do-backend.md)) | `/health`, auth (login, refresh, logout) e perfil |
+| Mobile (Android) | Expo SDK 58 / React Native; expo-sqlite para o modo offline ([ADR-0010](specs/adr/0010-armazenamento-local-no-mobile.md)) | login, perfil e status da API (Expo Router) |
 | Contrato | OpenAPI → cliente TypeScript gerado ([ADR-0009](specs/adr/0009-contrato-openapi-e-cliente-gerado.md)) | ativo, verificado no CI |
 | Web | Dashboard (Fase 2, stack a definir) | futuro |
 | Design / UI | Fase 1: UI funcional, foco em usabilidade. Fase 2: overhaul com design system compartilhado com a web | futuro |
@@ -28,8 +28,8 @@ O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/S
 Definida em [ADR-0007](specs/adr/0007-estrutura-do-repositorio.md):
 
 ```text
-backend/               # API Python (uv): src/gymvol, alembic/, tests/
-apps/mobile/           # App Expo (Android)
+backend/               # API Python (uv): src/gymvol (api/, models, cli), alembic/, tests/
+apps/mobile/           # App Expo (Android): src/app/ (telas, Expo Router), src/session/, src/api/
 packages/api-client/   # openapi.json + cliente TS gerado (commitados)
 specs/                 # PRD, ADRs, status, slices e parking lot de ideias
 docker-compose.yml     # Postgres local
@@ -50,17 +50,22 @@ A web (`apps/web/`) entra na Fase 2.
 ### Passo a passo
 
 ```bash
-cp .env.example .env                              # Postgres + backend
+cp .env.example .env                              # Postgres + backend (inclui JWT_SECRET)
 cp apps/mobile/.env.example apps/mobile/.env      # URL da API para o app
 make install                                      # dependências Python e JS
 make db-up                                        # Postgres no Docker
 make migrate                                      # migrations
+make create-user                                  # cria o seu usuário (pede e-mail, nome, peso e senha)
 make api                                          # API em http://localhost:8000 (hot reload)
 ```
 
-Confira a API: `curl localhost:8000/health` deve responder `{"status":"ok","database":"ok"}`.
+**`JWT_SECRET`:** a API não sobe sem ele (mínimo de 32 caracteres). O `.env.example` traz um valor só para desenvolvimento; troque por um seu com `openssl rand -hex 32`. **Se o seu `.env` é do slice 000**, ele não tem essa variável: acrescente `JWT_SECRET=...` (veja o `.env.example`).
 
-Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo Go. No **emulador**, pressione `a`. A tela deve mostrar **"API: ok · Banco: ok"**.
+**Usuário:** não há cadastro pela API nem pelo app ([ADR-0014](specs/adr/0014-autenticacao-e-rotas-publicas.md)). O `make create-user` pergunta e-mail, nome e peso (aceita vírgula), e a senha (mínimo de 12 caracteres) duas vezes, sem eco. Esqueceu a senha? `make set-password EMAIL=voce@exemplo.com` define outra e encerra todas as sessões.
+
+Confira a API: `curl localhost:8000/health` deve responder `{"status":"ok","database":"ok"}`. As outras rotas exigem token; a documentação interativa fica em `http://localhost:8000/docs` (desligável com `API_DOCS_ENABLED=false`).
+
+Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo Go. No **emulador**, pressione `a`. O app abre na tela de login, que também mostra **"API: ok · Banco: ok"**. Entre com o usuário criado: o app vai para o perfil e lembra a sessão ao ser reaberto. Depois de 5 senhas erradas em 15 minutos, o login fica bloqueado até a janela passar. O bloqueio fica na memória da API: o `make set-password` não o desfaz, mas reiniciar a API, sim.
 
 **URL da API no app** (`apps/mobile/.env`):
 - no emulador Android, use `http://10.0.2.2:8000` (o padrão), que aponta para a sua máquina;
@@ -74,9 +79,13 @@ Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo
 | `make install` | Instala as dependências do backend (uv) e do JS (pnpm) |
 | `make db-up` / `make db-down` | Sobe / para o Postgres |
 | `make migrate` | Aplica as migrations do Alembic |
+| `make create-user` | Cria o usuário (interativo; a senha é pedida sem eco) |
+| `make set-password EMAIL=...` | Redefine a senha e encerra todas as sessões |
 | `make api` | Roda a API com hot reload |
 | `make mobile` | Inicia o Expo dev server |
-| `make test` | Testes do backend (precisa do Postgres; usam o banco `<db>_test`, nunca o de dev) |
+| `make test` | Todos os testes: `make test-backend` + `make test-js` |
+| `make test-backend` | Testes do backend (precisa do Postgres; usam o banco `<db>_test`, nunca o de dev) |
+| `make test-js` | Testes do JS (Jest, só lógica pura: sessão, formulários, erros) |
 | `make lint` | ruff, eslint, prettier e typecheck |
 | `make format` | Formata backend e JS |
 | `make gen-client` | Exporta o OpenAPI e regenera o cliente TS |

@@ -174,7 +174,7 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
 - **Dados:**
   - backup diário do banco fora do servidor;
   - um restore testado pelo menos uma vez antes de considerar o MVP pronto.
-- **Segurança:** HTTPS ponta a ponta e API autenticada, mesmo com um usuário só. (ver [ADR-0011](../adr/0011-autenticacao-usuario-unico.md))
+- **Segurança:** HTTPS ponta a ponta e API autenticada, mesmo com um usuário só. (ver [ADR-0014](../adr/0014-autenticacao-e-rotas-publicas.md), que substitui o ADR-0011)
 - **Custo:** infra de baixo custo, compatível com uso pessoal. `[Premissa: até algumas dezenas de reais/mês]`
 
 ## 8. Métricas de sucesso
@@ -274,7 +274,7 @@ A classificação de tendência (RF-D5) roda em cima desse resultado, com as sem
 | T5 | Stack da web | Início da Fase 2 | Em aberto |
 | T9 | Design system e biblioteca de UI compartilhados por app e web | Início da Fase 2, junto com T5 | Em aberto |
 | T6 | Armazenamento local no mobile (expo-sqlite) | [ADR-0010](../adr/0010-armazenamento-local-no-mobile.md) | Aceito |
-| T7 | Autenticação para usuário único | [ADR-0011](../adr/0011-autenticacao-usuario-unico.md) | Aceito |
+| T7 | Autenticação para usuário único | [ADR-0014](../adr/0014-autenticacao-e-rotas-publicas.md) (substitui o [ADR-0011](../adr/0011-autenticacao-usuario-unico.md)) | Aceito |
 | T8 | Convenção de carga | [ADR-0002](../adr/0002-convencao-de-carga.md) | Aceito |
 | — | Grupos musculares e atribuição fracionada | [ADR-0001](../adr/0001-grupos-musculares-e-atribuicao-fracionada.md) | Aceito |
 | — | Perfil do usuário e peso corporal | [ADR-0003](../adr/0003-perfil-do-usuario-e-peso-corporal.md) | Aceito |
@@ -415,7 +415,7 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
   - Dado o backup do dia anterior, quando executo o procedimento de restore em ambiente limpo, então os dados são recuperados por completo. Isso é executado pelo menos uma vez antes do fim da Fase 1.
 - **US-6.3 (S):** Como dono, quero instalar o app Android a partir de um APK ou de um canal de teste interno, para usar no dia a dia.
 - **US-6.4 (S):** Como usuário, quero preencher e editar meu perfil (nome, peso, altura, data de nascimento), para que a carga dos exercícios de peso corporal seja calculada.
-  - Sem peso no perfil, o app pede o peso antes do primeiro registro de um exercício de peso corporal.
+  - O peso é obrigatório desde a criação do usuário, pela CLI; o perfil nunca fica sem peso.
   - Quando altero o peso, então as tonelagens de peso corporal de todas as semanas passam a usar o valor novo.
 
 ## 15. Plano de validação e próximos passos
@@ -461,3 +461,4 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 | v1.1 | 20/12/2026 | Convenção de carga (halteres de um lado; peso corporal com sobrecarga e assistidos); 13 grupos musculares com deltoide em 2 grupos e adutores; perfil do usuário com peso; infra movida para o SPIKE-01; ADRs 0001–0011 criados |
 | v1.2 | 20/12/2026 | ADRs 0007–0011 aceitos; processo por slices (ADR-0012) e mapa de slices em `specs/STATUS.md` |
 | v1.3 | 20/12/2026 | UI e UX explícitos no roadmap: Fase 1 com UI funcional focada em usabilidade; Fase 2 passa a incluir o overhaul completo de design, UI e UX (RF-G, decisão T9), conduzido pelo dono com Figma recomendado (opcional); parking lot de ideias em `specs/parking-lot/` |
+| v1.4 | 20/12/2026 | US-6.4: o peso passa a ser obrigatório desde a criação do usuário pela CLI, em vez de pedido antes do primeiro registro (decisão D2 do slice 001, alinhada ao ADR-0003 e ao RF-F1); autenticação e rotas públicas no ADR-0014, que substitui o ADR-0011 |

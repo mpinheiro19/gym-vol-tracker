@@ -53,8 +53,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Tabela completa no README. Pontos que não são óbvios:
 - Todos os comandos rodam a partir da raiz, via `make`. O Python roda com `uv run --project backend`, sem ativar venv.
-- `make test` precisa do Postgres (`make db-up`). Os testes usam o banco `<db>_test`, criado automaticamente. Nunca aponte testes ou `alembic downgrade` para o banco de dev.
+- `make test` roda backend + JS; o backend precisa do Postgres (`make db-up`). Os testes usam o banco `<db>_test`, criado automaticamente. Nunca aponte testes ou `alembic downgrade` para o banco de dev.
 - Um teste isolado: `uv run --project backend pytest backend/tests/test_health.py::test_health_ok_with_database`.
+- Testes do JS: `make test-js` (Jest, preset `jest-expo/node`, só lógica pura; testes em `src/**/__tests__/*.test.ts`). Um arquivo isolado: `pnpm --filter mobile test -- src/session/__tests__/authFetch.test.ts`.
+- A API não sobe sem `JWT_SECRET` (≥ 32 caracteres) no `.env`. Os testes do backend definem o próprio segredo no `conftest.py`.
+- Rota nova da API é protegida por padrão (router protegido em `gymvol.api.routing`). Rota pública exige mudar `PUBLIC_PATHS` e um ADR novo (ADR-0014). Não use `include_in_schema=False`.
 - Mudou um schema ou rota da API? Rode `make gen-client` e commite `packages/api-client/` (`openapi.json` + `schema.d.ts`). O CI roda `make check-client`.
 - Dependências do app: `pnpm expo install <pkg>` dentro de `apps/mobile`, nunca `pnpm add`. Isso respeita o SDK do Expo.
 - `make lint` deve passar antes de fechar qualquer tarefa.
