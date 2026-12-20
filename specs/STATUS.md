@@ -2,14 +2,14 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 20/12/2026, spec do slice 004 escrita, aguardando aprovação do dono
+**Última atualização:** 20/12/2026, spec do slice 004 aprovada pelo dono (D1–D7 conforme as recomendações); plan ainda não escrito
 
 ## Agora
 
 - **Fase:** 1 — MVP Android pessoal. A Fase 0 está entregue, exceto o SPIKE-01, que corre em paralelo e só bloqueia o slice 009
   - Regra: a fase aqui é a do slice em andamento ou do próximo slice (PRD, seção 13). Itens que restam de uma fase anterior ficam listados nesta seção até serem concluídos
 - **Slice em andamento:** nenhum
-- **Próximo slice:** 004 — Outbox offline + sync + pull + cache do catálogo ([spec](slices/004-outbox-sync-offline/spec.md) escrita, aguardando aprovação do dono, com as decisões D1–D7)
+- **Próximo slice:** 004 — Outbox offline + sync + pull + cache do catálogo ([spec](slices/004-outbox-sync-offline/spec.md) aprovada em 20/12/2026; plan ainda não escrito)
 - **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
 
 ## Mapa de slices

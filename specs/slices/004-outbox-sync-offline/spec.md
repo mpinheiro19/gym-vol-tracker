@@ -1,7 +1,7 @@
 # Slice 004 — Outbox offline, sync, pull e cache do catálogo
 
 - **Status:** spec
-- **Aprovação da spec:** aguardando
+- **Aprovação da spec:** aprovada em 20/12/2026, com as recomendações de D1 a D7
 - **Histórias do PRD:** US-3.1, US-3.2, US-3.3 (RF-C2, RF-C3, RF-C4; o trecho "mesmo offline" do critério da US-2.1, adiado pelo slice 003)
 - **Depende de:** slice 003; ADR-0002, ADR-0003, ADR-0004, ADR-0006, ADR-0009, ADR-0010, ADR-0014, ADR-0015, ADR-0016
 
@@ -106,6 +106,8 @@ Do `specs/STATUS.md` e do [handoff do slice 003](../003-registro-serie-online/ha
 ## Decisões e premissas do slice
 
 ### Decisões que precisam do dono na aprovação desta spec
+
+> Aprovadas pelo dono em 20/12/2026: valem as recomendações de D1 a D7.
 
 - **D1 — Série recusada pela API dentro da outbox.** O `422` do push é atômico (slice 003): uma série inválida recusa o lote inteiro e travaria a fila. Offline, o app não valida tudo (a assistência depende do peso do perfil, e o exercício pode ter sumido do servidor).
   - **Recomendação:** manter o contrato atual. O app lê os índices do `loc` do `422`, marca essas séries como **com erro** (com a mensagem em português do `setErrors.ts`), tira-as dos lotes seguintes e reenvia o resto na hora. A série com erro fica em "Hoje" com a mensagem e um botão **"Descartar"**, que a apaga do aparelho (ela nunca chegou ao servidor). Corrigir o valor vem com a edição, no slice 005. Sem mudança de contrato e sem ADR novo.
