@@ -22,7 +22,7 @@ def latest_today(now: datetime | None = None) -> date:
     return (now or datetime.now(UTC)).astimezone(_LATEST_TIMEZONE).date()
 
 
-def _decimal_number(minimum: int, maximum: int, places: int, max_digits: int):
+def decimal_number(minimum: int, maximum: int, places: int, max_digits: int):
     # Decimal in Python and in the database; a plain JSON number in the contract (ADR-0016).
     return (
         Field(ge=minimum, le=maximum, decimal_places=places, max_digits=max_digits),
@@ -31,8 +31,8 @@ def _decimal_number(minimum: int, maximum: int, places: int, max_digits: int):
     )
 
 
-WeightKg = Annotated[Decimal, *_decimal_number(20, 400, places=2, max_digits=5)]
-HeightCm = Annotated[Decimal, *_decimal_number(50, 272, places=1, max_digits=4)]
+WeightKg = Annotated[Decimal, *decimal_number(20, 400, places=2, max_digits=5)]
+HeightCm = Annotated[Decimal, *decimal_number(50, 272, places=1, max_digits=4)]
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
