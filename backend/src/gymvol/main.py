@@ -3,8 +3,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from gymvol.api import health
+from gymvol.api.routing import build_api_router
 from gymvol.config import Settings, check_runtime_settings, get_settings
+from gymvol.rate_limit import LoginRateLimiter
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -22,7 +23,11 @@ def create_app(settings: Settings) -> FastAPI:
         redoc_url="/redoc" if docs else None,
         openapi_url="/openapi.json" if docs else None,
     )
-    app.include_router(health.router)
+    app.state.login_limiter = LoginRateLimiter(
+        max_failures=settings.login_max_failures,
+        window_seconds=settings.login_failure_window_minutes * 60,
+    )
+    app.include_router(build_api_router())
     return app
 
 
