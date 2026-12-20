@@ -2,14 +2,14 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 20/12/2026, spec do slice 002 aprovada pelo dono; plan a escrever
+**Última atualização:** 20/12/2026, spec do slice 002 aprovada pelo dono; plan escrito, aguardando aprovação
 
 ## Agora
 
 - **Fase:** 1 — MVP Android pessoal. A Fase 0 está entregue, exceto o SPIKE-01, que corre em paralelo e só bloqueia o slice 009
   - Regra: a fase aqui é a do slice em andamento ou do próximo slice (PRD, seção 13). Itens que restam de uma fase anterior ficam listados nesta seção até serem concluídos
 - **Slice em andamento:** nenhum
-- **Próximo slice:** 002 — Catálogo de exercícios ([spec](slices/002-catalogo-exercicios/spec.md) aprovada em 20/12/2026 com as recomendações D1–D4; plan a escrever, branch `slice/002-catalogo-exercicios`)
+- **Próximo slice:** 002 — Catálogo de exercícios ([spec](slices/002-catalogo-exercicios/spec.md) aprovada em 20/12/2026 com as recomendações D1–D4; [plan](slices/002-catalogo-exercicios/plan.md) escrito, aguardando aprovação do dono; branch `slice/002-catalogo-exercicios`)
 - **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
 
 ## Mapa de slices
@@ -29,7 +29,7 @@ Status possíveis:
 |---|---|---|---|
 | 000 | [Walking skeleton](slices/000-walking-skeleton/spec.md) | Fase 0 | concluído |
 | 001 | [Auth de usuário único + perfil](slices/001-auth-perfil/spec.md) | US-6.1, US-6.4 | concluído |
-| 002 | [Catálogo de exercícios (13 grupos, seed, seletor)](slices/002-catalogo-exercicios/spec.md) | US-1.1, US-1.2 | spec |
+| 002 | [Catálogo de exercícios (13 grupos, seed, seletor)](slices/002-catalogo-exercicios/spec.md) | US-1.1, US-1.2 | plan |
 | 003 | Registro de série online (aquecimento, peso corporal, assistido) | US-2.1, US-2.3, US-2.5 | planejado |
 | 004 | Outbox offline + sync + pull + cache do catálogo no SQLite (decisão D2 do slice 002) | US-3.1, US-3.2, US-3.3 | planejado |
 | 005 | Repetir série, editar e excluir | US-2.2, US-2.4 | planejado |
