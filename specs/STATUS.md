@@ -8,7 +8,7 @@
 
 - **Fase:** 0 — Fundação técnica
 - **Slice em andamento:** nenhum
-- **Próximo slice:** 002 — Catálogo de exercícios (spec ainda não escrita; ler o [handoff do 001](slices/001-auth-perfil/handoff.md))
+- **Próximo slice:** 002 — Catálogo de exercícios ([spec](slices/002-catalogo-exercicios/spec.md) escrita, aguardando aprovação do dono; inclui as decisões D1–D4: conteúdo do seed, catálogo offline, chave do exercício e a dívida do limitador de login)
 - **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
 
 ## Mapa de slices
@@ -28,7 +28,7 @@ Status possíveis:
 |---|---|---|---|
 | 000 | [Walking skeleton](slices/000-walking-skeleton/spec.md) | Fase 0 | concluído |
 | 001 | [Auth de usuário único + perfil](slices/001-auth-perfil/spec.md) | US-6.1, US-6.4 | concluído |
-| 002 | Catálogo de exercícios (13 grupos, seed, seletor) | US-1.1, US-1.2 | planejado |
+| 002 | [Catálogo de exercícios (13 grupos, seed, seletor)](slices/002-catalogo-exercicios/spec.md) | US-1.1, US-1.2 | spec |
 | 003 | Registro de série online (aquecimento, peso corporal, assistido) | US-2.1, US-2.3, US-2.5 | planejado |
 | 004 | Outbox offline + sync + pull | US-3.1, US-3.2, US-3.3 | planejado |
 | 005 | Repetir série, editar e excluir | US-2.2, US-2.4 | planejado |
