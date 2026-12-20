@@ -148,5 +148,7 @@ Os critérios de backend, contrato, testes e CI continuam ok, como na rodada 1 (
 
 | # | Ação | Commit / justificativa |
 |---|---|---|
-| 4 | … | … |
-| 5 | … | … |
+| 4 | **Documentação.** O roteiro do dono e a nota "Antes de testar no aparelho" do handoff passam a pedir `make install` (o app ganhou o `expo-crypto`) e reiniciar o `make mobile`. A descrição do PR já pedia `make migrate`. | commit de documentação desta resposta |
+| 5 | **Dívida para o slice 004.** O app não chega a esse caso (manda sempre a hora do aparelho), e o slice 004 já vai revisar o contrato do `POST /sets/sync` (LWW, item inválido na outbox) e criar o pull, que leria essas linhas. Registrada no handoff ("Dívidas técnicas criadas" e "Para o próximo slice") e no `STATUS.md`, com a sugestão de limitar `performed_at` e `updated_at` a uma faixa razoável, com `422` e teste. | commit de documentação desta resposta |
+
+Pelo `CLAUDE.md`, a resposta só traz documentação e dívida, sem mudança de código, então não há nova rodada de QA.

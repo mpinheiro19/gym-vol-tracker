@@ -23,6 +23,7 @@
 - **Documentos:** PRD v1.7, README, `STATUS.md`.
 - **Testes:** 258 no backend (90 novos) e 85 no JS (29 novos).
 - **QA:** rodada 1 "aprovado com ressalvas"; os 3 achados foram corrigidos (`e7a7c1a`, `2781aeb`) e vão para a rodada 2.
+- **QA rodada 2:** "aprovado com ressalvas"; os 3 achados da rodada 1 conferidos; achado 4 respondido com documentação (`make install`) e achado 5 registrado como dívida para o slice 004.
 
 ## Critérios de aceite
 
@@ -45,7 +46,7 @@ Verificados pelo dev; o QA reverifica.
 
 ### Roteiro de verificação do dono (Expo Go)
 
-Antes: `make migrate` (migration `0004`) e `make seed`, com a API rodando (`make api`) e o peso do perfil em 80 kg.
+Antes: `make install` (o app ganhou o `expo-crypto`; sem ele o Metro falha com `Unable to resolve "expo-crypto"`), `make migrate` (migration `0004`) e `make seed`, com a API rodando (`make api`) e o peso do perfil em 80 kg. Reinicie o `make mobile` depois do `make install`.
 
 1. Entrar → a tela inicial é "Hoje · DD/MM", com "Nenhuma série hoje." (ou as séries já registradas) e os links "Exercícios" e "Perfil" no cabeçalho. Os dois abrem, e o "voltar" retorna a "Hoje".
 2. "Registrar série" → buscar "supino" → "Supino reto com barra" → o campo é "Carga (kg)", com a dica "Halteres e unilaterais: o peso de um lado." → `60` e `10` → "Salvar" → volta a "Hoje" com "60 kg × 10" e o horário.
@@ -72,7 +73,8 @@ Antes: `make migrate` (migration `0004`) e `make seed`, com a API rodando (`make
 
 ## Dívidas técnicas criadas
 
-- **Lint do app inconsistente (pré-existente, fora do slice).** O `eslint` direto em `apps/mobile/src` acusa `react-hooks/set-state-in-effect` em `src/app/profile.tsx` (o antigo `index.tsx`, sem mudança) e em `src/useHealth.ts`. O `make lint` e o CI passam, porque o `expo lint` chamado pela raiz não os reporta. A investigação ficou inconclusiva. Os arquivos novos deste slice passam nos dois modos. A registrar no `STATUS.md` no fechamento, se o QA confirmar.
+- **Datas fora da faixa no `POST /sets/sync` (QA rodada 2, achado 5).** A API aceita `performed_at` antes do ano 1 em UTC, que o Postgres grava como BC, e `updated_at` depois de 9999. O psycopg não lê esses valores de volta, e o `GET /sets/day` daquele dia passa a responder `500`. O app não chega a esse caso; só uma chamada direta à API. Fica para o slice 004, que revisa o contrato do push: limitar os dois campos a uma faixa razoável, com `422` e teste.
+- **Lint do app inconsistente (pré-existente, fora do slice).** O `eslint` direto em `apps/mobile/src` acusa `react-hooks/set-state-in-effect` em `src/app/profile.tsx` (o antigo `index.tsx`, sem mudança) e em `src/useHealth.ts`. O `make lint` e o CI passam, porque o `expo lint` chamado pela raiz não os reporta. A investigação ficou inconclusiva. Os arquivos novos deste slice passam nos dois modos. Confirmada pelo QA na rodada 1.
 
 ## Para o próximo slice
 
@@ -81,6 +83,7 @@ Antes: `make migrate` (migration `0004`) e `make seed`, com a API rodando (`make
 - **Item inválido na outbox:** com o `422` atômico, uma série offline que a API recusa (ex.: assistência ≥ peso do perfil, que o app não valida) travaria o lote. O 004 decide: enviar o item recusado sozinho e marcá-lo "com erro", ou criar um status `rejected` por item (muda o contrato e pede ADR).
 - **Campos do aparelho:** `client_id` (`expo-crypto`), `performed_at` fixo no primeiro "Salvar" e `updated_at` a cada envio. A tela "Registrar série" hoje guarda isso só em memória.
 - **Leitura:** "Hoje" chama `GET /sets/day` sem `date` a cada foco. O índice `(user_id, server_updated_at)` já existe para o `GET /sets/changes`.
+- **Faixa das datas do push:** limitar `performed_at` e `updated_at` (dívida do QA rodada 2, achado 5).
 - **Reenvio com valores editados:** se a 1ª tentativa chegou ao servidor sem a resposta chegar, e o dono muda a carga antes de tentar de novo, a resposta é `ignored` e fica a versão anterior. O LWW resolve.
 
 **Slice 005 (repetir, editar, excluir, histórico):**
@@ -88,7 +91,7 @@ Antes: `make migrate` (migration `0004`) e `make seed`, com a API rodando (`make
 - `effective_load_kg` vem na leitura; o app só formata (`src/sets/format.ts`).
 - Histórico por exercício (RF-B4, decisão D5) entra no 005.
 
-**Antes de testar no aparelho:** `make migrate` e `make seed`.
+**Antes de testar no aparelho:** `make install` (dependência nova no app), `make migrate` e `make seed`.
 
 ## Checklist do DoD (ADR-0012 + ADR-0013)
 

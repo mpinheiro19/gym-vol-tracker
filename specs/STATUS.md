@@ -2,7 +2,7 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 20/12/2026, slice 003 implementado e entregue ao QA (verificação no aparelho e CI pendentes)
+**Última atualização:** 20/12/2026, slice 003 aprovado com ressalvas na rodada 2 de QA, sem bloqueantes (verificação do dono no aparelho pendente)
 
 ## Agora
 
@@ -42,6 +42,8 @@ Status possíveis:
 
 | Origem | Dívida |
 |---|---|
+| Slice 003 | `POST /sets/sync` aceita `performed_at` antes do ano 1 (UTC) e `updated_at` depois de 9999, que o psycopg não lê de volta (`GET /sets/day` responde `500`). Limitar a faixa com `422` no slice 004 (QA rodada 2, achado 5) |
+| Slice 003 | O `eslint` direto em `apps/mobile/src` acusa `react-hooks/set-state-in-effect` em `src/app/profile.tsx` e `src/useHealth.ts` (código anterior ao slice), mas o `expo lint` chamado pela raiz (`make lint`, CI) não reporta. Investigar a diferença e corrigir os dois pontos |
 | Slice 000 | `openapi-typescript` declara peer `typescript@^5`, e o projeto usa a 6 (liberado via `pnpm.peerDependencyRules`). Revisar quando houver suporte oficial |
 
 ## Decisões pendentes
