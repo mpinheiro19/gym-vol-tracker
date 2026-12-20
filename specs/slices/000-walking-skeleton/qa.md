@@ -79,3 +79,71 @@ O Postgres de dev não foi parado, porque o container já estava rodando antes d
 - o método do `503` sem parar o banco de dev (comando verificado: retorna `503`);
 - o status "ok (verificado pelo dono)", que também entrou no template;
 - quando refazer o clone limpo.
+
+## Rodada 2 — 20/12/2026
+
+- **Commit avaliado:** `0d8b7ab0f2d341969b0a8d962608d6498ba18986` (branch `slice/000-walking-skeleton`, comparada com a `main`)
+- **Veredito:** aprovado com ressalvas
+
+Esta rodada reverifica os achados da rodada 1 (corrigidos em `e415b07`) e repete as verificações do slice. Não refiz o clone limpo: a seção "Como rodar" do README e o setup não mudaram desde a rodada 1 (o `e415b07` só acrescentou um comentário no `.env.example`).
+
+### Verificações executadas
+
+| Verificação | Comando / método | Resultado |
+|---|---|---|
+| Lint | `make lint` | ok: ruff, `expo lint`, prettier e `tsc` em `apps/mobile` e `packages/api-client` |
+| Testes | `make test` (Postgres do compose já no ar) | ok: 4 passed em 0,81 s |
+| Contrato atualizado | `make check-client` | ok: sem diff em `packages/api-client` |
+| `/health` com banco | `uvicorn gymvol.main:app --port 8765` + `curl` | `200 {"status":"ok","database":"ok"}` |
+| `/health` sem banco | comando do `CLAUDE.md` (porta 8766, banco inalcançável) + `curl` | `503 {"status":"degraded","database":"unavailable"}` em ~0,09 s |
+| `toHealthState` com respostas HTTP reais | harness em Node 24 (fora do repo, no scratchpad) que importa o `apps/mobile/src/useHealth.ts` e o `createApiClient` reais e chama um servidor HTTP local | `200` JSON → `ok`; `503` `HealthResponse` → `degraded`; `502` vazio, `500` HTML, `404` JSON, `204` vazio e `503` com outro JSON → `error` com `HTTP <status>`; `200` HTML → exceção do parse → `catch` → `error`; `200` JSON com outro formato → `ok` (ver achado 1) |
+| CI no PR #1 | `gh pr checks 1`, `gh run list` | `backend/test` e `js/check` verdes no commit `0d8b7ab` (runs 50581867817 e 50581867979) |
+| `.gitignore` | `git status --short --ignored` | só artefatos esperados (`node_modules`, `.venv`, caches, `.env`, `.expo`, `CLAUDE.local.md`) |
+
+### Critérios de aceite
+
+| Critério (spec) | Status | Evidência |
+|---|---|---|
+| Clone limpo + "Como rodar" → `200` | ok | Sem mudança no "Como rodar" desde a rodada 1. Comandos do README no próprio repo → `200`. |
+| Postgres parado → `503` | ok | `curl` na API com banco inalcançável → `503`; `test_health_degraded_when_database_unreachable` passa |
+| App no Android: "API: ok · Banco: ok", erro legível com a API parada | ok (verificado pelo dono) | A verificação do dono (handoff) é anterior ao `e415b07`, que mudou o `useHealth.ts`. Os três caminhos verificados por ele continuam iguais: API parada cai no `catch` (sem mudança), `200` com corpo → `ok` e `503` com `HealthResponse` → `degraded`. O harness confirmou isso com o `openapi-fetch` real. |
+| CI falha com cliente desatualizado | ok | Sem mudança desde a rodada 1 (run 50580079128) |
+| `make lint` e `make test` locais e no CI | ok | Execução local acima; CI verde em `0d8b7ab` |
+| pytest contra Postgres real cobrindo os dois casos do `/health` | ok | Os 4 testes passam; o teste do `503` agora descarta a engine |
+| DoD do ADR-0012 (README, `CLAUDE.md` comandos, `STATUS.md`, handoff) | ok | Estado coerente entre README, `STATUS.md`, spec e handoff ("em QA"/`qa`). Falta só o fechamento, que depende deste veredito. |
+
+### Reverificação dos achados da rodada 1
+
+| # | Status | Evidência |
+|---|---|---|
+| 1 | resolvido | `apps/mobile/src/useHealth.ts:21-35`. Nenhum caso deixa a tela presa em "Carregando…": todo resultado do `GET` passa por `toHealthState`, e exceções vão para o `catch`. O botão aparece em todo estado diferente de `loading` (`App.tsx:30`). Resta uma assimetria menor (achado 1 desta rodada). |
+| 2 | resolvido | `STATUS.md` sem o 000 no histórico; README, handoff e spec dizem "em QA"/`qa` |
+| 3 | resolvido | `.github/workflows/js.yml:15-18` e `backend.yml:10` |
+| 4 | resolvido | `.gitignore` ancorado em `/backend/`; `build/` e `dist/` globais de propósito, o que é razoável para o JS |
+| 5 | resolvido | `.env.example:7` |
+| 6 | resolvido | `backend/tests/test_health.py:21-26` |
+
+### Achados
+
+| # | Severidade | Achado | Evidência | Sugestão |
+|---|---|---|---|---|
+| 1 | menor | `toHealthState` valida o corpo no `503`, mas não no `200`. Um `2xx` com JSON de outro formato (por exemplo, outro serviço na mesma porta) vira `ok` e mostra "API: undefined · Banco: undefined". | `apps/mobile/src/useHealth.ts:26`; harness: `200 {"foo":1}` → `{"kind":"ok","health":{"foo":1}}` | Usar `isHealthResponse(data)` também no ramo `ok`. |
+| 2 | menor | A mensagem de erro diz "não foi possível conectar à API" mesmo quando houve resposta HTTP (`HTTP 404`, `HTTP 502`). O texto engana quem está diagnosticando a URL. | `apps/mobile/App.tsx:42` | Diferenciar "sem conexão/timeout" de "resposta inesperada (HTTP n)", ou usar um texto neutro como "Erro ao consultar a API em …". |
+| 3 | menor | A lógica de `toHealthState` é pura e foi testada só com um servidor ad hoc não commitado. Não há runner de testes no JS, e o padrão de tratamento de resposta vai ser copiado nos próximos slices. A spec exclui testes de UI, mas isso é lógica, não UI. | `apps/mobile/package.json` (sem `test`); "Resposta do dev" da rodada 1 | Registrar no `STATUS.md` como dívida: adicionar um runner (por exemplo, `jest-expo` ou `vitest`) no primeiro slice com lógica no cliente, cobrindo `toHealthState`. |
+
+### Conformidade
+
+- **ADRs:** sem mudança desde a rodada 1. O `e415b07` não toca em decisões de arquitetura. O ADR-0004 continua respeitado: o cliente só classifica a resposta, não calcula métricas. A divergência do `/health` público com o ADR-0011 segue registrada como decisão pendente para o slice 001.
+- **DoD (ADR-0012):** todos os critérios de aceite verificados, testes e lint passando local e no CI, documentos coerentes. Sem bloqueantes abertos: o slice pode ser fechado com este veredito, depois da resposta do dev aos achados menores (corrigir ou registrar como dívida).
+- **Documentação** (README, `CLAUDE.md`, `STATUS.md`, handoff):
+  - As regras do agente de QA adicionadas ao `CLAUDE.md` bastaram para esta rodada. O comando do `503` funciona como está escrito.
+  - Ambiguidade: a regra "refaz o clone limpo só se o 'Como rodar' ou o setup mudarem no slice" não diz se a comparação é com a `main` ou com a rodada anterior. No slice 000 tudo mudou em relação à `main`. Interpretei como "desde a última rodada de QA". Sugiro deixar isso explícito no `CLAUDE.md`.
+  - Lacuna menor: quando o dev muda código depois de uma verificação do dono, o `CLAUDE.md` não diz se o "ok (verificado pelo dono)" continua valendo. Tratei como válido porque os caminhos verificados não mudaram e o harness os reconfirmou. Sugiro uma regra: se o código do critério mudou, o QA reconfirma o que puder e, se não puder, marca "pendente do dono".
+
+### Resposta do dev
+
+| # | Ação | Commit / justificativa |
+|---|---|---|
+| 1 | | |
+| 2 | | |
+| 3 | | |
