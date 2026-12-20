@@ -12,18 +12,25 @@ import {
 import { AppState } from 'react-native';
 
 import { useDatabase } from '../db/DatabaseProvider';
-import { type PendingSummary, pendingSummary } from '../local/sets';
+import { getMeta, setMeta } from '../local/meta';
+import { hasLocalData, type PendingSummary, pendingSummary } from '../local/sets';
 import { useSession } from '../session/SessionProvider';
 import { createSyncApi } from './api';
-import { createSyncEngine, type SyncReason } from './engine';
+import { createSyncEngine, type Gate, type SyncReason } from './engine';
+import { ownerVerdict } from './ownerCheck';
+
+/** Whether the signed-in user owns the device data: checked once per sign-in (D6). */
+type Owner = 'unknown' | 'owner' | 'foreign';
 
 interface Sync {
   /** What is still on the device only (US-3.3). */
   summary: PendingSummary;
   /** Changes whenever the local data may have changed: screens reload on it. */
   version: number;
-  /** True when the engine may talk to the API for these local data. */
+  /** True when the signed-in user owns the device data: the API may update them. */
   ready: boolean;
+  /** The device holds another user's sets: nothing is sent or mixed (D6). */
+  foreignData: boolean;
   /** Asks for a sync cycle (after a save, a tap on the indicator…). */
   request(reason: SyncReason): void;
   /** Re-reads the summary and bumps `version` after a local write outside the engine. */
@@ -53,15 +60,46 @@ function online(state: Network.NetworkState): boolean | null {
 export function SyncProvider({ children }: { children: ReactNode }) {
   const db = useDatabase();
   const { client, status } = useSession();
-  const ready = status === 'signedIn';
-  const readyRef = useRef(ready);
+  const signedIn = status === 'signedIn';
+  const signedInRef = useRef(signedIn);
+  const ownerRef = useRef<Owner>('unknown');
+  const [owner, setOwner] = useState<Owner>('unknown');
   const [summary, setSummary] = useState<PendingSummary>({ pending: 0, errors: 0 });
   const [version, setVersion] = useState(0);
 
-  const engine = useMemo(
-    () => createSyncEngine({ db, api: createSyncApi(client), isEnabled: () => readyRef.current }),
-    [db, client],
-  );
+  const engine = useMemo(() => {
+    function settle(value: Owner) {
+      ownerRef.current = value;
+      setOwner(value);
+    }
+
+    // Before every cycle; asks the API only until the owner is known for this sign-in.
+    async function gate(): Promise<Gate> {
+      if (!signedInRef.current) return 'blocked';
+      if (ownerRef.current === 'owner') return 'open';
+      if (ownerRef.current === 'foreign') return 'blocked';
+      try {
+        const { data, response } = await client.GET('/profile');
+        if (!data) return response.status === 401 ? 'blocked' : 'unreachable';
+        const verdict = ownerVerdict(
+          await getMeta(db, 'owner_user_id'),
+          data.id,
+          await hasLocalData(db),
+        );
+        if (verdict === 'foreign') {
+          settle('foreign');
+          return 'blocked';
+        }
+        if (verdict === 'claim') await setMeta(db, 'owner_user_id', String(data.id));
+        settle('owner');
+        return 'open';
+      } catch {
+        return 'unreachable';
+      }
+    }
+
+    return createSyncEngine({ db, api: createSyncApi(client), gate });
+  }, [db, client]);
 
   const changed = useCallback(() => {
     setVersion((v) => v + 1);
@@ -77,11 +115,13 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     };
   }, [engine, changed]);
 
-  // Opening the app with a session, and every new sign-in.
+  // Opening the app with a session, and every new sign-in (whose owner is checked again).
   useEffect(() => {
-    readyRef.current = ready;
-    if (ready) void engine.run('open');
-  }, [engine, ready]);
+    signedInRef.current = signedIn;
+    ownerRef.current = 'unknown';
+    setOwner('unknown');
+    if (signedIn) void engine.run('open');
+  }, [engine, signedIn]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -103,9 +143,11 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   const request = useCallback((reason: SyncReason) => void engine.run(reason), [engine]);
 
+  const ready = signedIn && owner === 'owner';
+  const foreignData = signedIn && owner === 'foreign';
   const value = useMemo(
-    () => ({ summary, version, ready, request, changed }),
-    [summary, version, ready, request, changed],
+    () => ({ summary, version, ready, foreignData, request, changed }),
+    [summary, version, ready, foreignData, request, changed],
   );
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;
 }

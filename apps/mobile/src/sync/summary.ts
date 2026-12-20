@@ -9,3 +9,14 @@ export function summaryText({ pending, errors }: PendingSummary): string {
   if (errors > 0) parts.push(`${errors} com erro`);
   return parts.join(' · ');
 }
+
+/** Warning before "Sair" when sets are still on the device only (D6), or null. */
+export function signOutWarning({ pending, errors }: PendingSummary): string | null {
+  const count = pending + errors;
+  if (count === 0) return null;
+  const sets =
+    count === 1
+      ? '1 série ainda não foi enviada. Ela será enviada'
+      : `${count} séries ainda não foram enviadas. Elas serão enviadas`;
+  return `${sets} quando você entrar de novo.`;
+}

@@ -1,4 +1,4 @@
-import { summaryText } from '../summary';
+import { signOutWarning, summaryText } from '../summary';
 
 test.each([
   [0, 0, 'Tudo sincronizado'],
@@ -8,4 +8,14 @@ test.each([
   [2, 1, '2 pendentes · 1 com erro'],
 ])('%i pending, %i errors -> %s', (pending, errors, text) => {
   expect(summaryText({ pending, errors })).toBe(text);
+});
+
+test('sign-out warning counts what is still on the device', () => {
+  expect(signOutWarning({ pending: 0, errors: 0 })).toBeNull();
+  expect(signOutWarning({ pending: 1, errors: 0 })).toBe(
+    '1 série ainda não foi enviada. Ela será enviada quando você entrar de novo.',
+  );
+  expect(signOutWarning({ pending: 1, errors: 1 })).toBe(
+    '2 séries ainda não foram enviadas. Elas serão enviadas quando você entrar de novo.',
+  );
 });

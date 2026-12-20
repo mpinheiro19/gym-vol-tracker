@@ -2,6 +2,7 @@ import type { Profile } from '@gymvol/api-client';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Button,
   KeyboardAvoidingView,
   Platform,
@@ -27,11 +28,14 @@ import {
   type ProfileFormValues,
 } from '../profileForm';
 import { useSession } from '../session/SessionProvider';
+import { signOutWarning } from '../sync/summary';
+import { useSync } from '../sync/SyncProvider';
 
 type Load = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'loaded' };
 
 export default function ProfileScreen() {
   const { client, apiUrl, signOut } = useSession();
+  const { summary } = useSync();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [profile, setProfile] = useState<Profile | null>(null);
   const [form, setForm] = useState<ProfileFormValues | null>(null);
@@ -101,9 +105,22 @@ export default function ProfileScreen() {
     }
   }
 
-  async function handleSignOut() {
+  async function doSignOut() {
     setSigningOut(true);
     await signOut();
+  }
+
+  function handleSignOut() {
+    // The device data are kept (D6): only warn that they wait for the next sign-in.
+    const warning = signOutWarning(summary);
+    if (!warning) {
+      void doSignOut();
+      return;
+    }
+    Alert.alert('Sair?', warning, [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Sair', style: 'destructive', onPress: () => void doSignOut() },
+    ]);
   }
 
   if (load.kind === 'loading' || (load.kind === 'loaded' && (!form || !profile))) {

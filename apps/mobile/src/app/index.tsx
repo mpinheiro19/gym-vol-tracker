@@ -88,6 +88,11 @@ export default function TodayScreen() {
       <View style={styles.action}>
         <Button title="Registrar série" onPress={() => router.push('/sets/new')} />
       </View>
+      {sync.foreignData && (
+        <Text style={styles.foreign}>
+          Este aparelho tem séries de outro usuário. Elas não serão enviadas nem misturadas.
+        </Text>
+      )}
       <Pressable
         onPress={() => sync.request('manual')}
         accessibilityRole="button"
@@ -147,6 +152,7 @@ const styles = StyleSheet.create({
   indicatorText: { fontSize: 14, color: '#2e7d32', textAlign: 'center' },
   indicatorPending: { color: '#8a5a00' },
   indicatorError: { color: '#b00020' },
+  foreign: { fontSize: 14, color: '#b00020', textAlign: 'center', paddingHorizontal: 16 },
   empty: { fontSize: 15, color: '#555', textAlign: 'center', padding: 24 },
   row: { paddingHorizontal: 16, paddingVertical: 12, gap: 2 },
   rowHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },

@@ -12,17 +12,22 @@ export type SyncReason = 'open' | 'saved' | 'retry' | 'foreground' | 'network' |
 
 /**
  * done: queue empty and pull finished; retry: no answer, a new cycle is scheduled;
- * stopped: the session ended (401), nothing scheduled; blocked: isEnabled() said no.
+ * stopped: the session ended (401), nothing scheduled; blocked: the gate said no.
  */
 export type CycleResult = 'done' | 'retry' | 'stopped' | 'blocked';
+
+export type Gate = 'open' | 'blocked' | 'unreachable';
 
 export type Schedule = (task: () => void, ms: number) => () => void;
 
 export interface SyncEngineOptions {
   db: SqlDriver;
   api: SyncApi;
-  /** False while the session is off or the device data belongs to another user (D6). */
-  isEnabled?: () => boolean;
+  /**
+   * Checked before every cycle. "blocked": no session, or the device data belong to another
+   * user (D6). "unreachable": the check itself needs the API and got no answer (retry later).
+   */
+  gate?: () => Promise<Gate>;
   schedule?: Schedule;
 }
 
@@ -47,7 +52,7 @@ type Step = 'continue' | Exclude<CycleResult, 'done' | 'blocked'>;
 export function createSyncEngine({
   db,
   api,
-  isEnabled = () => true,
+  gate = async () => 'open',
   schedule = defaultSchedule,
 }: SyncEngineOptions): SyncEngine {
   const listeners = new Set<() => void>();
@@ -129,8 +134,10 @@ export function createSyncEngine({
   }
 
   async function cycle(): Promise<CycleResult> {
-    if (!isEnabled()) return 'blocked';
     try {
+      const access = await gate();
+      if (access === 'blocked') return 'blocked';
+      if (access === 'unreachable') return 'retry';
       const step = await push();
       return step === 'continue' ? await pull() : step;
     } catch {

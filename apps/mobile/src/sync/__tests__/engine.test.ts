@@ -4,14 +4,14 @@ import { at, BENCH, payload, PULL_UP } from '../../local/__tests__/fixtures';
 import { getMeta, setMeta } from '../../local/meta';
 import { nextBatch, outboxEntry, upsertOutbox } from '../../local/outbox';
 import { daySets, getSet, hasLocalData, pendingSummary, recordSet } from '../../local/sets';
-import { createSyncEngine, type Schedule, type SyncEngine } from '../engine';
+import { createSyncEngine, type Gate, type Schedule, type SyncEngine } from '../engine';
 import { FakeServer } from './fakeServer';
 
 let db: TestDriver;
 let server: FakeServer;
 let scheduled: { task: () => void; ms: number }[];
 let engine: SyncEngine;
-let enabled: boolean;
+let access: Gate;
 
 const schedule: Schedule = (task, ms) => {
   const item = { task, ms };
@@ -26,8 +26,8 @@ beforeEach(async () => {
   await migrate(db);
   server = new FakeServer();
   scheduled = [];
-  enabled = true;
-  engine = createSyncEngine({ db, api: server, schedule, isEnabled: () => enabled });
+  access = 'open';
+  engine = createSyncEngine({ db, api: server, schedule, gate: async () => access });
 });
 afterEach(() => {
   engine.dispose();
@@ -213,13 +213,27 @@ test('an unreadable cursor starts the pull over', async () => {
 
 test('blocked by the owner check, the engine does not call the API', async () => {
   await logOffline(1);
-  enabled = false;
+  access = 'blocked';
 
   expect(await engine.run('manual')).toBe('blocked');
 
   expect(server.pushes).toEqual([]);
   expect(server.pulls).toEqual([]);
+  expect(scheduled).toEqual([]);
   expect(await hasLocalData(db)).toBe(true);
+});
+
+test('an owner check without an answer is retried later', async () => {
+  await logOffline(1);
+  access = 'unreachable';
+
+  expect(await engine.run('open')).toBe('retry');
+  expect(server.pushes).toEqual([]);
+  expect(scheduled.map((s) => s.ms)).toEqual([2_000]);
+
+  access = 'open';
+  expect(await engine.run('network')).toBe('done');
+  expect(await pendingSummary(db)).toEqual({ pending: 0, errors: 0 });
 });
 
 test('a version saved during the push stays queued', async () => {
