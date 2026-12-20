@@ -1,7 +1,7 @@
 # Slice 003 — Registro de série online
 
 - **Status:** spec
-- **Aprovação da spec:** aguardando
+- **Aprovação da spec:** aprovada em 20/12/2026, com as recomendações de D1 a D5
 - **Histórias do PRD:** US-2.1, US-2.3, US-2.5 (RF-B1; parte de RF-B4: a lista do dia; RF-C1 para o `client_id`)
 - **Depende de:** slice 002; ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0006, ADR-0009, ADR-0010, ADR-0014, ADR-0015, ADR-0016, ADR-0017
 
@@ -106,6 +106,8 @@ Do `specs/STATUS.md` e do [handoff do slice 002](../002-catalogo-exercicios/hand
 ## Decisões e premissas do slice
 
 ### Decisões que precisam do dono na aprovação desta spec
+
+> Aprovadas pelo dono em 20/12/2026: valem as recomendações de D1 a D5.
 
 - **D1 — Rota de gravação: `POST /sets/sync` desde já ou `POST /sets` agora.** O ADR-0006 define o push como `POST /sets/sync` (lote, upsert por `client_id`, resposta por item), e o slice 004 traz a outbox que vai usá-lo.
   - **Recomendação:** criar já a `POST /sets/sync` do ADR-0006, recebendo um lote (o app envia lotes de 1 neste slice), idempotente por `client_id` e com a resposta por item. O slice 004 acrescenta a outbox, o pull e os testes de conflito (LWW com `updated_at`), sem trocar a rota que o app usa. O payload já leva `client_id` e `updated_at` (relógio do cliente).

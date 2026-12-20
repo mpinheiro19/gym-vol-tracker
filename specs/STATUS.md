@@ -2,14 +2,14 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 20/12/2026, spec do slice 003 escrita, aguardando aprovação do dono (slice 002 concluído e mergeado na `main`, [PR #5](https://github.com/mpinheiro19/gym-vol-tracker/pull/5))
+**Última atualização:** 20/12/2026, spec do slice 003 aprovada pelo dono (D1–D5 conforme as recomendações); plan em escrita
 
 ## Agora
 
 - **Fase:** 1 — MVP Android pessoal. A Fase 0 está entregue, exceto o SPIKE-01, que corre em paralelo e só bloqueia o slice 009
   - Regra: a fase aqui é a do slice em andamento ou do próximo slice (PRD, seção 13). Itens que restam de uma fase anterior ficam listados nesta seção até serem concluídos
 - **Slice em andamento:** nenhum
-- **Próximo slice:** 003 — Registro de série online ([spec](slices/003-registro-serie-online/spec.md) aguardando aprovação do dono, com as decisões D1–D5)
+- **Próximo slice:** 003 — Registro de série online ([spec](slices/003-registro-serie-online/spec.md) aprovada em 20/12/2026; plan em escrita)
 - **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
 
 ## Mapa de slices
@@ -32,7 +32,7 @@ Status possíveis:
 | 002 | [Catálogo de exercícios (13 grupos, seed, seletor)](slices/002-catalogo-exercicios/spec.md) | US-1.1, US-1.2 | concluído |
 | 003 | [Registro de série online (aquecimento, peso corporal, assistido)](slices/003-registro-serie-online/spec.md) | US-2.1, US-2.3, US-2.5 | spec |
 | 004 | Outbox offline + sync + pull + cache do catálogo no SQLite (decisão D2 do slice 002) | US-3.1, US-3.2, US-3.3 | planejado |
-| 005 | Repetir série, editar e excluir | US-2.2, US-2.4 | planejado |
+| 005 | Repetir série, editar e excluir + histórico por exercício (RF-B4; decisão D5 do slice 003) | US-2.2, US-2.4 | planejado |
 | 006 | Métricas semanais + visão "Semana" | US-4.1, US-5.1 | planejado |
 | 007 | Deload + tendência + lista "Atenção" | US-4.2, US-4.3, US-5.3 | planejado |
 | 008 | Gráficos por músculo e exercício | US-5.2 | planejado |
