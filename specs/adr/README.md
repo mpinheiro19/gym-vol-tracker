@@ -24,9 +24,11 @@ Um ADR aceito não é editado para mudar a decisão. Para isso, cria-se um novo 
 | [0008](0008-stack-do-backend.md) | Stack do backend (FastAPI, SQLAlchemy, Alembic, uv) | Aceito |
 | [0009](0009-contrato-openapi-e-cliente-gerado.md) | Contrato via OpenAPI e cliente TypeScript gerado | Aceito |
 | [0010](0010-armazenamento-local-no-mobile.md) | Armazenamento local no mobile (expo-sqlite) | Aceito |
-| [0011](0011-autenticacao-usuario-unico.md) | Autenticação para usuário único | Aceito |
+| [0011](0011-autenticacao-usuario-unico.md) | Autenticação para usuário único | Substituído por 0014 |
 | [0012](0012-processo-de-desenvolvimento-por-slices.md) | Processo de desenvolvimento por slices verticais | Aceito (complementado por 0013) |
 | [0013](0013-agentes-em-sessao-nova-para-spec-plan-e-qa.md) | Agentes em sessão nova para spec, plan e QA | Aceito |
+| [0014](0014-autenticacao-e-rotas-publicas.md) | Autenticação e rotas públicas da API (substitui 0011) | Aceito |
+| [0016](0016-decimais-como-number-no-contrato.md) | Decimais como `number` no contrato JSON | Aceito |
 
 ## Pendentes
 

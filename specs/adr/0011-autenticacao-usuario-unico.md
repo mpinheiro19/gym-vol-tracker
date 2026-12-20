@@ -1,6 +1,6 @@
 # ADR-0011 — Autenticação para usuário único
 
-- **Status:** Aceito
+- **Status:** Substituído por [ADR-0014](0014-autenticacao-e-rotas-publicas.md)
 - **Data:** 2026-12-20
 
 ## Contexto
