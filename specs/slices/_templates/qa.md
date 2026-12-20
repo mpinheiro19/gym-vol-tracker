@@ -18,7 +18,7 @@
 
 | Critério (spec) | Status | Evidência |
 |---|---|---|
-| … | ok \| falha \| pendente do dono | … |
+| … | ok \| falha \| pendente do dono \| ok (verificado pelo dono) | … |
 
 ### Achados
 

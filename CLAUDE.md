@@ -19,7 +19,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   5. fechamento.
 - Nunca implemente sem o plan aprovado. Só pode haver um slice em andamento (`em andamento` ou `qa`) por vez.
 - **Agente em sessão nova** = subagente que não herda a conversa. O prompt dele leva só o número do slice, o papel (spec, plan ou QA) e a instrução de seguir este arquivo. Não passe contexto da conversa: o repositório precisa bastar.
-- **Agente de QA:** não altera código nem documentos do slice, só o `qa.md` (template em `specs/slices/_templates/qa.md`). Ele avalia a branch do slice contra a `main`.
+- **Agente de QA:** não altera código nem documentos do slice, só o `qa.md` (template em `specs/slices/_templates/qa.md`). Ele avalia a branch do slice contra a `main`. Regras:
+  - não commita: o dev commita o `qa.md` de cada rodada;
+  - pode usar o `gh` **só para leitura** (checks e runs do PR);
+  - não para nem recria containers ou bancos que não subiu. Para testar o banco indisponível, sobe uma segunda API apontando para um banco inalcançável: `DATABASE_URL=postgresql+psycopg://x:x@127.0.0.1:1/x uv run --project backend uvicorn gymvol.main:app --port 8766`;
+  - um critério que o dono já verificou vira "ok (verificado pelo dono)", com a evidência do handoff;
+  - refaz o clone limpo só se a seção "Como rodar" do README ou o setup mudarem no slice. Caso contrário, roda os comandos no próprio repo.
 - Ao abrir um slice: leia o `STATUS.md` e o `handoff.md` do slice anterior, e preencha a seção "Contexto herdado" da spec.
 - Antes do QA: `make lint` e `make test` passando, rascunho do `handoff.md` e status `qa` no `STATUS.md`.
 - Ao fechar (DoD):

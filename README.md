@@ -9,7 +9,7 @@ O app registra cada série pelo celular, inclusive offline, e calcula por semana
 
 ## Status
 
-**Fase 0 — Fundação técnica.** O walking skeleton (slice 000) está concluído: o app Expo chama a API, que verifica o Postgres, tudo rodando localmente e com CI. Ainda não há funcionalidades de produto; a próxima é auth + perfil (slice 001).
+**Fase 0 — Fundação técnica.** O walking skeleton (slice 000) está implementado e em QA ([ADR-0013](specs/adr/0013-agentes-em-sessao-nova-para-spec-plan-e-qa.md)): o app Expo chama a API, que verifica o Postgres, tudo rodando localmente e com CI. Ainda não há funcionalidades de produto; a próxima é auth + perfil (slice 001).
 O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/STATUS.md`](specs/STATUS.md).
 
 ## Stack

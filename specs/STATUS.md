@@ -57,4 +57,4 @@ Status possíveis:
 
 | Data | Slice | Resumo | Handoff |
 |---|---|---|---|
-| 20/12/2026 | 000 — Walking skeleton | App Expo → cliente gerado → FastAPI `/health` → Postgres, rodando localmente; CI com checagem de contrato; verificado num Android físico | [handoff](slices/000-walking-skeleton/handoff.md) |
+| — | — | — | — |

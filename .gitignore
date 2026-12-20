@@ -9,17 +9,17 @@ __pycache__/
 # Distribution / packaging
 .Python
 build/
-develop-eggs/
+/backend/develop-eggs/
 dist/
-downloads/
-eggs/
-.eggs/
+/backend/downloads/
+/backend/eggs/
+/backend/.eggs/
 /backend/lib/
 /backend/lib64/
-parts/
-sdist/
-var/
-wheels/
+/backend/parts/
+/backend/sdist/
+/backend/var/
+/backend/wheels/
 share/python-wheels/
 *.egg-info/
 .installed.cfg
@@ -74,7 +74,7 @@ docs/_build/
 
 # PyBuilder
 .pybuilder/
-target/
+/backend/target/
 
 # Jupyter Notebook
 .ipynb_checkpoints
@@ -153,7 +153,7 @@ activemq-data/
 .env
 .envrc
 .venv
-env/
+/backend/env/
 venv/
 ENV/
 env.bak/

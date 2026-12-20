@@ -9,6 +9,31 @@ export type HealthState =
   | { kind: 'degraded'; health: HealthResponse }
   | { kind: 'error'; url: string; message: string };
 
+function isHealthResponse(body: unknown): body is HealthResponse {
+  return (
+    typeof body === 'object' &&
+    body !== null &&
+    typeof (body as HealthResponse).status === 'string' &&
+    typeof (body as HealthResponse).database === 'string'
+  );
+}
+
+export function toHealthState(
+  result: { data?: HealthResponse; error?: unknown; response: Response },
+  apiUrl: string,
+): HealthState {
+  const { data, error, response } = result;
+  if (response.ok && data) {
+    return { kind: 'ok', health: data };
+  }
+  if (response.status === 503 && isHealthResponse(error)) {
+    // The API declares 503 with the same HealthResponse body.
+    return { kind: 'degraded', health: error };
+  }
+  // Anything else (e.g. a proxy 502 with no body) is not a response from our API.
+  return { kind: 'error', url: apiUrl, message: `HTTP ${response.status}` };
+}
+
 export function useHealth(apiUrl: string) {
   const client = useMemo(() => createApiClient(apiUrl), [apiUrl]);
   const [state, setState] = useState<HealthState>({ kind: 'loading' });
@@ -18,13 +43,8 @@ export function useHealth(apiUrl: string) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
-      const { data, error } = await client.GET('/health', { signal: controller.signal });
-      if (data) {
-        setState({ kind: 'ok', health: data });
-      } else if (error) {
-        // The API declares 503 with the same HealthResponse body.
-        setState({ kind: 'degraded', health: error });
-      }
+      const result = await client.GET('/health', { signal: controller.signal });
+      setState(toHealthState(result, apiUrl));
     } catch (err) {
       const message = controller.signal.aborted ? 'timeout' : String(err);
       setState({ kind: 'error', url: apiUrl, message });

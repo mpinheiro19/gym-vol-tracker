@@ -12,6 +12,10 @@ on:
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
+      - Makefile
+      - .nvmrc
+      - .prettierrc
+      - .prettierignore
       - .github/workflows/js.yml
 
 concurrency:

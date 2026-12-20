@@ -1,6 +1,6 @@
 # Handoff — Slice 000 — Walking skeleton
 
-- **Concluído em:** 20/12/2026
+- **Implementação concluída em:** 20/12/2026. O fechamento depende do QA ([qa.md](qa.md)), aplicado de forma retroativa pelo ADR-0013.
 - **Commits/PR:** [#1](https://github.com/mpinheiro19/gym-vol-tracker/pull/1) (branch `slice/000-walking-skeleton`)
 
 ## Entregue
