@@ -2,14 +2,14 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 20/12/2026, plan do slice 003 escrito, aguardando aprovação do dono
+**Última atualização:** 20/12/2026, plan do slice 003 aprovado pelo dono (P1–P9); implementação em curso
 
 ## Agora
 
 - **Fase:** 1 — MVP Android pessoal. A Fase 0 está entregue, exceto o SPIKE-01, que corre em paralelo e só bloqueia o slice 009
   - Regra: a fase aqui é a do slice em andamento ou do próximo slice (PRD, seção 13). Itens que restam de uma fase anterior ficam listados nesta seção até serem concluídos
-- **Slice em andamento:** nenhum
-- **Próximo slice:** 003 — Registro de série online ([spec](slices/003-registro-serie-online/spec.md) aprovada em 20/12/2026; [plan](slices/003-registro-serie-online/plan.md) aguardando aprovação do dono)
+- **Slice em andamento:** 003 — Registro de série online ([spec](slices/003-registro-serie-online/spec.md) · [plan](slices/003-registro-serie-online/plan.md))
+- **Próximo slice:** 004 — Outbox offline + sync + pull + cache do catálogo
 - **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
 
 ## Mapa de slices
@@ -30,7 +30,7 @@ Status possíveis:
 | 000 | [Walking skeleton](slices/000-walking-skeleton/spec.md) | Fase 0 | concluído |
 | 001 | [Auth de usuário único + perfil](slices/001-auth-perfil/spec.md) | US-6.1, US-6.4 | concluído |
 | 002 | [Catálogo de exercícios (13 grupos, seed, seletor)](slices/002-catalogo-exercicios/spec.md) | US-1.1, US-1.2 | concluído |
-| 003 | [Registro de série online (aquecimento, peso corporal, assistido)](slices/003-registro-serie-online/spec.md) | US-2.1, US-2.3, US-2.5 | plan |
+| 003 | [Registro de série online (aquecimento, peso corporal, assistido)](slices/003-registro-serie-online/spec.md) | US-2.1, US-2.3, US-2.5 | em andamento |
 | 004 | Outbox offline + sync + pull + cache do catálogo no SQLite (decisão D2 do slice 002) | US-3.1, US-3.2, US-3.3 | planejado |
 | 005 | Repetir série, editar e excluir + histórico por exercício (RF-B4; decisão D5 do slice 003) | US-2.2, US-2.4 | planejado |
 | 006 | Métricas semanais + visão "Semana" | US-4.1, US-5.1 | planejado |

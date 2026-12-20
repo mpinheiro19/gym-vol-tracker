@@ -1,7 +1,7 @@
 # Plano — Slice 003 — Registro de série online
 
 - **Spec:** [spec.md](spec.md) (aprovada em 20/12/2026, com as recomendações de D1 a D5)
-- **Aprovação do plano:** aguardando
+- **Aprovação do plano:** aprovado em 20/12/2026, com as decisões P1 a P9
 
 ## Abordagem
 

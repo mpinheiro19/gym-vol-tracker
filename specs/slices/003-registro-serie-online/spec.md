@@ -1,6 +1,6 @@
 # Slice 003 — Registro de série online
 
-- **Status:** spec
+- **Status:** em andamento
 - **Aprovação da spec:** aprovada em 20/12/2026, com as recomendações de D1 a D5
 - **Histórias do PRD:** US-2.1, US-2.3, US-2.5 (RF-B1; parte de RF-B4: a lista do dia; RF-C1 para o `client_id`)
 - **Depende de:** slice 002; ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0006, ADR-0009, ADR-0010, ADR-0014, ADR-0015, ADR-0016, ADR-0017
