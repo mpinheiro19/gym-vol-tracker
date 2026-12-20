@@ -2,6 +2,10 @@ import os
 from collections.abc import Iterator
 
 import pytest
+
+# Tests never depend on the developer's .env for the signing secret.
+os.environ["JWT_SECRET"] = "test-secret-not-for-production-0123456789abcdef"
+
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, make_url, text
 from sqlalchemy.exc import OperationalError
@@ -9,6 +13,8 @@ from sqlalchemy.exc import OperationalError
 from gymvol.config import get_settings
 from gymvol.db import build_engine, get_engine
 from gymvol.main import app
+
+get_settings.cache_clear()
 
 
 def _test_database_url() -> str:
