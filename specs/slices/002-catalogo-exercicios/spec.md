@@ -1,6 +1,6 @@
 # Slice 002 — Catálogo de exercícios
 
-- **Status:** plan
+- **Status:** em andamento
 - **Aprovação da spec:** aprovada em 20/12/2026, com as recomendações das decisões D1–D4; na D1, o dono conferiu o anexo A contra a lista de exercícios que usa, e os 5 que faltavam foram incluídos (itens 57–61)
 - **Histórias do PRD:** US-1.1, US-1.2 (RF-A1, RF-A2, RF-A3)
 - **Depende de:** slice 001; ADR-0001, ADR-0002, ADR-0004, ADR-0008, ADR-0009, ADR-0010, ADR-0014, ADR-0015, ADR-0016

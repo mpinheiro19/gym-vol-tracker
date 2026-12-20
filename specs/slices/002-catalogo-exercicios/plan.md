@@ -1,7 +1,7 @@
 # Plano — Slice 002 — Catálogo de exercícios
 
 - **Spec:** [spec.md](spec.md)
-- **Aprovação do plano:** aguardando
+- **Aprovação do plano:** aprovado em 20/12/2026, com as decisões P1–P8 e os slugs do anexo
 
 ## Abordagem
 
@@ -139,7 +139,7 @@ Nenhuma dependência nova, nem no backend nem no app: o arquivo de seed é TOML 
 
 Cada tarefa termina com `make lint` e os testes da área passando, e vira um ou mais commits atômicos.
 
-1. [ ] **Abertura:** `STATUS.md` (002 `em andamento`, plan aprovado) e status da spec.
+1. [x] **Abertura:** `STATUS.md` (002 `em andamento`, plan aprovado) e status da spec.
 2. [ ] **Dívida do limitador (D4):** `cancel_attempt`, `try` no `login` e testes (ver "Testes"). Remove a linha da dívida do `STATUS.md` no fechamento.
 3. [ ] **Migration e modelos**
    - `gymvol/catalog/__init__.py` e `rules.py` (constantes e `Contribution`); `MuscleGroup`, `Exercise` e `ExerciseMuscle` em `models.py`.
