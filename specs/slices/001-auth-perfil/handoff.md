@@ -36,7 +36,7 @@ Verificados pelo dev (o QA reverifica):
 - [x] **Sessão do app contra a API real:** teste Jest temporário (não commitado) com o cliente gerado e o `authFetch` contra a API local: 3 requisições simultâneas com access token inválido → 1 refresh e as 3 com `200`; `PATCH` com `72.35` volta exato; `422` com peso 500; depois do logout, a próxima renovação encerra a sessão (`onSessionExpired` uma vez, tokens apagados).
 - [x] **API sem `JWT_SECRET`:** não sobe (`InvalidSettingsError` com a instrução do `openssl rand -hex 32`).
 - [x] **Bundle Android:** `expo export --platform android` sem erros depois do Expo Router e depois das telas.
-- [ ] **App no Android físico (Expo Go):** **pendente do dono.** Roteiro na seção "Verificação manual" do [plan](plan.md), item 3.
+- [x] **App no Android físico (Expo Go): verificado pelo dono em 20/12/2026.** O dono seguiu o roteiro de verificação no aparelho físico (login com o estado da API, erros de credencial, bloqueio e API parada, sessão lembrada ao reabrir, edição do perfil com valores válidos e inválidos, renovação com `ACCESS_TOKEN_TTL_MINUTES=1`, sessão expirada depois do `make set-password`, "Sair" com e sem API, e o "voltar" do Android) e confirmou que tudo funcionou. Antes, precisou rodar `make migrate` (migration `0002`) e acrescentar `JWT_SECRET` ao `.env` do slice 000, como o README descreve.
 - [ ] **CI verde** com o passo novo `pnpm test`: pendente do push.
 
 ## Desvios do plano
@@ -66,7 +66,7 @@ Verificados pelo dev (o QA reverifica):
 ## Checklist do DoD (ADR-0012 + ADR-0013)
 
 - [ ] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md))
-- [ ] Critérios de aceite verificados (falta o aparelho físico)
+- [ ] Critérios de aceite verificados (falta o CI)
 - [ ] Testes e lint passando (local ✓ + CI pendente)
 - [ ] `specs/STATUS.md` atualizado
 - [x] `README.md` atualizado

@@ -92,13 +92,13 @@ Do `specs/STATUS.md` e do [handoff do slice 000](../000-walking-skeleton/handoff
 - [x] Dados dois usuários no banco de testes, o token de um nunca lê nem altera o perfil do outro.
 
 **App (Android)**
-- [ ] Dado o app aberto sem sessão, então aparece a tela de login com o estado da API. Com credenciais certas, vou para a tela de perfil. Com credenciais erradas, com bloqueio (`429`) ou com a API parada, vejo uma mensagem legível em português, sem crash.
-- [ ] Dado que fiz login, quando fecho e reabro o app, então caio direto no perfil, sem novo login.
-- [ ] Dado um token de acesso expirado e um refresh válido, quando o app faz uma requisição, então o token é renovado sem eu perceber. Com várias requisições simultâneas, só um refresh é feito (coberto por teste automatizado do JS).
-- [ ] Dado um refresh inválido (expirado ou revogado), então o app apaga os tokens e volta ao login com o aviso "sessão expirada" (ou equivalente).
-- [ ] Quando edito nome, peso, altura ou data de nascimento e salvo, então vejo os valores salvos, e eles continuam lá depois de reabrir o app. Um valor inválido mostra o erro do campo e não é salvo.
-- [ ] Quando toco em "Sair", então volto ao login, os tokens somem do `expo-secure-store` e o botão "voltar" do Android não reabre o perfil. Se a API estiver fora, o logout local acontece mesmo assim.
-- [ ] Os itens acima foram verificados pelo dono num aparelho Android físico com Expo Go (pendente do dono no QA).
+- [x] Dado o app aberto sem sessão, então aparece a tela de login com o estado da API. Com credenciais certas, vou para a tela de perfil. Com credenciais erradas, com bloqueio (`429`) ou com a API parada, vejo uma mensagem legível em português, sem crash.
+- [x] Dado que fiz login, quando fecho e reabro o app, então caio direto no perfil, sem novo login.
+- [x] Dado um token de acesso expirado e um refresh válido, quando o app faz uma requisição, então o token é renovado sem eu perceber. Com várias requisições simultâneas, só um refresh é feito (coberto por teste automatizado do JS).
+- [x] Dado um refresh inválido (expirado ou revogado), então o app apaga os tokens e volta ao login com o aviso "sessão expirada" (ou equivalente).
+- [x] Quando edito nome, peso, altura ou data de nascimento e salvo, então vejo os valores salvos, e eles continuam lá depois de reabrir o app. Um valor inválido mostra o erro do campo e não é salvo.
+- [x] Quando toco em "Sair", então volto ao login, os tokens somem do `expo-secure-store` e o botão "voltar" do Android não reabre o perfil. Se a API estiver fora, o logout local acontece mesmo assim.
+- [x] Os itens acima foram verificados pelo dono num aparelho Android físico com Expo Go (verificado pelo dono em 20/12/2026; ver o handoff).
 
 **Qualidade e processo**
 - [ ] O framework de testes do JS roda localmente por um comando documentado e no CI, cobrindo a lógica de sessão e o caso do `2xx` com corpo não-JSON (que passa a ser tratado como erro HTTP, não de rede).
