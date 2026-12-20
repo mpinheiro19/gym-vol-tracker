@@ -40,4 +40,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Comandos
 
-Ainda não há código. O slice 000 adiciona os comandos aqui.
+Tabela completa no README. Pontos que não são óbvios:
+- Todos os comandos rodam a partir da raiz, via `make`. O Python roda com `uv run --project backend`, sem ativar venv.
+- `make test` precisa do Postgres (`make db-up`). Os testes usam o banco `<db>_test`, criado automaticamente. Nunca aponte testes ou `alembic downgrade` para o banco de dev.
+- Um teste isolado: `uv run --project backend pytest backend/tests/test_health.py::test_health_ok_with_database`.
+- Mudou um schema ou rota da API? Rode `make gen-client` e commite `packages/api-client/` (`openapi.json` + `schema.d.ts`). O CI roda `make check-client`.
+- Dependências do app: `pnpm expo install <pkg>` dentro de `apps/mobile`, nunca `pnpm add`. Isso respeita o SDK do Expo.
+- `make lint` deve passar antes de fechar qualquer tarefa.

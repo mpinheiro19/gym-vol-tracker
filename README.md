@@ -9,34 +9,78 @@ O app registra cada série pelo celular, inclusive offline, e calcula por semana
 
 ## Status
 
-**Fase 0 — Fundação técnica.** Ainda não há código. O próximo passo é o slice 000 (walking skeleton).
+**Fase 0 — Fundação técnica.** O walking skeleton (slice 000) está pronto: o app Expo chama a API, que verifica o Postgres, tudo rodando localmente e com CI. Ainda não há funcionalidades de produto; a próxima é auth + perfil (slice 001).
 O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/STATUS.md`](specs/STATUS.md).
 
 ## Stack
 
 | Parte | Tecnologia | Status |
 |---|---|---|
-| Backend | Python, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL ([ADR-0008](specs/adr/0008-stack-do-backend.md)) | planejado |
-| Mobile (Android) | Expo / React Native, expo-sqlite para o modo offline ([ADR-0010](specs/adr/0010-armazenamento-local-no-mobile.md)) | planejado |
-| Contrato | OpenAPI → cliente TypeScript gerado ([ADR-0009](specs/adr/0009-contrato-openapi-e-cliente-gerado.md)) | planejado |
+| Backend | Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 17 ([ADR-0008](specs/adr/0008-stack-do-backend.md)) | só `/health` |
+| Mobile (Android) | Expo SDK 58 / React Native; expo-sqlite para o modo offline ([ADR-0010](specs/adr/0010-armazenamento-local-no-mobile.md)) | tela de status da API |
+| Contrato | OpenAPI → cliente TypeScript gerado ([ADR-0009](specs/adr/0009-contrato-openapi-e-cliente-gerado.md)) | ativo, verificado no CI |
 | Web | Dashboard (Fase 2, stack a definir) | futuro |
 | Infra | A definir no SPIKE-01 | em aberto |
 
 ## Estrutura do repositório
 
-Planejada em [ADR-0007](specs/adr/0007-estrutura-do-repositorio.md):
+Definida em [ADR-0007](specs/adr/0007-estrutura-do-repositorio.md):
 
 ```text
-backend/            # API Python (uv)
-apps/mobile/        # App Expo
-apps/web/           # Fase 2
-packages/api-client # Cliente TS gerado do OpenAPI
-specs/              # PRD, ADRs, status e slices
+backend/               # API Python (uv): src/gymvol, alembic/, tests/
+apps/mobile/           # App Expo (Android)
+packages/api-client/   # openapi.json + cliente TS gerado (commitados)
+specs/                 # PRD, ADRs, status e slices
+docker-compose.yml     # Postgres local
+Makefile               # comandos comuns (tabela abaixo)
 ```
+
+A web (`apps/web/`) entra na Fase 2.
 
 ## Como rodar
 
-Disponível a partir do slice 000.
+### Pré-requisitos
+
+- Docker (com Compose)
+- [uv](https://docs.astral.sh/uv/) ≥ 0.14 (`uv self update` se for mais antigo)
+- Node 24 (versão exata em `.nvmrc`) e pnpm, ativado com `corepack enable`
+- Android: Android Studio com um emulador e o app **Expo Go**, ou um aparelho físico com Expo Go
+
+### Passo a passo
+
+```bash
+cp .env.example .env                              # Postgres + backend
+cp apps/mobile/.env.example apps/mobile/.env      # URL da API para o app
+make install                                      # dependências Python e JS
+make db-up                                        # Postgres no Docker
+make migrate                                      # migrations
+make api                                          # API em http://localhost:8000 (hot reload)
+```
+
+Confira a API: `curl localhost:8000/health` deve responder `{"status":"ok","database":"ok"}`.
+
+Em outro terminal, rode `make mobile` e pressione `a` para abrir no emulador Android. A tela deve mostrar **"API: ok · Banco: ok"**.
+
+**URL da API no app** (`apps/mobile/.env`):
+- no emulador Android, use `http://10.0.2.2:8000` (o padrão), que aponta para a sua máquina;
+- em aparelho físico, use `http://<IP-da-sua-máquina-na-rede>:8000`. O `make api` já escuta em `0.0.0.0`.
+
+### Comandos
+
+| Comando | O que faz |
+|---|---|
+| `make install` | Instala as dependências do backend (uv) e do JS (pnpm) |
+| `make db-up` / `make db-down` | Sobe / para o Postgres |
+| `make migrate` | Aplica as migrations do Alembic |
+| `make api` | Roda a API com hot reload |
+| `make mobile` | Inicia o Expo dev server |
+| `make test` | Testes do backend (precisa do Postgres; usam o banco `<db>_test`, nunca o de dev) |
+| `make lint` | ruff, eslint, prettier e typecheck |
+| `make format` | Formata backend e JS |
+| `make gen-client` | Exporta o OpenAPI e regenera o cliente TS |
+| `make check-client` | Falha se o cliente gerado estiver desatualizado (roda no CI) |
+
+**Mudou a API?** Rode `make gen-client` e commite `packages/api-client/`. Sem isso, o CI falha.
 
 ## Documentação
 
