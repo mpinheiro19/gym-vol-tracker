@@ -6,6 +6,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Query
+from fastapi.exceptions import RequestValidationError
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from gymvol.api.deps import CurrentUser, DbSession
@@ -146,7 +147,20 @@ def list_day_sets(
 ) -> DaySets:
     """The sets of a day in the profile time zone, oldest first. The server decides "today"."""
     day = day or service.today(user.timezone)
-    rows = service.list_day_sets(session, user, day)
+    try:
+        rows = service.list_day_sets(session, user, day)
+    except OverflowError:
+        # Days at the edge of the calendar (e.g. 9999-12-31) do not fit a UTC datetime.
+        raise RequestValidationError(
+            [
+                {
+                    "type": "date_out_of_range",
+                    "loc": ("query", "date"),
+                    "msg": "date is out of the supported range",
+                    "input": day.isoformat(),
+                }
+            ]
+        ) from None
     return DaySets(
         date=day,
         timezone=user.timezone,

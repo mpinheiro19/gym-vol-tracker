@@ -177,7 +177,7 @@ def test_inactive_exercise_is_still_shown(
     assert logged["exercise"]["load_type"] == "external"
 
 
-@pytest.mark.parametrize("date", ["2026-13-01", "ontem"])
+@pytest.mark.parametrize("date", ["2026-13-01", "ontem", "9999-12-31"])
 def test_invalid_date_is_refused(db_client: TestClient, headers: dict[str, str], date: str) -> None:
     response = _day(db_client, headers, date)
 
@@ -197,3 +197,14 @@ def test_day_bounds_handle_dst_days() -> None:
     # Sao Paulo had DST until 2019: 2018-11-04 started at 01:00 (23-hour day).
     start, end = day_bounds(datetime(2018, 11, 4).date(), "America/Sao_Paulo")
     assert end - start == timedelta(hours=23)
+
+
+def test_first_day_of_the_calendar_east_of_utc_is_refused(
+    db_client: TestClient, headers: dict[str, str]
+) -> None:
+    db_client.patch("/profile", json={"timezone": "Asia/Tokyo"}, headers=headers)
+
+    response = _day(db_client, headers, "0001-01-01")
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["query", "date"]
