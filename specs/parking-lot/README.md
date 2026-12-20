@@ -16,6 +16,7 @@ Status possíveis: `ideia` · `em discussão` · `promovida` · `descartada`.
 
 | Data | Ideia | Origem | Status |
 |---|---|---|---|
+| 20/12/2026 | [Treino fixo por dia da semana](2026-12-20-treino-fixo-por-dia-da-semana.md): o app carrega os exercícios previstos para o dia da semana e o usuário marca cada um como concluído | Dono, durante a spec do slice 003 | ideia |
 
 ## Atritos de UX observados (entrada do overhaul da Fase 2)
 
