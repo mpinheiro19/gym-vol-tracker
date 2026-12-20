@@ -1,8 +1,6 @@
 # Handoff — Slice 001 — Auth de usuário único + perfil
 
-> **Rascunho** (status `qa`). Será completado no fechamento, depois do QA.
-
-- **Concluído em:** — (em QA)
+- **Concluído em:** 20/12/2026, depois de 2 rodadas de QA ([qa.md](qa.md)), ambas "aprovado com ressalvas" e sem bloqueantes
 - **Commits/PR:** [#4](https://github.com/mpinheiro19/gym-vol-tracker/pull/4) (branch `slice/001-auth-perfil`)
 
 ## Entregue
@@ -20,11 +18,11 @@
   - Expo Router com rotas em `src/app/` e `Stack.Protected` (ADR-0015);
   - sessão no `expo-secure-store` (`src/session/`), com renovação reativa no `401`, uma só por vez (single-flight);
   - telas de login (com estado da API e aviso de sessão expirada) e de perfil (edição, fuso só leitura, "Sair").
-- **Testes:** 107 no backend (pytest contra Postgres real) e 40 no JS (Jest, `jest-expo/node`).
+- **Testes:** 111 no backend (pytest contra Postgres real) e 41 no JS (Jest, `jest-expo/node`).
 
 ## Critérios de aceite
 
-Verificados pelo dev (o QA reverifica):
+Verificados pelo dev e reverificados pelo QA nas rodadas 1 e 2:
 
 - [x] **Usuário e CLI:** `tests/test_cli.py` (criação com hash Argon2id e e-mail em minúsculas; duplicado e dados inválidos → saída `1` sem gravar). Manual: `gymvol-user create` contra o banco de dev, conferido no `psql` (`$argon2id$`, `dono@example.com`, `72.50`), e a repetição com o mesmo e-mail → saída `1`.
 - [x] **Login e tokens:** `tests/test_auth.py`. Manual com `curl`: `expires_in` 900 e `refresh_expires_in` 5184000; refresh `200` e reuso do refresh antigo `401`; 5 senhas erradas → `429` com `retry-after: 900` mesmo com a senha certa.
@@ -37,7 +35,7 @@ Verificados pelo dev (o QA reverifica):
 - [x] **API sem `JWT_SECRET`:** não sobe (`InvalidSettingsError` com a instrução do `openssl rand -hex 32`).
 - [x] **Bundle Android:** `expo export --platform android` sem erros depois do Expo Router e depois das telas.
 - [x] **App no Android físico (Expo Go): verificado pelo dono em 20/12/2026.** O dono seguiu o roteiro de verificação no aparelho físico (login com o estado da API, erros de credencial, bloqueio e API parada, sessão lembrada ao reabrir, edição do perfil com valores válidos e inválidos, renovação com `ACCESS_TOKEN_TTL_MINUTES=1`, sessão expirada depois do `make set-password`, "Sair" com e sem API, e o "voltar" do Android) e confirmou que tudo funcionou. Antes, precisou rodar `make migrate` (migration `0002`) e acrescentar `JWT_SECRET` ao `.env` do slice 000, como o README descreve.
-- [x] **CI verde** com o passo novo `pnpm test`: `backend/test` e `js/check` com `success` no commit `d21e35d` (registrado pelo QA na rodada 1).
+- [x] **CI verde** com o passo novo `pnpm test`: `backend/test` e `js/check` com `success` no commit `cf060fc`, o último com mudança de código (registrado pelo QA na rodada 2). Os commits seguintes são só de documentação.
 
 ## Desvios do plano
 
@@ -53,7 +51,7 @@ Verificados pelo dev (o QA reverifica):
 
 ## Dívidas técnicas criadas
 
-- _(a confirmar no fechamento)_
+- **Um login que falha por erro do servidor conta como tentativa** (QA rodada 2, achado 3). Desde a correção da força bruta concorrente, a tentativa é contada antes da verificação da senha. Se a consulta falhar (ex.: banco fora → `500`), a tentativa fica contada, e 5 delas bloqueiam o login por 15 min, até a janela passar ou a API reiniciar. Correção sugerida: liberar a tentativa (`cancel_attempt`) quando o login termina sem veredito sobre a senha, com um teste em que a sessão do banco levanta erro. Também registrada no `STATUS.md`.
 
 ## Para o próximo slice
 
@@ -67,10 +65,10 @@ Verificados pelo dev (o QA reverifica):
 
 ## Checklist do DoD (ADR-0012 + ADR-0013)
 
-- [ ] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md))
-- [ ] Critérios de aceite verificados (falta o CI)
-- [ ] Testes e lint passando (local ✓ + CI pendente)
-- [ ] `specs/STATUS.md` atualizado
+- [x] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md)): 2 rodadas, ambas "aprovado com ressalvas"
+- [x] Critérios de aceite verificados (os do app, pelo dono num Android físico)
+- [x] Testes e lint passando (local + CI)
+- [x] `specs/STATUS.md` atualizado
 - [x] `README.md` atualizado
 - [x] ADRs novos para decisões de arquitetura: 0014 (substitui 0011), 0015 e 0016
 - [x] PRD atualizado: v1.4 (US-6.4)

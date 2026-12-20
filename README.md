@@ -9,7 +9,7 @@ O app registra cada série pelo celular, inclusive offline, e calcula por semana
 
 ## Status
 
-**Fase 0 — Fundação técnica.** O walking skeleton (slice 000) está concluído. O slice 001 (auth de usuário único + perfil) está em QA: o usuário é criado por CLI, faz login no app e edita o próprio perfil (nome, peso, altura, data de nascimento). A próxima funcionalidade é o catálogo de exercícios (slice 002).
+**Fase 0 — Fundação técnica.** O walking skeleton (slice 000) está concluído. O slice 001 (auth de usuário único + perfil) está concluído: o usuário é criado por CLI, faz login no app e edita o próprio perfil (nome, peso, altura, data de nascimento). A próxima funcionalidade é o catálogo de exercícios (slice 002).
 O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/STATUS.md`](specs/STATUS.md).
 
 ## Stack

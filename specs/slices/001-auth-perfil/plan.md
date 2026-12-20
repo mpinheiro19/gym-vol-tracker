@@ -171,7 +171,7 @@ Cada tarefa termina com `make lint` e os testes da área passando, e vira um ou 
     - Testes do `tokenStore`, do `authFetch` e das mensagens.
 12. [x] **Tela de perfil:** `profileForm.ts`, com testes, e `src/app/index.tsx`, com os campos, o fuso só para leitura, "Salvar", erros por campo e "Sair".
 13. [x] **PRD (D2):** reescrever o primeiro critério da US-6.4 ("O peso é obrigatório desde a criação do usuário, pela CLI; o perfil nunca fica sem peso.") e adicionar a linha v1.4 no histórico de revisões.
-14. [ ] **Fechamento antes do QA**
+14. [x] **Fechamento antes do QA**
     - README: status; `JWT_SECRET` no `.env`, com aviso para quem já tem `.env` do slice 000; `make create-user` e `make set-password`; login no app; `make test-js`; tabela de comandos; estrutura com `src/app/`.
     - `CLAUDE.md`, seção "Comandos": testes do JS e um teste JS isolado (`pnpm --filter mobile test -- src/session/__tests__/authFetch.test.ts`).
     - Rascunho do `handoff.md`, incluindo que o critério "recalcular tonelagens quando o peso muda" fica para o slice 006. `STATUS.md` (001 em `qa` e dívidas do JS removidas) e critérios marcados na spec.

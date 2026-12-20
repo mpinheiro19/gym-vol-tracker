@@ -1,6 +1,6 @@
 # Slice 001 — Auth de usuário único + perfil
 
-- **Status:** qa
+- **Status:** concluído
 - **Aprovação da spec:** aprovada em 20/12/2026, com as recomendações das decisões D1–D4
 - **Histórias do PRD:** US-6.1, US-6.4 (RF-F1, RF-F2; requisito de segurança da seção 7.2)
 - **Depende de:** slice 000; ADR-0003, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013
@@ -101,9 +101,9 @@ Do `specs/STATUS.md` e do [handoff do slice 000](../000-walking-skeleton/handoff
 - [x] Os itens acima foram verificados pelo dono num aparelho Android físico com Expo Go (verificado pelo dono em 20/12/2026; ver o handoff).
 
 **Qualidade e processo**
-- [ ] O framework de testes do JS roda localmente por um comando documentado e no CI, cobrindo a lógica de sessão e o caso do `2xx` com corpo não-JSON (que passa a ser tratado como erro HTTP, não de rede).
-- [ ] `make lint`, `make test` e `make check-client` passam localmente e no CI; o `test_migrations` cobre as novas tabelas (upgrade e downgrade).
-- [ ] DoD do ADR-0012/0013: ADRs das decisões D1 e D3, README, `STATUS.md` (dívidas resolvidas removidas), PRD (se a D2 mudar a US-6.4) e `handoff.md`.
+- [x] O framework de testes do JS roda localmente por um comando documentado e no CI, cobrindo a lógica de sessão e o caso do `2xx` com corpo não-JSON (que passa a ser tratado como erro HTTP, não de rede).
+- [x] `make lint`, `make test` e `make check-client` passam localmente e no CI; o `test_migrations` cobre as novas tabelas (upgrade e downgrade).
+- [x] DoD do ADR-0012/0013: ADRs das decisões D1 e D3, README, `STATUS.md` (dívidas resolvidas removidas), PRD (se a D2 mudar a US-6.4) e `handoff.md`.
 
 ## Decisões e premissas do slice
 

@@ -156,4 +156,4 @@ Só as linhas que mudam em relação à rodada 1; as demais continuam como lá, 
 
 | # | Ação | Commit / justificativa |
 |---|---|---|
-| 3 | | |
+| 3 | **Registrado como dívida técnica**, sem mudança de código (pelo CLAUDE.md, não há nova rodada). O critério de parada definido pelo dono para este slice ("aprovado" ou "aprovado com ressalvas não bloqueantes") foi atingido nesta rodada, e o impacto é limitado: usuário único, janela de 15 min, e reiniciar a API desfaz. A correção sugerida (`cancel_attempt` quando o login termina sem veredito sobre a senha, com teste) está descrita na dívida do `STATUS.md` e no handoff. | dívida em `specs/STATUS.md` |
