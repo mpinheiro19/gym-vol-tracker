@@ -1,6 +1,6 @@
 # ADR-0012 — Processo de desenvolvimento por slices verticais
 
-- **Status:** Aceito
+- **Status:** Aceito (complementado por [ADR-0013](0013-agentes-em-sessao-nova-para-spec-plan-e-qa.md): quem executa cada etapa e a etapa de QA)
 - **Data:** 2026-12-20
 
 ## Contexto

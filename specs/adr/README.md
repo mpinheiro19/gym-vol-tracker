@@ -25,7 +25,8 @@ Um ADR aceito não é editado para mudar a decisão. Para isso, cria-se um novo 
 | [0009](0009-contrato-openapi-e-cliente-gerado.md) | Contrato via OpenAPI e cliente TypeScript gerado | Aceito |
 | [0010](0010-armazenamento-local-no-mobile.md) | Armazenamento local no mobile (expo-sqlite) | Aceito |
 | [0011](0011-autenticacao-usuario-unico.md) | Autenticação para usuário único | Aceito |
-| [0012](0012-processo-de-desenvolvimento-por-slices.md) | Processo de desenvolvimento por slices verticais | Aceito |
+| [0012](0012-processo-de-desenvolvimento-por-slices.md) | Processo de desenvolvimento por slices verticais | Aceito (complementado por 0013) |
+| [0013](0013-agentes-em-sessao-nova-para-spec-plan-e-qa.md) | Agentes em sessão nova para spec, plan e QA | Aceito |
 
 ## Pendentes
 

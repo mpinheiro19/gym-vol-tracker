@@ -2,12 +2,12 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 20/12/2026, slice 000 concluído ([PR #1](https://github.com/mpinheiro19/gym-vol-tracker/pull/1))
+**Última atualização:** 20/12/2026, ADR-0013 adotado; slice 000 reaberto em `qa` para a primeira rodada de QA ([PR #1](https://github.com/mpinheiro19/gym-vol-tracker/pull/1))
 
 ## Agora
 
 - **Fase:** 0 — Fundação técnica
-- **Slice em andamento:** nenhum
+- **Slice em andamento:** 000 — Walking skeleton (em `qa`: aplicação retroativa do ADR-0013)
 - **Próximo slice:** 001 — Auth de usuário único + perfil (spec ainda não escrita; herda a decisão sobre o `/health` público)
 - **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
 
@@ -21,11 +21,12 @@ Status possíveis:
 | `spec` | `spec.md` escrita, aguardando aprovação do dono | Não |
 | `plan` | Spec aprovada; `plan.md` escrito, aguardando aprovação do dono | Não |
 | `em andamento` | Plan aprovado; implementação em curso | **Sim** (só um por vez) |
+| `qa` | Implementação entregue ao QA ([ADR-0013](adr/0013-agentes-em-sessao-nova-para-spec-plan-e-qa.md)); correções e reverificação em curso | **Sim** |
 | `concluído` | DoD cumprido e `handoff.md` escrito | Não |
 
 | # | Slice | Histórias do PRD | Status |
 |---|---|---|---|
-| 000 | [Walking skeleton](slices/000-walking-skeleton/spec.md) | Fase 0 | concluído |
+| 000 | [Walking skeleton](slices/000-walking-skeleton/spec.md) | Fase 0 | qa |
 | 001 | Auth de usuário único + perfil | US-6.1, US-6.4 | planejado |
 | 002 | Catálogo de exercícios (13 grupos, seed, seletor) | US-1.1, US-1.2 | planejado |
 | 003 | Registro de série online (aquecimento, peso corporal, assistido) | US-2.1, US-2.3, US-2.5 | planejado |

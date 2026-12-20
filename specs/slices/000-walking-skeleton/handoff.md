@@ -60,8 +60,9 @@
 - **Fluxo de dev no Android:** o dono usa um **celular físico com Expo Go**, não o emulador (a máquina tem 5,6 GB de RAM, apertado para emulador). O `apps/mobile/.env` aponta para o IP da máquina na LAN. Se o `ufw` estiver ativo, as portas 8000 (API) e 8081 (Metro) precisam estar liberadas para a rede local. Se o IP mudar, atualize o `.env` e reinicie o `make mobile`.
 - **Ambiente:** pnpm via `corepack enable` (no Linux sem sudo: `corepack enable --install-directory ~/.local/bin`). O uv precisa ser ≥ 0.14.
 
-## Checklist do DoD (ADR-0012)
+## Checklist do DoD (ADR-0012 + ADR-0013)
 
+- [ ] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md)). _Aplicação retroativa: o ADR-0013 foi adotado depois da implementação deste slice._
 - [x] Critérios de aceite verificados
 - [x] Testes e lint passando (local + CI)
 - [x] `specs/STATUS.md` atualizado

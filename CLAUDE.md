@@ -11,14 +11,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Processo por slices (ADR-0012), obrigatório
 
 - Todo código novo pertence a um slice em `specs/slices/NNN-nome/`, com `spec.md`, `plan.md` e `handoff.md` criados a partir de `specs/slices/_templates/`.
-- Fluxo:
-  1. spec → aprovação do dono;
-  2. plan → aprovação do dono;
-  3. implementação;
-  4. fechamento.
-- Nunca implemente sem o plan aprovado. Só pode haver um slice em andamento por vez.
+- Fluxo (ADR-0013 define quem executa cada etapa):
+  1. spec, escrita por um **agente em sessão nova** → aprovação do dono;
+  2. plan, escrito por um **agente em sessão nova** → aprovação do dono;
+  3. implementação, feita pela sessão de desenvolvimento (o "dev");
+  4. QA, feito por um **agente em sessão nova** que escreve o `qa.md`. O dev corrige os achados, e um novo agente de QA reverifica, até não haver bloqueantes;
+  5. fechamento.
+- Nunca implemente sem o plan aprovado. Só pode haver um slice em andamento (`em andamento` ou `qa`) por vez.
+- **Agente em sessão nova** = subagente que não herda a conversa. O prompt dele leva só o número do slice, o papel (spec, plan ou QA) e a instrução de seguir este arquivo. Não passe contexto da conversa: o repositório precisa bastar.
+- **Agente de QA:** não altera código nem documentos do slice, só o `qa.md` (template em `specs/slices/_templates/qa.md`). Ele avalia a branch do slice contra a `main`.
 - Ao abrir um slice: leia o `STATUS.md` e o `handoff.md` do slice anterior, e preencha a seção "Contexto herdado" da spec.
+- Antes do QA: `make lint` e `make test` passando, rascunho do `handoff.md` e status `qa` no `STATUS.md`.
 - Ao fechar (DoD):
+  - QA com veredito `aprovado` ou `aprovado com ressalvas`, sem bloqueantes abertos;
   - critérios de aceite verificados;
   - testes e lint passando;
   - `handoff.md` escrito;

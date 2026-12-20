@@ -92,5 +92,6 @@ Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo
 ## Como o desenvolvimento funciona
 
 O desenvolvimento acontece em **slices verticais** ([ADR-0012](specs/adr/0012-processo-de-desenvolvimento-por-slices.md)).
-- Cada slice tem uma `spec.md`, um `plan.md` e um `handoff.md` em `specs/slices/`.
+- Cada slice tem uma `spec.md`, um `plan.md`, um `qa.md` e um `handoff.md` em `specs/slices/`.
+- Spec, plan e QA são feitos por agentes em sessão nova, que só conhecem o repositório. Assim, a documentação é testada a cada slice ([ADR-0013](specs/adr/0013-agentes-em-sessao-nova-para-spec-plan-e-qa.md)).
 - Ao fechar um slice, o `STATUS.md` e este README são atualizados, para que o próximo slice parta do estado real do projeto.

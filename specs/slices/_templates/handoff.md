@@ -23,8 +23,9 @@
 
 - <O que o próximo slice precisa saber: contratos novos, gotchas, comandos, dados de seed.>
 
-## Checklist do DoD (ADR-0012)
+## Checklist do DoD (ADR-0012 + ADR-0013)
 
+- [ ] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md))
 - [ ] Critérios de aceite verificados
 - [ ] Testes e lint passando (local + CI)
 - [ ] `specs/STATUS.md` atualizado
