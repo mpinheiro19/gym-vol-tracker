@@ -3,9 +3,9 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CatalogProvider } from '../catalog/CatalogProvider';
-
 import { MissingApiUrl } from '../components/MissingApiUrl';
 import { API_URL } from '../config';
+import { DatabaseProvider } from '../db/DatabaseProvider';
 import { SessionProvider, useSession } from '../session/SessionProvider';
 
 export default function RootLayout() {
@@ -13,10 +13,12 @@ export default function RootLayout() {
     return <MissingApiUrl />;
   }
   return (
-    <SessionProvider apiUrl={API_URL}>
-      <Routes />
-      <StatusBar style="auto" />
-    </SessionProvider>
+    <DatabaseProvider>
+      <SessionProvider apiUrl={API_URL}>
+        <Routes />
+        <StatusBar style="auto" />
+      </SessionProvider>
+    </DatabaseProvider>
   );
 }
 
