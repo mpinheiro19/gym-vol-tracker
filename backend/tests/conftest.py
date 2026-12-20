@@ -1,11 +1,14 @@
 import os
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 
 # Tests never depend on the developer's .env for the signing secret.
 os.environ["JWT_SECRET"] = "test-secret-not-for-production-0123456789abcdef"
 
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, make_url, text
 from sqlalchemy.exc import OperationalError
@@ -15,6 +18,8 @@ from gymvol.db import build_engine, get_engine
 from gymvol.main import app
 
 get_settings.cache_clear()
+
+ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
 
 
 def _test_database_url() -> str:
@@ -57,6 +62,31 @@ def test_engine(test_database_url: str) -> Iterator[Engine]:
     engine.dispose()
 
 
+def alembic_config(database_url: str) -> Config:
+    config = Config(str(ALEMBIC_INI))
+    config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
+    return config
+
+
+@pytest.fixture(scope="session")
+def alembic_cfg(test_database_url: str) -> Config:
+    return alembic_config(test_database_url)
+
+
+@pytest.fixture(scope="session")
+def migrated_engine(test_database_url: str, test_engine: Engine) -> Engine:
+    command.upgrade(alembic_config(test_database_url), "head")
+    return test_engine
+
+
+@pytest.fixture
+def db_engine(migrated_engine: Engine) -> Engine:
+    """Migrated test database, emptied before each test."""
+    with migrated_engine.begin() as conn:
+        conn.execute(text("TRUNCATE users, refresh_tokens RESTART IDENTITY CASCADE"))
+    return migrated_engine
+
+
 @pytest.fixture
 def client() -> Iterator[TestClient]:
     with TestClient(app) as test_client:
@@ -65,6 +95,6 @@ def client() -> Iterator[TestClient]:
 
 
 @pytest.fixture
-def db_client(client: TestClient, test_engine: Engine) -> TestClient:
-    app.dependency_overrides[get_engine] = lambda: test_engine
+def db_client(client: TestClient, db_engine: Engine) -> TestClient:
+    app.dependency_overrides[get_engine] = lambda: db_engine
     return client
