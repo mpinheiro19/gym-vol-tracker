@@ -65,7 +65,7 @@ make api                                          # API em http://localhost:8000
 
 Confira a API: `curl localhost:8000/health` deve responder `{"status":"ok","database":"ok"}`. As outras rotas exigem token; a documentação interativa fica em `http://localhost:8000/docs` (desligável com `API_DOCS_ENABLED=false`).
 
-Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo Go. No **emulador**, pressione `a`. O app abre na tela de login, que também mostra **"API: ok · Banco: ok"**. Entre com o usuário criado: o app vai para o perfil e lembra a sessão ao ser reaberto. Depois de 5 senhas erradas em 15 minutos, o login fica bloqueado até a janela passar.
+Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo Go. No **emulador**, pressione `a`. O app abre na tela de login, que também mostra **"API: ok · Banco: ok"**. Entre com o usuário criado: o app vai para o perfil e lembra a sessão ao ser reaberto. Depois de 5 senhas erradas em 15 minutos, o login fica bloqueado até a janela passar. O bloqueio fica na memória da API: o `make set-password` não o desfaz, mas reiniciar a API, sim.
 
 **URL da API no app** (`apps/mobile/.env`):
 - no emulador Android, use `http://10.0.2.2:8000` (o padrão), que aponta para a sua máquina;

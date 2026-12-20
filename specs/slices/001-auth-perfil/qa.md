@@ -88,5 +88,7 @@ Todos os processos e o Postgres do clone (`gvt-qa1-clone-db-1`, com o volume) fo
 
 | # | Ação | Commit / justificativa |
 |---|---|---|
-| 1 | | |
-| 2 | | |
+| 1 | Corrigido. O limitador passou a contar a tentativa como falha, sob o lock, **antes** da verificação da senha (`LoginRateLimiter.begin_attempt`); o login certo zera a contagem (`reset`). Testes novos: `tests/test_rate_limit.py::test_concurrent_attempts_cannot_exceed_the_limit` (20 threads → 5 liberadas) e `tests/test_auth.py::test_concurrent_wrong_passwords_are_limited` (20 logins simultâneos com senha errada → 5 × `401` e 15 × `429`). Conferido que este último falha com o código anterior (20 × `401`). | `66b8523` |
+| 2 | Corrigido. A renovação lança `HttpStatusError(status)` num `5xx`, e o `classifyError` o classifica como `http` ("A API em … respondeu algo inesperado."), não mais como `network`. Teste novo em `src/api/__tests__/errors.test.ts`. | `7ac24ef` |
+
+Documentação de fechamento sugerida: o handoff cita o PR #4 e o CI verde da rodada 1, e o README avisa que o `make set-password` não zera o bloqueio de login em memória (commit da documentação a seguir).

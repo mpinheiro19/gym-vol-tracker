@@ -3,7 +3,7 @@
 > **Rascunho** (status `qa`). Será completado no fechamento, depois do QA.
 
 - **Concluído em:** — (em QA)
-- **Commits/PR:** branch `slice/001-auth-perfil` (PR a abrir com o OK do dono)
+- **Commits/PR:** [#4](https://github.com/mpinheiro19/gym-vol-tracker/pull/4) (branch `slice/001-auth-perfil`)
 
 ## Entregue
 
@@ -37,7 +37,7 @@ Verificados pelo dev (o QA reverifica):
 - [x] **API sem `JWT_SECRET`:** não sobe (`InvalidSettingsError` com a instrução do `openssl rand -hex 32`).
 - [x] **Bundle Android:** `expo export --platform android` sem erros depois do Expo Router e depois das telas.
 - [x] **App no Android físico (Expo Go): verificado pelo dono em 20/12/2026.** O dono seguiu o roteiro de verificação no aparelho físico (login com o estado da API, erros de credencial, bloqueio e API parada, sessão lembrada ao reabrir, edição do perfil com valores válidos e inválidos, renovação com `ACCESS_TOKEN_TTL_MINUTES=1`, sessão expirada depois do `make set-password`, "Sair" com e sem API, e o "voltar" do Android) e confirmou que tudo funcionou. Antes, precisou rodar `make migrate` (migration `0002`) e acrescentar `JWT_SECRET` ao `.env` do slice 000, como o README descreve.
-- [ ] **CI verde** com o passo novo `pnpm test`: pendente do push.
+- [x] **CI verde** com o passo novo `pnpm test`: `backend/test` e `js/check` com `success` no commit `d21e35d` (registrado pelo QA na rodada 1).
 
 ## Desvios do plano
 
@@ -45,6 +45,8 @@ Verificados pelo dev (o QA reverifica):
 - **`tests/` virou pacote** (`tests/__init__.py`), para os testes importarem helpers do `conftest.py` (`login`, `DEFAULT_PASSWORD`, `FakeClock`).
 - **`pnpm expo install` precisou de `EXPO_OFFLINE=1`** no ambiente do dev, porque a rede bloqueava `api.expo.dev`. Em modo offline, o Expo usa o `bundledNativeModules.json` local, e as versões instaladas são as mesmas da tabela do plan.
 - **`"types": ["jest"]` no `tsconfig.json` do app.** O TypeScript 6 não inclui mais os `@types` automaticamente, e o typecheck não achava `describe`/`expect`.
+- **Força bruta com requisições simultâneas (QA rodada 1, achado 1).** O plan checava o limite antes da senha e registrava a falha depois. Com logins simultâneos, todos passavam pela checagem antes de qualquer falha ser registrada. Agora a tentativa é contada como falha, sob o lock, antes da verificação da senha, e o login certo zera a contagem.
+- **`5xx` na renovação do token (QA rodada 1, achado 2)** aparecia como erro de conexão. Agora é um `HttpStatusError`, classificado como erro HTTP.
 - **`DOMException` nem sempre é subclasse de `Error`** no ambiente do Jest. O `classifyError` checa o `name` do erro, não o `instanceof`.
 - **`timeoutSignal` próprio** no `SessionProvider` em vez de `AbortSignal.timeout`, que nem todo runtime do React Native oferece.
 - **A documentação do Expo (`docs.expo.dev`) não estava acessível** também para o dev. A configuração do Expo Router seguiu o template oficial e os tipos do `expo-router@58.1.1`; o bundle Android foi gerado sem erros. A validação no Expo Go fica com o dono.
