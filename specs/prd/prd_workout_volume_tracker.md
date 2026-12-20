@@ -1,6 +1,6 @@
 # PRD — Workout Volume Tracker
 
-**Status:** Finalizado — discovery de produto (v1.3)
+**Status:** Finalizado — discovery de produto (v1.6)
 **Data:** 20/12/2026
 **Substitui:** [`draft_de_produto_e_arquitetura_workout_volume_tracker.md`](draft_de_produto_e_arquitetura_workout_volume_tracker.md) (v0.1)
 **Escopo deste documento:** produto, regras de negócio, MVP, roadmap e backlog das Fases 0 e 1. As decisões técnicas estão em [`specs/adr/`](../adr/README.md) (seção 11). Infraestrutura e cloud serão decididas na atividade técnica **SPIKE-01**.
@@ -213,7 +213,7 @@ Esboço lógico. Nomes em inglês, porque viram código.
 
 - `users`: `id`, `email`, `password_hash`, `name`, `weight_kg`, `height_cm`, `birth_date`, `timezone` (padrão `America/Sao_Paulo`). Ter `user_id` desde já em todas as tabelas de dados do usuário (ex.: `workout_sets`, `deload_weeks`) mantém aberta a porta para multiusuário. O catálogo (`muscle_groups`, `exercises`, `exercise_muscles`) é global (RF-A1) e não tem `user_id`.
 - `muscle_groups`: `id`, `slug`, `name` (13 grupos, ADR-0001).
-- `exercises`: `id`, `name`, `load_type` (`external` | `bodyweight`), `is_active`.
+- `exercises`: `id`, `slug` (chave estável e imutável do seed, ADR-0017), `name`, `load_type` (`external` | `bodyweight`), `is_active`.
 - `exercise_muscles`: `exercise_id`, `muscle_group_id`, `role` (`primary` | `secondary`), `contribution` (`1.0` | `0.5`). Exatamente 1 `primary` por exercício.
 - `workout_sets`: `id`, `client_id` UNIQUE, `user_id`, `exercise_id`, `weight_kg`, `reps`, `is_warmup`, `notes` (`CHECK (char_length(notes) <= 300)`), `performed_at`, `updated_at`, `deleted_at`.
 - `deload_weeks`: `user_id`, `week_start` (data da segunda-feira ISO), PK composta.
@@ -431,7 +431,7 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 
 ### Próximos passos (responsável: dono do produto)
 1. ~~Revisar e aceitar os ADRs 0007–0011~~ (aceitos em 20/12/2026).
-2. Montar o seed inicial do catálogo: exercícios, `load_type` e contribuições nos 13 grupos.
+2. ~~Montar o seed inicial do catálogo: exercícios, `load_type` e contribuições nos 13 grupos~~ (61 exercícios conferidos pelo dono no slice 002, em `backend/src/gymvol/catalog/exercises.toml`).
 3. Fazer o scaffold da Fase 0 (repo, CI, Postgres local, API e app "hello world") e executar o SPIKE-01 em paralelo.
 4. Começar a Fase 1 por E2 + E3 (registro e sync), que testam a hipótese mais arriscada.
 5. Antes de implementar E4, confirmar os limiares de tendência (±5%, janela 3 + 3, mínimo de 4) ou ajustá-los.
@@ -463,3 +463,4 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 | v1.3 | 20/12/2026 | UI e UX explícitos no roadmap: Fase 1 com UI funcional focada em usabilidade; Fase 2 passa a incluir o overhaul completo de design, UI e UX (RF-G, decisão T9), conduzido pelo dono com Figma recomendado (opcional); parking lot de ideias em `specs/parking-lot/` |
 | v1.4 | 20/12/2026 | US-6.4: o peso passa a ser obrigatório desde a criação do usuário pela CLI, em vez de pedido antes do primeiro registro (decisão D2 do slice 001, alinhada ao ADR-0003 e ao RF-F1); autenticação e rotas públicas no ADR-0014, que substitui o ADR-0011 |
 | v1.5 | 20/12/2026 | Seção 10: `user_id` vale para as tabelas de dados do usuário; o catálogo é global e não tem `user_id` (esclarecimento, sem mudança de requisito; lacuna apontada pela spec do slice 002) |
+| v1.6 | 20/12/2026 | Seção 10: `exercises` ganha o `slug`, chave estável do seed do catálogo (decisão D3 do slice 002, ADR-0017); seção 15: seed inicial do catálogo feito |

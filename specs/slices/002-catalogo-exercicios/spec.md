@@ -1,6 +1,6 @@
 # Slice 002 — Catálogo de exercícios
 
-- **Status:** em andamento
+- **Status:** qa
 - **Aprovação da spec:** aprovada em 20/12/2026, com as recomendações das decisões D1–D4; na D1, o dono conferiu o anexo A contra a lista de exercícios que usa, e os 5 que faltavam foram incluídos (itens 57–61)
 - **Histórias do PRD:** US-1.1, US-1.2 (RF-A1, RF-A2, RF-A3)
 - **Depende de:** slice 001; ADR-0001, ADR-0002, ADR-0004, ADR-0008, ADR-0009, ADR-0010, ADR-0014, ADR-0015, ADR-0016
@@ -68,18 +68,18 @@ Do `specs/STATUS.md` e do [handoff do slice 001](../001-auth-perfil/handoff.md):
 ## Critérios de aceite
 
 **Grupos musculares e seed (backend)**
-- [ ] Dado um banco migrado, então existem exatamente os 13 grupos do ADR-0001, com os slugs e os nomes da tabela do ADR, e o `test_migrations` cobre as tabelas novas (upgrade e downgrade).
-- [ ] Dado um banco migrado sem exercícios, quando rodo o comando de seed (via `make`) com o arquivo do repositório, então ele termina com código zero e informa quantos exercícios criou, atualizou e manteve; cada exercício tem exatamente 1 músculo `primary` com contribuição `1.0` e os secundários com `0.5`.
-- [ ] Quando rodo o seed uma segunda vez sem mudar o arquivo, então nada muda no banco (mesmos `id`, nenhuma linha duplicada) e o comando relata zero criados e zero atualizados.
-- [ ] Quando o arquivo tem um exercício **sem primário**, **com mais de um primário**, com um **slug de músculo inexistente**, com o **mesmo músculo repetido** no exercício, com **chave ou nome duplicado**, com nome vazio ou com `load_type` fora de `external`/`bodyweight`, então o seed termina com código diferente de zero, com uma mensagem que identifica o exercício e o problema, e **nada** é gravado (nem os exercícios válidos do mesmo arquivo).
-- [ ] Quando mudo no arquivo o nome, os secundários ou o primário de um exercício existente, ou o marco como inativo, e rodo o seed, então o banco reflete a mudança e o `id` do exercício continua o mesmo.
-- [ ] Quando um exercício que existe no banco não está mais no arquivo, então o seed falha com uma mensagem que orienta a marcá-lo como inativo, e nada é gravado (o catálogo nunca apaga exercícios, porque séries futuras os referenciam).
-- [ ] Dado o arquivo do repositório, então "Supino reto com barra" tem `chest` `1.0`, `triceps` `0.5` e `front_side_delts` `0.5` (exemplo do ADR-0001 e da US-1.2), e cada um dos 13 grupos é primário de pelo menos 1 exercício ativo. Os dois itens são checados por teste automatizado sobre o arquivo.
+- [x] Dado um banco migrado, então existem exatamente os 13 grupos do ADR-0001, com os slugs e os nomes da tabela do ADR, e o `test_migrations` cobre as tabelas novas (upgrade e downgrade).
+- [x] Dado um banco migrado sem exercícios, quando rodo o comando de seed (via `make`) com o arquivo do repositório, então ele termina com código zero e informa quantos exercícios criou, atualizou e manteve; cada exercício tem exatamente 1 músculo `primary` com contribuição `1.0` e os secundários com `0.5`.
+- [x] Quando rodo o seed uma segunda vez sem mudar o arquivo, então nada muda no banco (mesmos `id`, nenhuma linha duplicada) e o comando relata zero criados e zero atualizados.
+- [x] Quando o arquivo tem um exercício **sem primário**, **com mais de um primário**, com um **slug de músculo inexistente**, com o **mesmo músculo repetido** no exercício, com **chave ou nome duplicado**, com nome vazio ou com `load_type` fora de `external`/`bodyweight`, então o seed termina com código diferente de zero, com uma mensagem que identifica o exercício e o problema, e **nada** é gravado (nem os exercícios válidos do mesmo arquivo).
+- [x] Quando mudo no arquivo o nome, os secundários ou o primário de um exercício existente, ou o marco como inativo, e rodo o seed, então o banco reflete a mudança e o `id` do exercício continua o mesmo.
+- [x] Quando um exercício que existe no banco não está mais no arquivo, então o seed falha com uma mensagem que orienta a marcá-lo como inativo, e nada é gravado (o catálogo nunca apaga exercícios, porque séries futuras os referenciam).
+- [x] Dado o arquivo do repositório, então "Supino reto com barra" tem `chest` `1.0`, `triceps` `0.5` e `front_side_delts` `0.5` (exemplo do ADR-0001 e da US-1.2), e cada um dos 13 grupos é primário de pelo menos 1 exercício ativo. Os dois itens são checados por teste automatizado sobre o arquivo.
 
 **API**
-- [ ] Dado o seed aplicado e um token válido, quando leio o catálogo, então recebo todos os exercícios com `id`, nome, `load_type`, se está ativo e os músculos (slug, nome, papel e contribuição como `number`).
-- [ ] Sem token, ou com token inválido, a rota do catálogo responde `401`; o teste de proteção de rotas do slice 001 cobre a rota nova sem mudar `PUBLIC_PATHS`.
-- [ ] O cliente TS gerado expõe a rota e os tipos do catálogo, e `make check-client` passa.
+- [x] Dado o seed aplicado e um token válido, quando leio o catálogo, então recebo todos os exercícios com `id`, nome, `load_type`, se está ativo e os músculos (slug, nome, papel e contribuição como `number`).
+- [x] Sem token, ou com token inválido, a rota do catálogo responde `401`; o teste de proteção de rotas do slice 001 cobre a rota nova sem mudar `PUBLIC_PATHS`.
+- [x] O cliente TS gerado expõe a rota e os tipos do catálogo, e `make check-client` passa.
 
 **App (Android)**
 - [ ] Dado que estou logado, então chego à tela "Exercícios" a partir da área logada, e o perfil continua acessível.
@@ -89,10 +89,10 @@ Do `specs/STATUS.md` e do [handoff do slice 001](../001-auth-perfil/handoff.md):
 - [ ] Com a API parada ou com um erro HTTP, vejo uma mensagem legível em português e uma opção de tentar de novo, sem crash. Com a sessão expirada, volto ao login como no slice 001.
 - [ ] Os itens acima foram verificados pelo dono num aparelho Android físico com Expo Go.
 
-**Qualidade e processo**
 **Dívida do limitador de login (D4)**
-- [ ] Um login que termina em `500` (ex.: a sessão do banco levanta erro) não conta para o bloqueio de 5 tentativas, com teste automatizado; a dívida sai do `STATUS.md`.
+- [x] Um login que termina em `500` (ex.: a sessão do banco levanta erro) não conta para o bloqueio de 5 tentativas, com teste automatizado; a dívida sai do `STATUS.md`.
 
+**Qualidade e processo**
 - [ ] `make lint`, `make test` e `make check-client` passam localmente e no CI.
 - [ ] DoD do ADR-0012/0013: README (comando de seed e manutenção do catálogo), `STATUS.md`, PRD (seção 10 e histórico), ADR novo se houver decisão de arquitetura, e `handoff.md` com as instruções para o slice 003 (rota e tipos do catálogo, componente da lista reutilizável como seletor, guarda do `load_type`).
 

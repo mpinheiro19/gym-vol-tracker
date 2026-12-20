@@ -140,20 +140,20 @@ Nenhuma dependência nova, nem no backend nem no app: o arquivo de seed é TOML 
 Cada tarefa termina com `make lint` e os testes da área passando, e vira um ou mais commits atômicos.
 
 1. [x] **Abertura:** `STATUS.md` (002 `em andamento`, plan aprovado) e status da spec.
-2. [ ] **Dívida do limitador (D4):** `cancel_attempt`, `try` no `login` e testes (ver "Testes"). Remove a linha da dívida do `STATUS.md` no fechamento.
-3. [ ] **Migration e modelos**
+2. [x] **Dívida do limitador (D4):** `cancel_attempt`, `try` no `login` e testes (ver "Testes"). Remove a linha da dívida do `STATUS.md` no fechamento.
+3. [x] **Migration e modelos**
    - `gymvol/catalog/__init__.py` e `rules.py` (constantes e `Contribution`); `MuscleGroup`, `Exercise` e `ExerciseMuscle` em `models.py`.
    - Migration `0003` com as três tabelas, os `CHECK`, os índices e os 13 grupos. Conferir com `alembic revision --autogenerate` num banco descartável (as diferenças esperadas são só os dados dos grupos).
    - `conftest.py`: `TRUNCATE` com as tabelas novas (sem `muscle_groups`).
    - `test_migrations`: tabelas novas no upgrade e fora no downgrade; os 13 grupos com slugs e nomes do ADR.
-4. [ ] **Validação do arquivo:** `seed_file.py` com testes unitários de cada regra, sem banco.
-5. [ ] **Seed e comando:** `seed.py`, `cli.py`, `[project.scripts]`, `make seed`, fixture `seeded_catalog`. Testes contra o banco de testes.
-6. [ ] **Conteúdo do catálogo:** `exercises.toml` com os 61 itens do anexo A e os slugs do anexo deste plano; testes de conteúdo (supino reto; 13 grupos como primário de algum ativo; o arquivo aplica sem erro). Conferir que o arquivo entra no pacote: `uv build --project backend` e listar o `.whl` (ver riscos).
-7. [ ] **Rota:** `GET /exercises`, testes da API e da proteção.
-8. [ ] **Contrato:** `make gen-client`, tipos exportados no `index.ts`, teste do contrato (`contribution` com `type: number`, `operationId` novo).
-9. [ ] **Lógica pura do app:** `src/catalog/search.ts` e testes Jest.
-10. [ ] **Telas:** `CatalogProvider`, `ExerciseList`, `exercises/index.tsx`, `exercises/[id].tsx`, botão no cabeçalho do perfil. Validar `pnpm exec expo export --platform android` sem erros.
-11. [ ] **ADR-0017** e índice dos ADRs; **PRD** v1.6.
+4. [x] **Validação do arquivo:** `seed_file.py` com testes unitários de cada regra, sem banco.
+5. [x] **Seed e comando:** `seed.py`, `cli.py`, `[project.scripts]`, `make seed`, fixture `seeded_catalog`. Testes contra o banco de testes.
+6. [x] **Conteúdo do catálogo:** `exercises.toml` com os 61 itens do anexo A e os slugs do anexo deste plano; testes de conteúdo (supino reto; 13 grupos como primário de algum ativo; o arquivo aplica sem erro). Conferir que o arquivo entra no pacote: `uv build --project backend` e listar o `.whl` (ver riscos).
+7. [x] **Rota:** `GET /exercises`, testes da API e da proteção.
+8. [x] **Contrato:** `make gen-client`, tipos exportados no `index.ts`, teste do contrato (`contribution` com `type: number`, `operationId` novo).
+9. [x] **Lógica pura do app:** `src/catalog/search.ts` e testes Jest.
+10. [x] **Telas:** `CatalogProvider`, `ExerciseList`, `exercises/index.tsx`, `exercises/[id].tsx`, botão no cabeçalho do perfil. Validar `pnpm exec expo export --platform android` sem erros.
+11. [x] **ADR-0017** e índice dos ADRs; **PRD** v1.6.
 12. [ ] **Fechamento antes do QA**
     - README (ver "Documentação").
     - Rascunho do `handoff.md`, com as instruções para o slice 003: `GET /exercises` e os tipos; `useCatalog()` e `ExerciseList` como seletor; recusar troca de `load_type` de exercício com séries (ADR-0002), no seed; incluir `workout_sets` no `TRUNCATE`; o `exercise_id` das séries referencia exercícios que nunca são apagados.
