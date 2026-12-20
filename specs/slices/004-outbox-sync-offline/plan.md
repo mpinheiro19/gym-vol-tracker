@@ -1,7 +1,7 @@
 # Plano — Slice 004 — Outbox offline, sync, pull e cache do catálogo
 
 - **Spec:** [spec.md](spec.md) (aprovada em 20/12/2026, com as recomendações de D1 a D7)
-- **Aprovação do plano:** aguardando (decisões abertas O1 e O2 no fim da seção "Decisões do plano")
+- **Aprovação do plano:** aprovado em 20/12/2026, com as decisões P1 a P12 e as recomendações de O1 (a) e O2
 
 ## Abordagem
 
@@ -317,6 +317,8 @@ Decisões técnicas tomadas aqui, dentro das recomendações aprovadas da spec. 
 - **P12 — Sem ADR novo:** as recomendações D1–D7 cabem nos ADR-0006 e ADR-0010 (a spec já concluiu isso), e P1–P11 são detalhes de implementação desses ADRs. Se o dono escolher a opção (c) da O1 ou o netinfo vier a ser usado, também não pede ADR.
 
 ### Decisões abertas (precisam do dono)
+
+> Aprovadas pelo dono em 20/12/2026: valem as recomendações de O1 (`id` no `GET /profile`) e O2 (catálogo neste slice).
 
 - **O1 — Como o app sabe qual usuário é o dono dos dados locais (D6).** A D6 aprovada pede os dados "guardados com o id do usuário", mas hoje o app não conhece o id: o login devolve só os tokens, e o `GET /profile` não tem `id`.
   - **(a) Recomendação:** `GET /profile` ganha `id` (somente leitura). Uma mudança pequena e explícita no contrato; o app lê o perfil uma vez depois do login.

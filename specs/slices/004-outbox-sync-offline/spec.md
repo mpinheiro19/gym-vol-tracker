@@ -1,6 +1,6 @@
 # Slice 004 — Outbox offline, sync, pull e cache do catálogo
 
-- **Status:** spec
+- **Status:** em andamento
 - **Aprovação da spec:** aprovada em 20/12/2026, com as recomendações de D1 a D7
 - **Histórias do PRD:** US-3.1, US-3.2, US-3.3 (RF-C2, RF-C3, RF-C4; o trecho "mesmo offline" do critério da US-2.1, adiado pelo slice 003)
 - **Depende de:** slice 003; ADR-0002, ADR-0003, ADR-0004, ADR-0006, ADR-0009, ADR-0010, ADR-0014, ADR-0015, ADR-0016
