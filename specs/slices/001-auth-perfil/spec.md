@@ -1,6 +1,6 @@
 # Slice 001 — Auth de usuário único + perfil
 
-- **Status:** em andamento
+- **Status:** qa
 - **Aprovação da spec:** aprovada em 20/12/2026, com as recomendações das decisões D1–D4
 - **Histórias do PRD:** US-6.1, US-6.4 (RF-F1, RF-F2; requisito de segurança da seção 7.2)
 - **Depende de:** slice 000; ADR-0003, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, ADR-0013
@@ -71,25 +71,25 @@ Do `specs/STATUS.md` e do [handoff do slice 000](../000-walking-skeleton/handoff
 ## Critérios de aceite
 
 **Usuário e CLI**
-- [ ] Dado um banco migrado sem usuários, quando rodo o comando de criação do usuário (via `make`) informando e-mail, nome, peso e a senha no prompt (com confirmação), então o usuário é criado com a senha em hash Argon2 (nunca em texto) e o e-mail normalizado em minúsculas.
-- [ ] Quando rodo o comando de novo com um e-mail já existente, ou com dados inválidos (peso fora da faixa, senha curta, confirmação diferente), então ele termina com código diferente de zero e mensagem clara, sem criar nem alterar usuário.
+- [x] Dado um banco migrado sem usuários, quando rodo o comando de criação do usuário (via `make`) informando e-mail, nome, peso e a senha no prompt (com confirmação), então o usuário é criado com a senha em hash Argon2 (nunca em texto) e o e-mail normalizado em minúsculas.
+- [x] Quando rodo o comando de novo com um e-mail já existente, ou com dados inválidos (peso fora da faixa, senha curta, confirmação diferente), então ele termina com código diferente de zero e mensagem clara, sem criar nem alterar usuário.
 
 **Login, tokens e sessão (API)**
-- [ ] Dado o usuário criado, quando faço login com as credenciais certas, então recebo `200` com um token de acesso (expira em ~15 min) e um refresh token (expira em ~60 dias).
-- [ ] Quando faço login com senha errada ou e-mail inexistente, então recebo `401` com o **mesmo** corpo nos dois casos (sem revelar se o e-mail existe).
-- [ ] Dadas 5 falhas de login seguidas para o mesmo e-mail em 15 minutos, quando tento de novo, mesmo com a senha certa, então recebo `429` com `Retry-After`, até a janela passar. Um login bem-sucedido antes do limite zera a contagem.
-- [ ] Quando chamo qualquer rota protegida sem token, com token malformado, com assinatura inválida ou com token expirado, então recebo `401`. Um teste percorre **todas** as rotas registradas no app e falha se alguma rota fora da lista de rotas públicas (D1) aceitar requisição sem token.
-- [ ] Quando uso um refresh token válido, então recebo um par novo, e o refresh usado deixa de funcionar (`401` se reutilizado).
-- [ ] Quando uso um refresh token expirado, revogado por logout ou inexistente, então recebo `401`.
-- [ ] Quando faço logout, então o refresh token da sessão é revogado no banco, e outras sessões do mesmo usuário (se houver) não são afetadas.
-- [ ] O refresh token é guardado no banco só como hash, e nem senhas nem tokens aparecem em logs (verificado por revisão de código e pelos logs da API durante o QA).
-- [ ] O `/health` se comporta como decidido na D1, e o ADR correspondente está aceito.
+- [x] Dado o usuário criado, quando faço login com as credenciais certas, então recebo `200` com um token de acesso (expira em ~15 min) e um refresh token (expira em ~60 dias).
+- [x] Quando faço login com senha errada ou e-mail inexistente, então recebo `401` com o **mesmo** corpo nos dois casos (sem revelar se o e-mail existe).
+- [x] Dadas 5 falhas de login seguidas para o mesmo e-mail em 15 minutos, quando tento de novo, mesmo com a senha certa, então recebo `429` com `Retry-After`, até a janela passar. Um login bem-sucedido antes do limite zera a contagem.
+- [x] Quando chamo qualquer rota protegida sem token, com token malformado, com assinatura inválida ou com token expirado, então recebo `401`. Um teste percorre **todas** as rotas registradas no app e falha se alguma rota fora da lista de rotas públicas (D1) aceitar requisição sem token.
+- [x] Quando uso um refresh token válido, então recebo um par novo, e o refresh usado deixa de funcionar (`401` se reutilizado).
+- [x] Quando uso um refresh token expirado, revogado por logout ou inexistente, então recebo `401`.
+- [x] Quando faço logout, então o refresh token da sessão é revogado no banco, e outras sessões do mesmo usuário (se houver) não são afetadas.
+- [x] O refresh token é guardado no banco só como hash, e nem senhas nem tokens aparecem em logs (verificado por revisão de código e pelos logs da API durante o QA).
+- [x] O `/health` se comporta como decidido na D1, e o ADR correspondente está aceito.
 
 **Perfil (API)**
-- [ ] Dado um token válido, quando leio o perfil, então recebo nome, e-mail, peso, altura, data de nascimento e fuso do usuário do token.
-- [ ] Quando edito o perfil com valores válidos (parcial ou completo), então os valores são gravados e devolvidos. Altura e data de nascimento podem ser apagadas (`null`); nome e peso não.
-- [ ] Quando edito com valores inválidos (peso fora da faixa, nome vazio, data de nascimento futura, fuso que não é IANA), então recebo `422` indicando o campo, e nada é gravado.
-- [ ] Dados dois usuários no banco de testes, o token de um nunca lê nem altera o perfil do outro.
+- [x] Dado um token válido, quando leio o perfil, então recebo nome, e-mail, peso, altura, data de nascimento e fuso do usuário do token.
+- [x] Quando edito o perfil com valores válidos (parcial ou completo), então os valores são gravados e devolvidos. Altura e data de nascimento podem ser apagadas (`null`); nome e peso não.
+- [x] Quando edito com valores inválidos (peso fora da faixa, nome vazio, data de nascimento futura, fuso que não é IANA), então recebo `422` indicando o campo, e nada é gravado.
+- [x] Dados dois usuários no banco de testes, o token de um nunca lê nem altera o perfil do outro.
 
 **App (Android)**
 - [ ] Dado o app aberto sem sessão, então aparece a tela de login com o estado da API. Com credenciais certas, vou para a tela de perfil. Com credenciais erradas, com bloqueio (`429`) ou com a API parada, vejo uma mensagem legível em português, sem crash.

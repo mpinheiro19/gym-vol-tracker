@@ -133,13 +133,13 @@ Verificadas em 20/12/2026 (`npm view`, `bundledNativeModules.json` do `expo@58.1
 Cada tarefa termina com `make lint` e os testes da área passando, e vira um ou mais commits atômicos.
 
 1. [x] **Abertura:** `STATUS.md` (001 `em andamento`) e status da spec.
-2. [ ] **Configuração do backend**
+2. [x] **Configuração do backend**
    - Dependências novas no `pyproject.toml` (tabela acima) e `uv.lock`.
    - `Settings` com os campos novos. Validação do `jwt_secret` no lifespan. `create_app(settings)` com a opção de docs.
    - `.env.example` com `JWT_SECRET` de desenvolvimento (comentário: "troque; gere com `openssl rand -hex 32`") e as variáveis opcionais comentadas. `backend.yml` com `JWT_SECRET` de teste no `env`.
    - `conftest.py`: define `JWT_SECRET` de teste e limpa o cache do `get_settings` no início da sessão.
    - Testes: sem segredo ou com segredo curto, a subida falha; com docs desligadas, `/docs` → `404`; o export funciona sem `JWT_SECRET`.
-3. [ ] **Modelos e migration**
+3. [x] **Modelos e migration**
    - `gymvol/models.py`:
      - `User`: `id` bigint identity, `email` varchar(320) único com `CHECK (email = lower(email))`, `password_hash` text, `name` varchar(100), `weight_kg` numeric(5,2) not null com `CHECK (weight_kg > 0)`, `height_cm` numeric(4,1) null, `birth_date` date null, `timezone` varchar(64) not null com default `America/Sao_Paulo` no servidor, `created_at`/`updated_at` timestamptz;
      - `RefreshToken`: `id` bigint identity, `user_id` FK com `ON DELETE CASCADE` e índice, `token_hash` char(64) único, `created_at`, `expires_at`, `revoked_at` null.
@@ -147,30 +147,30 @@ Cada tarefa termina com `make lint` e os testes da área passando, e vira um ou 
    - Importar os modelos no `alembic/env.py` e gerar a migration `0002` por autogenerate, revisada à mão.
    - `conftest.py`: fixture de sessão que aplica `upgrade head` no banco de testes e fixture por teste que faz `TRUNCATE users, refresh_tokens RESTART IDENTITY CASCADE`.
    - `test_migrations`: depois do `upgrade`, as duas tabelas existem. Depois do `downgrade base`, não existem. No fim, volta para `head`, para não quebrar os testes seguintes.
-4. [ ] **Regras puras:** `profile_rules.py` (tipos anotados do perfil, `TimezoneName`, `BirthDate`) e `security.py` (hash e verificação de senha, hash fixo para e-mail inexistente, `create_access_token(user_id, now, ttl)`, `decode_access_token`, `new_refresh_token()`, `hash_refresh_token()`). Testes unitários das faixas (limites inclusivos, casas decimais, `72.35` exato) e dos tokens.
-5. [ ] **CLI `gymvol-user`** (`create` e `set-password`), `[project.scripts]` e alvos `create-user` e `set-password` no Makefile. Testes com `input_fn` e `getpass_fn` falsos contra o banco de testes. Os cenários estão na seção "Testes".
-6. [ ] **Auth:** `LoginRateLimiter`, `get_current_user`/`CurrentUser`, `get_session`, routers público e protegido, e rotas `login`, `refresh` e `logout`. Testes de auth, de proteção de todas as rotas e de logs.
-7. [ ] **Perfil:** `GET` e `PATCH /profile`. Testes de perfil e de isolamento entre dois usuários.
-8. [ ] **ADRs e contrato**
+4. [x] **Regras puras:** `profile_rules.py` (tipos anotados do perfil, `TimezoneName`, `BirthDate`) e `security.py` (hash e verificação de senha, hash fixo para e-mail inexistente, `create_access_token(user_id, now, ttl)`, `decode_access_token`, `new_refresh_token()`, `hash_refresh_token()`). Testes unitários das faixas (limites inclusivos, casas decimais, `72.35` exato) e dos tokens.
+5. [x] **CLI `gymvol-user`** (`create` e `set-password`), `[project.scripts]` e alvos `create-user` e `set-password` no Makefile. Testes com `input_fn` e `getpass_fn` falsos contra o banco de testes. Os cenários estão na seção "Testes".
+6. [x] **Auth:** `LoginRateLimiter`, `get_current_user`/`CurrentUser`, `get_session`, routers público e protegido, e rotas `login`, `refresh` e `logout`. Testes de auth, de proteção de todas as rotas e de logs.
+7. [x] **Perfil:** `GET` e `PATCH /profile`. Testes de perfil e de isolamento entre dois usuários.
+8. [x] **ADRs e contrato**
    - ADR-0014 "Autenticação e rotas públicas da API", que **substitui o ADR-0011**: repete todas as decisões dele e acrescenta a lista de rotas públicas (`/health`, `/auth/login`, `/auth/refresh`, e `/docs`, `/redoc` e `/openapi.json` só enquanto `API_DOCS_ENABLED=true`; a decisão de produção fica para o slice 009), o logout protegido e os parâmetros da proteção contra força bruta. ADR-0011 → "Substituído por ADR-0014".
    - ADR-0016 "Decimais como `number` no contrato JSON".
    - Índice do `specs/adr/README.md`.
    - `make gen-client`. No `packages/api-client/src/index.ts`, `createApiClient(baseUrl, options?)` repassa `fetch` e middlewares, e entram os tipos `TokenPair`, `Profile`, `ProfileUpdate` e `ErrorResponse`.
-9. [ ] **Framework de testes do JS**
+9. [x] **Framework de testes do JS**
    - `pnpm expo install jest-expo jest @types/jest -- --save-dev` e `@react-native/jest-preset@0.88.2` (dev) em `apps/mobile`, mais o `jest.config.js` (`preset: 'jest-expo/node'`).
    - Scripts `test` (app e raiz), `make test-js`, `make test` = backend + JS, e passo `pnpm test` no `js.yml`.
    - Mover o `toHealthState` para `src/health.ts`, criar `src/api/errors.ts` e corrigir o `2xx` não-JSON, com testes.
-10. [ ] **Expo Router** (ADR-0015 "Navegação no app com Expo Router")
+10. [x] **Expo Router** (ADR-0015 "Navegação no app com Expo Router")
     - `pnpm expo install expo-router expo-linking expo-constants react-native-screens react-native-safe-area-context`, `main`, `scheme` e plugin.
     - `src/app/_layout.tsx` e `src/app/login.tsx`, por enquanto só com o estado da API. Remover `App.tsx` e `index.ts`.
     - Validar cedo: `pnpm exec expo export --platform android` gera o bundle. Se possível, o dono abre no Expo Go nesse ponto, antes da sessão (mitigação do risco da spec).
-11. [ ] **Sessão no app**
+11. [x] **Sessão no app**
     - `pnpm expo install expo-secure-store`.
     - `tokenStore.ts`, `authFetch.ts`, `messages.ts` e `SessionProvider.tsx`, com o `Stack.Protected` no layout.
     - Tela de login completa: formulário, estado da API, erros e aviso de sessão expirada.
     - Testes do `tokenStore`, do `authFetch` e das mensagens.
-12. [ ] **Tela de perfil:** `profileForm.ts`, com testes, e `src/app/index.tsx`, com os campos, o fuso só para leitura, "Salvar", erros por campo e "Sair".
-13. [ ] **PRD (D2):** reescrever o primeiro critério da US-6.4 ("O peso é obrigatório desde a criação do usuário, pela CLI; o perfil nunca fica sem peso.") e adicionar a linha v1.4 no histórico de revisões.
+12. [x] **Tela de perfil:** `profileForm.ts`, com testes, e `src/app/index.tsx`, com os campos, o fuso só para leitura, "Salvar", erros por campo e "Sair".
+13. [x] **PRD (D2):** reescrever o primeiro critério da US-6.4 ("O peso é obrigatório desde a criação do usuário, pela CLI; o perfil nunca fica sem peso.") e adicionar a linha v1.4 no histórico de revisões.
 14. [ ] **Fechamento antes do QA**
     - README: status; `JWT_SECRET` no `.env`, com aviso para quem já tem `.env` do slice 000; `make create-user` e `make set-password`; login no app; `make test-js`; tabela de comandos; estrutura com `src/app/`.
     - `CLAUDE.md`, seção "Comandos": testes do JS e um teste JS isolado (`pnpm --filter mobile test -- src/session/__tests__/authFetch.test.ts`).

@@ -2,12 +2,12 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 20/12/2026, slice 001 em andamento (spec e plan aprovados)
+**Última atualização:** 20/12/2026, slice 001 implementado e entregue ao QA
 
 ## Agora
 
 - **Fase:** 0 — Fundação técnica
-- **Slice em andamento:** 001 — Auth de usuário único + perfil ([spec](slices/001-auth-perfil/spec.md) · [plan](slices/001-auth-perfil/plan.md))
+- **Slice em andamento:** 001 — Auth de usuário único + perfil, em QA ([spec](slices/001-auth-perfil/spec.md) · [plan](slices/001-auth-perfil/plan.md) · [handoff (rascunho)](slices/001-auth-perfil/handoff.md))
 - **Próximo slice:** 002 — Catálogo de exercícios
 - **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
 
@@ -27,7 +27,7 @@ Status possíveis:
 | # | Slice | Histórias do PRD | Status |
 |---|---|---|---|
 | 000 | [Walking skeleton](slices/000-walking-skeleton/spec.md) | Fase 0 | concluído |
-| 001 | [Auth de usuário único + perfil](slices/001-auth-perfil/spec.md) | US-6.1, US-6.4 | em andamento |
+| 001 | [Auth de usuário único + perfil](slices/001-auth-perfil/spec.md) | US-6.1, US-6.4 | qa |
 | 002 | Catálogo de exercícios (13 grupos, seed, seletor) | US-1.1, US-1.2 | planejado |
 | 003 | Registro de série online (aquecimento, peso corporal, assistido) | US-2.1, US-2.3, US-2.5 | planejado |
 | 004 | Outbox offline + sync + pull | US-3.1, US-3.2, US-3.3 | planejado |
@@ -41,8 +41,6 @@ Status possíveis:
 
 | Origem | Dívida |
 |---|---|
-| Slice 000 | O JS não tem framework de testes: a lógica pura do app (ex.: `toHealthState`) só é validada por typecheck e verificação ad hoc. Adicionar um framework (ex.: Jest com o preset do Expo) no primeiro slice com lógica de cliente relevante (até o 004, outbox/sync) |
-| Slice 000 | Um `2xx` com corpo não-JSON (ex.: HTML de proxy) lança `SyntaxError` no parse e aparece no app como erro de rede (`reason: 'network'`), não como erro HTTP (`useHealth.ts`). Corrigir junto com o framework de testes do JS (QA rodada 3, achado 1) |
 | Slice 000 | `openapi-typescript` declara peer `typescript@^5`, e o projeto usa a 6 (liberado via `pnpm.peerDependencyRules`). Revisar quando houver suporte oficial |
 
 ## Decisões pendentes
@@ -50,8 +48,6 @@ Status possíveis:
 | Tema | Necessária até |
 |---|---|
 | Infra e cloud (SPIKE-01) | Slice 009 |
-| `/health` público vs ADR-0011 (exige token em tudo exceto login e refresh) | Slice 001 |
-| Navegação no app (Expo Router, recomendado pelo `AGENTS.md` do Expo) | Primeiro slice com mais de uma tela |
 | Confirmar os limiares de tendência (±5%, janela 3 + 3, mínimo 4) | Slice 007 |
 | Stack da web (T5) | Fase 2 |
 | Design system e biblioteca de UI (T9), decidido junto com o T5 | Fase 2 |
