@@ -144,6 +144,11 @@ Esta rodada reverifica os achados da rodada 1 (corrigidos em `e415b07`) e repete
 
 | # | Ação | Commit / justificativa |
 |---|---|---|
-| 1 | | |
-| 2 | | |
-| 3 | | |
+| 1 | corrigido | `274cbde`. `toHealthState` usa `isHealthResponse` também no `200`. Um `200` com outro JSON vira `error` (`HTTP 200`). Testado com resposta HTTP real, como na rodada 1. |
+| 2 | corrigido | `274cbde`. O estado `error` ganhou `reason: 'network' \| 'http'`. Falha de rede ou timeout mostra "não foi possível conectar à API em …", e uma resposta HTTP inesperada mostra "a API em … respondeu HTTP <status>". |
+| 3 | virou dívida | Registrado no `STATUS.md`. Adicionar um framework de testes ao JS é escopo próprio, previsto até o slice 004 (outbox/sync), o primeiro com lógica de cliente relevante. |
+
+**Lacunas de processo apontadas pelo QA:** resolvidas no `CLAUDE.md` (`274cbde`).
+- O clone limpo é comparado com a última rodada de QA (na rodada 1, com a `main`).
+- Um critério verificado pelo dono cujo código mudou depois é reconfirmado pelo QA no que ele puder executar. O resto volta a "pendente do dono".
+- Neste slice, o texto da tela de erro mudou depois da verificação do dono. O caminho de erro de rede, que foi o que o dono testou, mantém o mesmo texto.
