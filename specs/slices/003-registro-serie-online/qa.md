@@ -89,3 +89,64 @@
 | 3 | **Corrigido.** Depois de um `422 performed_at_in_future`, o app limpa o `performedAt`, e a próxima tentativa pega a hora nova (o `client_id` continua o mesmo, e nada foi gravado na recusa). | `e7a7c1a` |
 
 Os dois desvios sem efeito (nome padrão da restrição única e asserções de contrato em `test_sets_sync.py`) foram registrados no handoff. Como a resposta muda código, há nova rodada de QA (`CLAUDE.md`).
+
+## Rodada 2 — 20/12/2026
+
+- **Commit avaliado:** `1e6408e` (branch `slice/003-registro-serie-online`, [PR #6](https://github.com/mpinheiro19/gym-vol-tracker/pull/6)), comparado com `origin/main` (`e8c6d7f`)
+- **Veredito:** aprovado com ressalvas (os 3 achados da rodada 1 foram corrigidos e conferidos; sem bloqueantes; 2 achados menores novos; critérios do app continuam pendentes do dono)
+
+### Verificações executadas
+
+| Verificação | Comando / método | Resultado |
+|---|---|---|
+| Escopo da rodada | `git diff 494fb07..1e6408e` | só `sets/new.tsx`, `api/sets.py`, `test_sets_day.py`, handoff e `qa.md`. README ("Como rodar"), `Makefile`, `package.json` e lockfile sem mudança desde a rodada 1, então sem clone limpo; comandos rodados no próprio repo |
+| Dependências | `pnpm install --frozen-lockfile` | ok, lockfile consistente com o `package.json` (`expo-crypto` `~58.0.9` → `58.0.9`) |
+| Lint | `make lint` | ok, saída `0` |
+| Testes | `make test` | ok: backend 258 passed; JS 10 suítes, 85 testes |
+| Contrato | `make check-client` | ok, sem diferença em `packages/api-client/` |
+| Bundle Android | `EXPO_OFFLINE=1 pnpm exec expo export --platform android` | ok, bundle gerado sem erros |
+| Erro relatado pelo dono (`Unable to resolve "expo-crypto"`) | worktree temporário em `origin/main`, `pnpm install`; depois `git checkout 1e6408e` **sem** reinstalar e `expo export --platform android`; depois `pnpm install` e `expo export` de novo | reproduzido: a mesma mensagem (`Unable to resolve "expo-crypto" from "apps/mobile/src/app/sets/new.tsx"`) sem reinstalar; com `pnpm install`, o bundle sai. Não é defeito do código nem do lockfile: o `node_modules` do dono é anterior à dependência nova (achado 4). Worktree removido |
+| API manual (achado 2) | banco próprio `gymvol_qa003r2` no Postgres local, `alembic upgrade head`, seed (`61 created`), usuário pela CLI (80 kg, `America/Sao_Paulo`), API na porta 8767, `curl` | `date=9999-12-31` → `422` `date_out_of_range` com `loc ["query","date"]`; `9998-12-31` e `0001-01-01` (São Paulo) → `200`; com `Asia/Tokyo`, `0001-01-01` → `422` e `0001-01-02` → `200`; `Etc/GMT+12` com `9999-12-30` → `200`; nenhum traceback no log para esses casos |
+| Limites de data na gravação | mesma API: `POST /sets/sync` com `performed_at` ou `updated_at` fora do intervalo do `datetime` do Python | achado 5: `performed_at = 0001-01-01T00:00:00+05:00` → `applied` (gravado como `0001-12-31 19:00:00+00 BC`); `updated_at = 0001-01-01T00:00:00+05:00` e `9999-12-31T23:00:00-05:00` → `applied`; depois disso, `GET /sets/day` do dia → `500` (`psycopg.DataError: timestamp too small (before year 1)`) |
+| Banco e API de teste | `DROP DATABASE gymvol_qa003r2`; API da porta 8767 parada | ok |
+| CI | `gh api .../commits/1e6408e.../check-runs` e `actions/runs?head_sha=...` | `backend` (job `test`) success; `js` (job `check`) success |
+| Revisão de código | leitura do diff da rodada (`sets/new.tsx`, `api/sets.py`, `test_sets_day.py`) | ver "Reverificação da rodada 1" |
+
+### Reverificação da rodada 1
+
+| # | Status | Evidência |
+|---|---|---|
+| 1 | corrigido | `clientId` (`useState(() => randomUUID())`) e `performedAt` (`useRef`) agora ficam em `NewSetScreen` (`sets/new.tsx:39-51`), que não desmonta quando o seletor aparece; o `SetForm` só recebe o id e as funções `stampPerformedAt`/`clearPerformedAt`. Um "Salvar" bem-sucedido volta a "Hoje", e a próxima série monta uma tela nova com outro id. Conferência no aparelho incluída no passo 8 do roteiro do dono |
+| 2 | corrigido | `OverflowError` vira `RequestValidationError` com `type: date_out_of_range` e `loc ["query","date"]` (`api/sets.py:150-163`); testes `test_invalid_date_is_refused[9999-12-31]` e `test_first_day_of_the_calendar_east_of_utc_is_refused`; manual acima |
+| 3 | corrigido | `clearPerformedAt()` quando o `422` traz erro em `performed_at` (`sets/new.tsx:159-161`); o `client_id` é mantido (nada foi gravado na recusa) |
+
+### Critérios de aceite
+
+Os critérios de backend, contrato, testes e CI continuam ok, como na rodada 1 (os testes e o CI foram refeitos neste commit). Os do app seguem pendentes do dono: o handoff ainda não registra a verificação no Android físico.
+
+| Critério (spec) | Status | Evidência |
+|---|---|---|
+| Critérios de banco, seed, gravação, idempotência, `422`, US-2.5, carga efetiva, aquecimento, fuso, leitura do dia, `401` e contrato | ok | rodada 1; `make test` (258) e `make check-client` neste commit; manual do `GET /sets/day` acima |
+| App: "Hoje" inicial; registrar pelo seletor; rótulos e sinal; validação local; aquecimento e nota; API parada e sessão expirada | pendente do dono | código revisado; bundle Android ok; ver achado 4 antes de testar |
+| `make lint`, `make test`, `make check-client` locais e no CI | ok | ver "Verificações executadas" |
+| DoD da etapa de QA | ok | `STATUS.md` em `qa`; handoff em rascunho com a resposta aos achados |
+
+### Achados
+
+| # | Severidade | Achado | Evidência | Sugestão |
+|---|---|---|---|---|
+| 4 | menor | O roteiro do dono no handoff ("Antes: `make migrate` e `make seed`…") e a nota "Antes de testar no aparelho" não pedem `make install`, embora o slice tenha adicionado a dependência `expo-crypto` ao app. Quem já tinha o `node_modules` da `main` recebe `Unable to resolve "expo-crypto" from "apps/mobile/src/app/sets/new.tsx"` ao abrir o app no Expo Go, que é o erro relatado pelo dono | reprodução em worktree descrita em "Verificações executadas"; `handoff.md`, "Roteiro de verificação do dono" e "Para o próximo slice" | Incluir `make install` (e reiniciar o `make mobile`, se ele estava rodando) no "Antes" do roteiro e na nota final do handoff. Só documentação |
+| 5 | menor | `POST /sets/sync` aceita `performed_at` e `updated_at` que o Postgres guarda, mas o Python não consegue ler de volta (antes do ano 1 em UTC, ou depois de 9999). Uma série dessas, gravada por chamada direta, faz o `GET /sets/day` daquele dia responder `500` até alguém corrigir o banco, e vai quebrar também o pull do slice 004 (`GET /sets/changes`), que lê por `server_updated_at`. O `updated_at` não tem limite nenhum (o `performed_at` ao menos tem o teto de 1 h no futuro). Não é alcançável pelo app, que manda o relógio do aparelho | `curl` descrito em "Verificações executadas"; `backend/src/gymvol/api/sets.py` (`SetIn`, `AwareDatetime` sem limites) | Limitar os dois campos a uma faixa razoável (ex.: a partir de 2000 e, no `updated_at`, o mesmo teto do `performed_at`) com `422` e teste; ou registrar como dívida para o slice 004, que vai mexer no `updated_at` (LWW) |
+
+### Conformidade
+
+- **ADRs:** sem mudança em relação à rodada 1. A correção do achado 2 usa o formato de `422` do FastAPI (`detail[].loc`/`type`), igual aos outros erros de validação; não muda o contrato gerado (`make check-client` ok).
+- **DoD (ADR-0012):** para a etapa de QA, ok. Faltam para o fechamento: verificação do dono no Android físico (registrada no handoff), handoff final, `STATUS.md` (concluído, histórico e a dívida de lint do app confirmada na rodada 1) e o `README.md` com o slice concluído.
+- **Documentação:** handoff atualizado com a resposta aos 3 achados e com os desvios da rodada 1; falta o `make install` no roteiro (achado 4). README, PRD e `CLAUDE.md` sem mudança necessária nesta rodada.
+
+### Resposta do dev
+
+| # | Ação | Commit / justificativa |
+|---|---|---|
+| 4 | … | … |
+| 5 | … | … |
