@@ -136,24 +136,24 @@ Router novo `gymvol/api/sets.py` (`prefix="/sets"`, `tags=["sets"]`), incluído 
 
 Cada tarefa termina com `make lint` e os testes da área passando, e vira um ou mais commits atômicos.
 
-1. [ ] **Abertura:** `STATUS.md` (003 `em andamento`, plan aprovado) e status da spec.
-2. [ ] **Migration e modelo**
+1. [x] **Abertura:** `STATUS.md` (003 `em andamento`, plan aprovado) e status da spec.
+2. [x] **Migration e modelo**
    - `WorkoutSet` em `models.py`; migration `0004` com colunas, `CHECK`, índices e FKs. Conferir com `alembic revision --autogenerate` num banco descartável.
    - `conftest.py`: `workout_sets` no `TRUNCATE`.
    - `test_migrations`: tabela nova no upgrade e fora no downgrade; restrições do banco.
-3. [ ] **Regras puras:** `gymvol/sets/{__init__,rules}.py` e `test_set_rules.py` (sem banco).
-4. [ ] **Guarda do seed:** `FOR UPDATE` nos exercícios, recusa da troca de `load_type` com séries, testes em `test_catalog_seed.py`.
-5. [ ] **Gravação:** `gymvol/sets/service.py` (`sync_sets`), `POST /sets/sync`, testes em `test_sets_sync.py`.
-6. [ ] **Leitura do dia:** `GET /sets/day`, testes em `test_sets_day.py`; asserções explícitas em `test_route_protection.py`.
-7. [ ] **Contrato:** `make gen-client`, tipos no `index.ts`, testes no `test_openapi_export.py`.
-8. [ ] **Lógica pura do app:** `src/sets/{setForm,setErrors,format}.ts` e testes Jest.
-9. [ ] **Telas**
+3. [x] **Regras puras:** `gymvol/sets/{__init__,rules}.py` e `test_set_rules.py` (sem banco).
+4. [x] **Guarda do seed:** `FOR UPDATE` nos exercícios, recusa da troca de `load_type` com séries, testes em `test_catalog_seed.py`.
+5. [x] **Gravação:** `gymvol/sets/service.py` (`sync_sets`), `POST /sets/sync`, testes em `test_sets_sync.py`.
+6. [x] **Leitura do dia:** `GET /sets/day`, testes em `test_sets_day.py`; asserções explícitas em `test_route_protection.py`.
+7. [x] **Contrato:** `make gen-client`, tipos no `index.ts`, testes no `test_openapi_export.py`.
+8. [x] **Lógica pura do app:** `src/sets/{setForm,setErrors,format}.ts` e testes Jest.
+9. [x] **Telas**
    - `pnpm expo install expo-crypto` dentro de `apps/mobile`.
    - Perfil movido para `profile.tsx`; "Hoje" em `index.tsx`; `sets/new.tsx`; cabeçalho com "Exercícios" e "Perfil".
    - Conferir nos tipos instalados: `useFocusEffect` exportado pelo `expo-router@58`, `randomUUID` do `expo-crypto` (o `docs.expo.dev` não estava acessível nos slices anteriores).
    - `pnpm exec expo export --platform android` sem erros.
-10. [ ] **PRD** v1.7.
-11. [ ] **Fechamento antes do QA**
+10. [x] **PRD** v1.7.
+11. [x] **Fechamento antes do QA**
     - README (ver "Documentação").
     - Rascunho do `handoff.md`, com as instruções para o slice 004 (contrato da `POST /sets/sync`: lote de 1 a 100, `applied`/`ignored`, `422` atômico, `409`; `client_id`, `performed_at` fixo e `updated_at` por envio; `GET /sets/day` e o foco da tela "Hoje"; índice de `server_updated_at` já criado; item inválido na outbox, ver riscos) e para o 005 (`deleted_at` existe; `effective_load_kg` na leitura; histórico por exercício, D5).
     - `STATUS.md` (003 em `qa`) e critérios marcados na spec.
