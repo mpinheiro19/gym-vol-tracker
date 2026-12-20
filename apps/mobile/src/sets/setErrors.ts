@@ -1,4 +1,4 @@
-/** Messages for a 422 from POST /sets/sync (FastAPI shape: loc + type per error). */
+/** Messages for the errors of POST /sets/sync (FastAPI shape: loc + type per error). */
 
 export type SetErrorField = 'weight_kg' | 'reps' | 'notes' | 'exercise_id' | 'performed_at';
 export type SetFieldErrors = Partial<Record<SetErrorField, string>>;
@@ -40,4 +40,25 @@ export function setFieldErrors(body: unknown): SetFieldErrors {
     errors[field] = byType ?? BY_FIELD[field];
   }
   return errors;
+}
+
+const CLOCK =
+  'O relógio do aparelho estava errado quando a série foi registrada. Confira a data e a hora.';
+
+/** Why the API refused a queued set, for the "Não enviada" row in "Hoje" (D1). */
+const BY_CODE: Record<string, string> = {
+  assistance_exceeds_body_weight: BY_TYPE.assistance_exceeds_body_weight,
+  negative_external_load: BY_TYPE.negative_external_load,
+  unknown_exercise: 'O exercício não existe mais no servidor.',
+  client_id_conflict: 'O servidor recusou o identificador desta série.',
+  performed_at_in_future: CLOCK,
+  performed_at_out_of_range: CLOCK,
+  updated_at_in_future: CLOCK,
+  updated_at_out_of_range: CLOCK,
+  deleted_at_in_future: CLOCK,
+  deleted_at_out_of_range: CLOCK,
+};
+
+export function setErrorMessage(code: string | null): string {
+  return (code && BY_CODE[code]) || 'A API recusou esta série.';
 }

@@ -17,12 +17,11 @@ import {
   View,
 } from 'react-native';
 
-import { classifyError } from '../../api/errors';
-import { failureFromResponse, requestFailureMessage } from '../../api/messages';
 import { useCatalog } from '../../catalog/CatalogProvider';
 import { ExerciseList } from '../../components/ExerciseList';
-import { useSession } from '../../session/SessionProvider';
-import { type SetFieldErrors, setFieldErrors } from '../../sets/setErrors';
+import { useDatabase } from '../../db/DatabaseProvider';
+import { recordSet } from '../../local/sets';
+import type { SetFieldErrors } from '../../sets/setErrors';
 import {
   EMPTY_SET_FORM,
   NOTES_MAX_LENGTH,
@@ -31,23 +30,21 @@ import {
   type SetFormValues,
   toggleSign,
 } from '../../sets/setForm';
+import { useSync } from '../../sync/SyncProvider';
 
 /** "Registrar série": pick an exercise, then fill in the set (US-2.1, US-2.3, US-2.5). */
 export default function NewSetScreen() {
   const [exercise, setExercise] = useState<Exercise | null>(null);
   const [form, setForm] = useState<SetFormValues>(EMPTY_SET_FORM);
   // Kept here, not in SetForm, so they survive "Trocar exercício" (QA round 1, finding 1).
-  // One id per set: every retry sends the same one, so the API never stores it twice.
+  // One id per set: the outbox sends it with every retry, so the API never stores it twice.
   const [clientId] = useState(() => randomUUID());
-  // The set happened at the first "Salvar"; retries keep that time.
+  // The set happened at the first "Salvar"; a retry after a local storage error keeps it.
   const performedAt = useRef<string | null>(null);
 
   function stampPerformedAt(): string {
     performedAt.current ??= new Date().toISOString();
     return performedAt.current;
-  }
-  function clearPerformedAt() {
-    performedAt.current = null;
   }
 
   if (!exercise) {
@@ -60,7 +57,6 @@ export default function NewSetScreen() {
       onChange={setForm}
       clientId={clientId}
       stampPerformedAt={stampPerformedAt}
-      clearPerformedAt={clearPerformedAt}
       onChangeExercise={() => setExercise(null)}
     />
   );
@@ -105,7 +101,6 @@ function SetForm({
   onChangeExercise,
   clientId,
   stampPerformedAt,
-  clearPerformedAt,
 }: {
   exercise: Exercise;
   form: SetFormValues;
@@ -113,9 +108,9 @@ function SetForm({
   onChangeExercise(): void;
   clientId: string;
   stampPerformedAt(): string;
-  clearPerformedAt(): void;
 }) {
-  const { client, apiUrl } = useSession();
+  const db = useDatabase();
+  const sync = useSync();
   const [errors, setErrors] = useState<SetFieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -139,38 +134,25 @@ function SetForm({
       exercise_id: exercise.id,
       ...parsed.input,
       performed_at: performedAt,
+      // Stamped at the local save: the version that last-write-wins compares (ADR-0006).
       updated_at: new Date().toISOString(),
     };
     setSaving(true);
     setErrors({});
     setMessage(null);
     try {
-      const { data, error, response } = await client.POST('/sets/sync', {
-        body: { sets: [item] },
-      });
-      if (data) {
-        // "applied" or "ignored" (an earlier attempt already got through): saved either way.
-        if (router.canGoBack()) router.back();
-        else router.replace('/');
-        return;
-      }
-      if (response.status === 422) {
-        const fieldErrors = setFieldErrors(error);
-        // Refused: nothing was stored, so the next attempt may take a fresh time once the
-        // device clock is fixed (QA round 1, finding 3). The client_id stays the same.
-        if (fieldErrors.performed_at) clearPerformedAt();
-        setErrors(fieldErrors);
-        const general = fieldErrors.performed_at ?? fieldErrors.exercise_id;
-        setMessage(general ?? 'Corrija os campos destacados. Nada foi salvo.');
-      } else if (response.status !== 401) {
-        // On 401 the session has ended and the layout already moved to the login screen.
-        setMessage(requestFailureMessage(failureFromResponse(response), apiUrl));
-      }
-    } catch (err) {
-      setMessage(requestFailureMessage({ kind: classifyError(err) }, apiUrl));
-    } finally {
+      // Local first, online or not (D3): the set is on the device before anything is sent.
+      // The API's verdict (e.g. assistance too large) shows on the set in "Hoje" (D1).
+      await recordSet(db, item, exercise);
+    } catch {
       setSaving(false);
+      setMessage('Não foi possível salvar no aparelho.');
+      return;
     }
+    sync.changed();
+    sync.request('saved');
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
   }
 
   return (

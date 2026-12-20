@@ -7,6 +7,7 @@ import { MissingApiUrl } from '../components/MissingApiUrl';
 import { API_URL } from '../config';
 import { DatabaseProvider } from '../db/DatabaseProvider';
 import { SessionProvider, useSession } from '../session/SessionProvider';
+import { SyncProvider } from '../sync/SyncProvider';
 
 export default function RootLayout() {
   if (!API_URL) {
@@ -37,21 +38,23 @@ function Routes() {
   // The catalog state is dropped with the session (key) and fetched again after a new sign-in.
   return (
     <CatalogProvider key={signedIn ? 'signedIn' : 'signedOut'}>
-      <Stack>
-        <Stack.Protected guard={signedIn}>
-          <Stack.Screen
-            name="index"
-            options={{ title: 'Hoje', headerRight: () => <HeaderLinks /> }}
-          />
-          <Stack.Screen name="sets/new" options={{ title: 'Registrar série' }} />
-          <Stack.Screen name="profile" options={{ title: 'Perfil' }} />
-          <Stack.Screen name="exercises/index" options={{ title: 'Exercícios' }} />
-          <Stack.Screen name="exercises/[id]" options={{ title: 'Exercício' }} />
-        </Stack.Protected>
-        <Stack.Protected guard={!signedIn}>
-          <Stack.Screen name="login" options={{ title: 'Entrar' }} />
-        </Stack.Protected>
-      </Stack>
+      <SyncProvider>
+        <Stack>
+          <Stack.Protected guard={signedIn}>
+            <Stack.Screen
+              name="index"
+              options={{ title: 'Hoje', headerRight: () => <HeaderLinks /> }}
+            />
+            <Stack.Screen name="sets/new" options={{ title: 'Registrar série' }} />
+            <Stack.Screen name="profile" options={{ title: 'Perfil' }} />
+            <Stack.Screen name="exercises/index" options={{ title: 'Exercícios' }} />
+            <Stack.Screen name="exercises/[id]" options={{ title: 'Exercício' }} />
+          </Stack.Protected>
+          <Stack.Protected guard={!signedIn}>
+            <Stack.Screen name="login" options={{ title: 'Entrar' }} />
+          </Stack.Protected>
+        </Stack>
+      </SyncProvider>
     </CatalogProvider>
   );
 }
