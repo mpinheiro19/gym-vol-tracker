@@ -110,10 +110,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sets/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sync Sets
+         * @description Create a batch of sets, idempotent by client_id (ADR-0006).
+         *
+         *     All or nothing: if any item is invalid the whole batch is refused with 422, and `loc`
+         *     names the item and the field. A client_id that already exists is "ignored".
+         */
+        post: operations["syncSets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sets/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Day Sets
+         * @description The sets of a day in the profile time zone, oldest first. The server decides "today".
+         */
+        get: operations["listDaySets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** DaySets */
+        DaySets: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Timezone */
+            timezone: string;
+            /** Sets */
+            sets: components["schemas"]["WorkoutSet"][];
+        };
         /**
          * ErrorResponse
          * @description Error body with a stable machine-readable code.
@@ -215,6 +270,77 @@ export interface components {
             /** Refresh Token */
             refresh_token: string;
         };
+        /** SetExercise */
+        SetExercise: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Load Type
+             * @enum {string}
+             */
+            load_type: "external" | "bodyweight";
+            /** Is Active */
+            is_active: boolean;
+        };
+        /**
+         * SetIn
+         * @description A set as the device sends it. weight_kg follows the exercise's load_type (ADR-0002).
+         */
+        SetIn: {
+            /**
+             * Client Id
+             * Format: uuid
+             */
+            client_id: string;
+            /** Exercise Id */
+            exercise_id: number;
+            /** Weight Kg */
+            weight_kg: number;
+            /** Reps */
+            reps: number;
+            /**
+             * Is Warmup
+             * @default false
+             */
+            is_warmup: boolean;
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Performed At
+             * Format: date-time
+             */
+            performed_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** SetSyncRequest */
+        SetSyncRequest: {
+            /** Sets */
+            sets: components["schemas"]["SetIn"][];
+        };
+        /** SyncItemResult */
+        SyncItemResult: {
+            /**
+             * Client Id
+             * Format: uuid
+             */
+            client_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "applied" | "ignored";
+        };
+        /** SyncResult */
+        SyncResult: {
+            /** Results */
+            results: components["schemas"]["SyncItemResult"][];
+        };
         /** TokenPair */
         TokenPair: {
             /** Access Token */
@@ -250,6 +376,42 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** WorkoutSet */
+        WorkoutSet: {
+            /** Id */
+            id: number;
+            /**
+             * Client Id
+             * Format: uuid
+             */
+            client_id: string;
+            exercise: components["schemas"]["SetExercise"];
+            /** Weight Kg */
+            weight_kg: number;
+            /** Effective Load Kg */
+            effective_load_kg: number;
+            /** Reps */
+            reps: number;
+            /** Is Warmup */
+            is_warmup: boolean;
+            /** Notes */
+            notes: string | null;
+            /**
+             * Performed At
+             * Format: date-time
+             */
+            performed_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Server Updated At
+             * Format: date-time
+             */
+            server_updated_at: string;
         };
     };
     responses: never;
@@ -518,6 +680,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    syncSets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSyncRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncResult"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listDaySets: {
+        parameters: {
+            query?: {
+                /** @description Day in the profile time zone; defaults to today. */
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DaySets"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
