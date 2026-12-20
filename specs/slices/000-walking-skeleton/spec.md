@@ -55,13 +55,13 @@ Nenhum, é o primeiro slice. Decisões que se aplicam a ele:
 
 ## Critérios de aceite
 
-- [ ] Dado um clone limpo e os pré-requisitos do README, quando sigo "Como rodar", então a API sobe e `GET /health` responde `200` com `{"status": "ok", "database": "ok"}`.
-- [ ] Dado o Postgres parado, quando chamo `GET /health`, então a resposta é `503` com `{"status": "degraded", "database": "unavailable"}`.
+- [x] Dado um clone limpo e os pré-requisitos do README, quando sigo "Como rodar", então a API sobe e `GET /health` responde `200` com `{"status": "ok", "database": "ok"}`.
+- [x] Dado o Postgres parado, quando chamo `GET /health`, então a resposta é `503` com `{"status": "degraded", "database": "unavailable"}`.
 - [ ] Dado o app rodando no emulador Android com a API no ar, então a tela mostra "API: ok · Banco: ok". Com a API parada, mostra um estado de erro legível, sem crash.
-- [ ] Quando altero um schema de resposta da API e não regenero o cliente, então o CI falha na checagem do cliente gerado.
-- [ ] `make lint` e `make test` passam localmente e no CI.
-- [ ] O `pytest` roda contra o Postgres real e cobre os dois casos do `/health`.
-- [ ] DoD do ADR-0012 cumprido: README, `CLAUDE.md` (comandos), `STATUS.md` e `handoff.md`.
+- [x] Quando altero um schema de resposta da API e não regenero o cliente, então o CI falha na checagem do cliente gerado.
+- [x] `make lint` e `make test` passam localmente e no CI.
+- [x] O `pytest` roda contra o Postgres real e cobre os dois casos do `/health`.
+- [x] DoD do ADR-0012 cumprido: README, `CLAUDE.md` (comandos), `STATUS.md` e `handoff.md`.
 
 ## Decisões e premissas do slice
 

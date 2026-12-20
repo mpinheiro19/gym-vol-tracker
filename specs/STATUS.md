@@ -2,12 +2,12 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 20/12/2026, plan do slice 000 aprovado e implementação iniciada
+**Última atualização:** 20/12/2026, slice 000 implementado, com CI verde ([PR #1](https://github.com/mpinheiro19/gym-vol-tracker/pull/1)); falta a verificação no emulador pelo dono
 
 ## Agora
 
 - **Fase:** 0 — Fundação técnica
-- **Slice em andamento:** 000 — Walking skeleton
+- **Slice em andamento:** 000 — Walking skeleton (aguardando o dono conferir o app no emulador Android; ver o [handoff](slices/000-walking-skeleton/handoff.md))
 - **Próximo slice:** 001 — Auth de usuário único + perfil
 - **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
 
@@ -38,13 +38,17 @@ Status possíveis:
 
 ## Dívidas técnicas
 
-_Nenhuma._
+| Origem | Dívida |
+|---|---|
+| Slice 000 | `openapi-typescript` declara peer `typescript@^5`, e o projeto usa a 6 (liberado via `pnpm.peerDependencyRules`). Revisar quando houver suporte oficial |
 
 ## Decisões pendentes
 
 | Tema | Necessária até |
 |---|---|
 | Infra e cloud (SPIKE-01) | Slice 009 |
+| `/health` público vs ADR-0011 (exige token em tudo exceto login e refresh) | Slice 001 |
+| Navegação no app (Expo Router, recomendado pelo `AGENTS.md` do Expo) | Primeiro slice com mais de uma tela |
 | Confirmar os limiares de tendência (±5%, janela 3 + 3, mínimo 4) | Slice 007 |
 | Stack da web (T5) | Fase 2 |
 
