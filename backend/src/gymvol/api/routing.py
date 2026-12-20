@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends
 
-from gymvol.api import auth, health
+from gymvol.api import auth, health, profile
 from gymvol.api.deps import get_current_user
 
 # The only API routes that answer without an access token.
@@ -18,6 +18,7 @@ def build_api_router() -> APIRouter:
 
     protected = APIRouter(dependencies=[Depends(get_current_user)])
     protected.include_router(auth.protected_router)
+    protected.include_router(profile.router)
 
     api = APIRouter()
     api.include_router(public)
