@@ -152,3 +152,71 @@ Esta rodada reverifica os achados da rodada 1 (corrigidos em `e415b07`) e repete
 - O clone limpo é comparado com a última rodada de QA (na rodada 1, com a `main`).
 - Um critério verificado pelo dono cujo código mudou depois é reconfirmado pelo QA no que ele puder executar. O resto volta a "pendente do dono".
 - Neste slice, o texto da tela de erro mudou depois da verificação do dono. O caminho de erro de rede, que foi o que o dono testou, mantém o mesmo texto.
+
+## Rodada 3 — 20/12/2026
+
+- **Commit avaliado:** `de93dbdbd253f0c120d014f95f700ecffc910353` (branch `slice/000-walking-skeleton`, comparada com a `main`)
+- **Veredito:** aprovado com ressalvas
+
+Esta rodada reverifica os achados da rodada 2 (corrigidos em `274cbde`) e repete as verificações do slice. Não refiz o clone limpo: desde a rodada 2 (`0d8b7ab`), só mudaram `CLAUDE.md`, `apps/mobile/App.tsx`, `apps/mobile/src/useHealth.ts`, `specs/STATUS.md` e o `qa.md`. O README e o setup não mudaram.
+
+### Verificações executadas
+
+| Verificação | Comando / método | Resultado |
+|---|---|---|
+| Lint | `make lint` | ok (exit 0): ruff, `expo lint`, prettier e `tsc` em `apps/mobile` e `packages/api-client` |
+| Testes | `make test` (Postgres do compose já no ar) | ok: 4 passed em 0,83 s |
+| Contrato atualizado | `make check-client` | ok: sem diff em `packages/api-client` |
+| `/health` com banco | `uvicorn gymvol.main:app --port 8765` + `curl -si` | `200 {"status":"ok","database":"ok"}` |
+| `/health` sem banco | comando do `CLAUDE.md` (porta 8766, banco inalcançável) + `curl` | `503 {"status":"degraded","database":"unavailable"}` em ~0,09 s |
+| `toHealthState` com respostas HTTP reais | mesmo método da rodada 2: harness em Node 24 no scratchpad (fora do repo) que importa o `useHealth.ts` e o `createApiClient` reais e chama um servidor HTTP local | `200` `HealthResponse` → `ok`; `503` `HealthResponse` → `degraded`; `200 {"foo":1}` → `error`/`http` (`HTTP 200`); `204` vazio, `502` vazio, `500` HTML, `404` JSON e `503 {"foo":1}` → `error`/`http`; conexão recusada → exceção → `catch` → `error`/`network`; `200` HTML → exceção do parse → `catch` → `error`/`network` (ver achado 1) |
+| CI no PR #1 | `gh pr checks 1`, `gh run list` | `js/check` e `backend/test` verdes no commit `de93dbd` (runs 50582184018 e 50582184028); o HEAD local é igual ao `origin` |
+
+### Critérios de aceite
+
+| Critério (spec) | Status | Evidência |
+|---|---|---|
+| Clone limpo + "Como rodar" → `200` | ok | Sem mudança no "Como rodar" nem no setup desde a rodada 2. Comandos do README no próprio repo → `200`. |
+| Postgres parado → `503` | ok | `curl` na API com banco inalcançável → `503`; `test_health_degraded_when_database_unreachable` passa |
+| App no Android: "API: ok · Banco: ok", erro legível com a API parada | ok (verificado pelo dono) | O `274cbde` mudou o código deste critério depois da verificação do dono, então reconfirmei o que é executável, como pede o `CLAUDE.md`. Com o harness: `200` com `HealthResponse` → `ok` (texto "API: ok · Banco: ok" inalterado em `App.tsx:39`); `503` → `degraded`; API parada (conexão recusada) → `catch` → `reason: 'network'`, com o mesmo texto que o dono viu ("não foi possível conectar à API em …", `App.tsx:42`). A renderização no aparelho não é executável pelo QA, mas nenhum caminho verificado pelo dono mudou de comportamento. |
+| CI falha com cliente desatualizado | ok | Sem mudança desde a rodada 1 (run 50580079128) |
+| `make lint` e `make test` locais e no CI | ok | Execução local acima; CI verde em `de93dbd` |
+| pytest contra Postgres real cobrindo os dois casos do `/health` | ok | 4 testes passam |
+| DoD do ADR-0012 (README, `CLAUDE.md` comandos, `STATUS.md`, handoff) | ok, com ressalva | Estado coerente (`qa`/"em QA") em README, `STATUS.md`, spec e handoff. Há duas pequenas defasagens de documentação (achados 2 e 3). |
+
+### Reverificação dos achados da rodada 2
+
+| # | Status | Evidência |
+|---|---|---|
+| 1 | resolvido | `apps/mobile/src/useHealth.ts:26` usa `isHealthResponse(data)`; harness: `200 {"foo":1}` → `error` (`HTTP 200`) |
+| 2 | resolvido, com resíduo | `useHealth.ts:10,34,50` e `App.tsx:41-43`: respostas HTTP inesperadas mostram "a API em … respondeu HTTP n". Resta um caso classificado como `network` (achado 1 desta rodada). |
+| 3 | virou dívida (aceito) | `specs/STATUS.md`, tabela "Dívidas técnicas" (prazo: até o slice 004). Ver o achado 2 sobre o handoff. |
+
+### Achados
+
+| # | Severidade | Achado | Evidência | Sugestão |
+|---|---|---|---|---|
+| 1 | menor | Um `2xx` com corpo que não é JSON (por exemplo, a página HTML de um proxy ou captive portal) faz o `openapi-fetch` lançar `SyntaxError` no parse. O erro cai no `catch`, que marca toda exceção como `reason: 'network'`, e a tela diz "não foi possível conectar à API em …", embora tenha havido resposta. É o mesmo diagnóstico enganoso do achado 2 da rodada 2, num caso mais raro. | `apps/mobile/src/useHealth.ts:48-50`; harness: `200 text/html "<html></html>"` → `catch` com `SyntaxError: Unexpected token '<'` | Classificar no `catch`: `controller.signal.aborted` ou `TypeError` (falha do `fetch`) → `network`; qualquer outra exceção → `http` com uma mensagem como "resposta inválida". Ou aceitar como está e registrar quando o framework de testes do JS chegar. |
+| 2 | menor | O handoff e o `STATUS.md` divergem nas dívidas do slice. A dívida "JS sem framework de testes", criada na resposta à rodada 2, está no `STATUS.md`, mas não na seção "Dívidas técnicas criadas" do handoff, que o próximo slice lê ao abrir (`CLAUDE.md`). | `specs/slices/000-walking-skeleton/handoff.md` ("Dívidas técnicas criadas" lista só o `openapi-typescript`); `specs/STATUS.md:44` | Acrescentar a dívida ao handoff no fechamento. |
+| 3 | menor | A linha "Última atualização" do `STATUS.md` ainda diz "reaberto em `qa` para a primeira rodada de QA". A tabela de dívidas mudou depois, no `274cbde`. | `specs/STATUS.md:5` | Atualizar a linha no fechamento, que já exige atualizar o `STATUS.md`. |
+
+### Conformidade
+
+- **ADRs:**
+  - As mudanças do `274cbde` ficam só na classificação de respostas no cliente, sem decisão de arquitetura.
+  - O ADR-0004 continua respeitado: o cliente não calcula métricas.
+  - A divergência do `/health` público com o ADR-0011 segue registrada como decisão pendente para o slice 001.
+  - ADR-0013: esta é a 3ª rodada e não há bloqueantes, então o limite de 3 rodadas com bloqueante não se aplica.
+- **DoD (ADR-0012):** critérios de aceite verificados, testes e lint passando local e no CI, sem bloqueantes abertos. O slice pode ser fechado com este veredito. No fechamento, o dev deve responder aos achados menores (corrigir ou registrar como dívida) e atualizar o handoff, o `STATUS.md` e o README para `concluído`.
+- **Documentação** (README, `CLAUDE.md`, `STATUS.md`, handoff):
+  - As duas regras acrescentadas ao `CLAUDE.md` no `274cbde` (base do clone limpo e reconfirmação de critério verificado pelo dono) bastaram e foram aplicadas nesta rodada.
+  - Lacuna menor de processo: o `CLAUDE.md` não diz se o QA deve esperar o CI do commit avaliado terminar. Nesta rodada, os checks estavam `pending` no início; esperei e registrei o resultado final.
+  - Lacuna menor de processo: a verificação de lógica do cliente depende de um harness ad hoc, descrito só nos `qa.md`. A dívida do framework de testes no JS cobre isso a partir do slice 004.
+
+### Resposta do dev
+
+| # | Ação | Commit / justificativa |
+|---|---|---|
+| 1 | | |
+| 2 | | |
+| 3 | | |
