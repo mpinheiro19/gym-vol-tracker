@@ -10,11 +10,12 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
 from fastapi.exceptions import RequestValidationError
-from sqlalchemy import func, select
+from sqlalchemy import func, literal, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, joinedload
 
 from gymvol.models import Exercise, User, WorkoutSet
+from gymvol.sets.cursor import Cursor
 from gymvol.sets.rules import datetime_error, load_error
 
 CLIENT_ID_CONFLICT = "client_id_conflict"
@@ -221,3 +222,27 @@ def list_day_sets(session: Session, user: User, day: date) -> list[WorkoutSet]:
             .order_by(WorkoutSet.performed_at, WorkoutSet.id)
         )
     )
+
+
+def list_changes(
+    session: Session, user: User, after: Cursor | None, limit: int
+) -> tuple[list[WorkoutSet], bool]:
+    """The user's sets written after `after`, in (server_updated_at, id) order (ADR-0006).
+
+    Includes deleted sets (tombstones) and sets of inactive exercises. Returns at most
+    `limit` sets and whether there are more.
+    """
+    query = (
+        select(WorkoutSet)
+        .options(joinedload(WorkoutSet.exercise))
+        .where(WorkoutSet.user_id == user.id)
+        .order_by(WorkoutSet.server_updated_at, WorkoutSet.id)
+        .limit(limit + 1)
+    )
+    if after is not None:
+        query = query.where(
+            tuple_(WorkoutSet.server_updated_at, WorkoutSet.id)
+            > tuple_(literal(after.server_updated_at), literal(after.id))
+        )
+    rows = list(session.scalars(query))
+    return rows[:limit], len(rows) > limit

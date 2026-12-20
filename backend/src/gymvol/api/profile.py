@@ -15,6 +15,8 @@ router = APIRouter(prefix="/profile", tags=["profile"])
 class Profile(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
+    # Read only. The app ties the data kept on the device to this user (slice 004).
+    id: int
     email: str
     name: str
     weight_kg: WeightKg

@@ -23,6 +23,7 @@ export type SyncStatus = SyncItemResult['status'];
 export type WorkoutSet = components['schemas']['WorkoutSet'];
 export type SetExercise = components['schemas']['SetExercise'];
 export type DaySets = components['schemas']['DaySets'];
+export type SetChanges = components['schemas']['SetChanges'];
 
 export type ApiClient = ReturnType<typeof createApiClient>;
 
