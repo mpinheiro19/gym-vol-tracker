@@ -1,6 +1,6 @@
 # PRD — Workout Volume Tracker
 
-**Status:** Finalizado — discovery de produto (v1.2)
+**Status:** Finalizado — discovery de produto (v1.3)
 **Data:** 20/12/2026
 **Substitui:** [`draft_de_produto_e_arquitetura_workout_volume_tracker.md`](draft_de_produto_e_arquitetura_workout_volume_tracker.md) (v0.1)
 **Escopo deste documento:** produto, regras de negócio, MVP, roadmap e backlog das Fases 0 e 1. As decisões técnicas estão em [`specs/adr/`](../adr/README.md) (seção 11). Infraestrutura e cloud serão decididas na atividade técnica **SPIKE-01**.
@@ -30,6 +30,7 @@
 | Grupos musculares | 13 grupos; deltoide dividido em anterior + lateral (push) e posterior (pull); adutores como grupo próprio | Revisão ([ADR-0001](../adr/0001-grupos-musculares-e-atribuicao-fracionada.md)) |
 | Perfil do usuário | Nome, peso, altura e data de nascimento; o peso do perfil alimenta a carga dos exercícios de peso corporal | Revisão ([ADR-0003](../adr/0003-perfil-do-usuario-e-peso-corporal.md)) |
 | Demais decisões técnicas | ADRs 0007–0011 aceitos pelo dono | Revisão |
+| Design, UI e UX | Fase 1: UI funcional, focada em provar valor e usabilidade (H1), sem polimento visual. Fase 2: **overhaul completo de design, UI e UX**, junto com o dashboard web, conduzido pelo próprio dono, com Figma recomendado (opcional) | Revisão (20/12/2026) |
 
 ### Mapa de lacunas
 
@@ -91,6 +92,7 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
 - Fila offline com sincronização idempotente.
 - Métricas semanais por músculo e por exercício, classificação por tendência e marcação de deload.
 - Dashboard no app Android; dashboard web (Fase 2).
+- Overhaul de design, UI e UX do app, com design system compartilhado com a web (Fase 2).
 
 ### Fora do escopo (agora)
 - **Multiusuário, cadastro aberto, compartilhamento social:** o MVP tem um usuário só.
@@ -100,6 +102,7 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
 - **Detecção de estagnação por exercício com sugestão automática de ajuste:** Fase 3.
 - **iOS, planos/rotinas de treino prescritos, timer de descanso, integrações (Health Connect, wearables).**
 - **Monetização.**
+- **Identidade visual, design system e polimento visual na Fase 1:** ficam para o overhaul da Fase 2. Na Fase 1, a UI só precisa ser clara e rápida de usar.
 
 ## 7. Requisitos
 
@@ -146,13 +149,22 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
 - RF-E4: Lista "Atenção", com músculos e exercícios em "regredindo".
 - RF-E5 (Fase 2): Dashboard web com as mesmas visões e histórico completo.
 
+**RF-G — Design e experiência (Fase 2)**
+- RF-G1: Identidade visual e design system (tokens de cor, tipografia e espaçamento; componentes base), usados pelo app e pela web.
+- RF-G2: Redesign dos fluxos do app (registro, Semana, Músculo, Exercício, Atenção, Perfil) a partir dos atritos observados no uso real da Fase 1.
+- RF-G3: O redesign não pode piorar o registro: os limites de H1 (≤ 3 toques e ≤ 10 s para repetir uma série) valem como critério de regressão.
+- RF-G4: Acessibilidade básica no app e na web: contraste legível, áreas de toque adequadas e status de tendência que não dependem só de cor. `[Premissa: o alvo é WCAG 2.1 AA onde couber]`
+
 **RF-F — Perfil do usuário** ([ADR-0003](../adr/0003-perfil-do-usuario-e-peso-corporal.md))
 - RF-F1: O perfil tem nome, peso (kg, obrigatório), altura (cm), data de nascimento e fuso horário (padrão `America/Sao_Paulo`).
 - RF-F2: O perfil é editável no app. Ao mudar o peso, a tonelagem histórica dos exercícios de peso corporal é recalculada com o peso novo. Isso mantém a comparação entre semanas consistente.
 - RF-F3 (futuro): medidas corporais com histórico, como bioimpedância e % de gordura.
 
 ### 7.2 Requisitos não funcionais
-- **Usabilidade:** repetir uma série em ≤ 3 toques e ≤ 10 s (H1).
+- **Usabilidade:**
+  - repetir uma série em ≤ 3 toques e ≤ 10 s (H1);
+  - na Fase 1, a UI usa componentes padrão com estilo mínimo. O critério é a usabilidade (H1), não a estética;
+  - atritos de uso observados na Fase 1 são anotados no [parking lot](../parking-lot/README.md) e alimentam o overhaul da Fase 2.
 - **Confiabilidade:**
   - nenhuma série registrada pode se perder: a outbox é persistida em disco e sobrevive a fechar o app;
   - o sync é idempotente.
@@ -189,6 +201,9 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
 | Bugs de sync (duplicação, LWW com relógio do celular errado) | Média | Alto | Idempotência por `client_id`; testes de integração do sync; `updated_at` do cliente + `server_received_at` para auditoria |
 | Perda de dados no servidor | Baixa | Alto | Backup diário externo e restore testado |
 | Escopo de arquitetura grande demais para um dev só (monorepo + 2 frontends + infra) | Alta | Médio | Web adiada para a Fase 2; Fase 0 com decisões enxutas |
+| UI crua da Fase 1 desmotiva o uso diário | Baixa | Médio | Usabilidade do registro é Must; o overhaul vem logo depois do marco A |
+| O overhaul da Fase 2 piora a velocidade de registro | Média | Alto | Limites de H1 como critério de regressão (RF-G3); redesign guiado pelos atritos anotados na Fase 1 |
+| Overhaul e web juntos tornam a Fase 2 grande demais | Média | Médio | Design system antes da web, para a web já nascer nele; T5 e T9 decididas juntas; o dono conduz sozinho, então o redesign se limita aos fluxos que já existem, sem telas novas |
 
 **Dependências:** contas na loja e no build (EAS ou build local) para distribuir o APK; um provedor de hospedagem (SPIKE-01); seed inicial do catálogo.
 
@@ -257,6 +272,7 @@ A classificação de tendência (RF-D5) roda em cima desse resultado, com as sem
 | T3 | Contrato via OpenAPI e cliente TS gerado | [ADR-0009](../adr/0009-contrato-openapi-e-cliente-gerado.md) | Aceito |
 | T4 | Estrutura do repo (monorepo) | [ADR-0007](../adr/0007-estrutura-do-repositorio.md) | Aceito |
 | T5 | Stack da web | Início da Fase 2 | Em aberto |
+| T9 | Design system e biblioteca de UI compartilhados por app e web | Início da Fase 2, junto com T5 | Em aberto |
 | T6 | Armazenamento local no mobile (expo-sqlite) | [ADR-0010](../adr/0010-armazenamento-local-no-mobile.md) | Aceito |
 | T7 | Autenticação para usuário único | [ADR-0011](../adr/0011-autenticacao-usuario-unico.md) | Aceito |
 | T8 | Convenção de carga | [ADR-0002](../adr/0002-convencao-de-carga.md) | Aceito |
@@ -284,13 +300,14 @@ Método: **MoSCoW**. Não há dados de alcance e esforço para usar RICE.
 | Backup diário + restore testado | **Must** | Dados pessoais de meses não podem se perder |
 | Edição/exclusão de séries | **Must** | Erros de digitação são inevitáveis e corrompem as métricas |
 | Dashboard web | **Should** | É útil para análise longa, mas o celular basta para validar H1–H3 |
+| Overhaul de design, UI e UX (identidade visual, design system, redesign dos fluxos) | **Should** (Fase 2) | Polir antes de validar H1 seria otimizar o que talvez mude. O overhaul usa os atritos reais da Fase 1 |
 | Melhor série por exercício (gráfico) | **Should** | É um complemento barato à tonelagem por exercício |
 | Exportar dados (CSV) | **Could** | Dá portabilidade e segurança extra |
 | Faixas-alvo de volume, e1RM, RIR/séries duras | **Won't (agora)** | Não foram escolhidos para o MVP. Ficam na Fase 3 |
 | Exercícios personalizados na UI, multiusuário | **Won't (agora)** | Com usuário único, o admin faz seed |
 
 **MVP = Fase 1:** app Android pessoal com registro rápido offline, métricas fracionadas por músculo, tonelagem e tendência com deload. Testa H1 (aderência) e prepara H2–H3, que exigem pelo menos 4–6 semanas de dados.
-**Adiado de propósito:** web, RIR, faixas-alvo, e1RM, exercícios custom, multiusuário.
+**Adiado de propósito:** web, overhaul de design/UI/UX, RIR, faixas-alvo, e1RM, exercícios custom, multiusuário.
 
 ## 13. Roadmap de entrega
 
@@ -301,14 +318,16 @@ Estimativas **relativas** (S/M/L), para um dev solo. Não há datas porque não 
 | Fase | Objetivo | Entregas | Critério de saída | Dependências / riscos | Esforço |
 |---|---|---|---|---|---|
 | **0 — Fundação técnica** | Começar sem retrabalho, rodando localmente | Aceite dos ADRs 0007–0011; scaffold do repo; CI com lint e testes; ambiente local (docker-compose com Postgres); **SPIKE-01** (infra) em paralelo | ADRs aceitos; API e app Expo rodando localmente contra o Postgres do compose; SPIKE-01 concluído com ADR de infra | SPIKE-01 não bloqueia o scaffold, só o deploy | S |
-| **1 — MVP Android pessoal** | Registrar todos os treinos sem atrito e ver tendências por músculo e exercício | Épicos E1–E6 (seção 14); deploy no ambiente escolhido no SPIKE-01 | Todas as histórias Must aceitas; 2 semanas de uso real sem perda de dados; restore de backup testado | Resultado do SPIKE-01; distribuição do APK; seed do catálogo | L |
+| **1 — MVP Android pessoal** | Registrar todos os treinos sem atrito e ver tendências por músculo e exercício | Épicos E1–E6 (seção 14), com UI funcional focada em usabilidade; atritos de UX anotados no parking lot; deploy no ambiente escolhido no SPIKE-01 | Todas as histórias Must aceitas; 2 semanas de uso real sem perda de dados; restore de backup testado | Resultado do SPIKE-01; distribuição do APK; seed do catálogo | L |
 | ⟶ **Marco de validação A** | Após ~6 semanas de uso: H1 validada? | | Aderência ≥ 90% e registro ≤ 10 s → seguir. Se não, iterar no fluxo de registro antes de qualquer coisa | | |
-| **2 — Dashboard web e histórico** | Análise de longo prazo em tela grande | Dashboard web (T5), gráficos de 12+ semanas, export CSV | Visões web equivalentes às do app; dados consistentes entre plataformas | Decisão T5 | M |
+| **2 — Dashboard web e overhaul de design, UI e UX** | Análise de longo prazo em tela grande e uma experiência coesa e agradável no app e na web | (1) Overhaul, conduzido pelo dono: revisão dos atritos da Fase 1, identidade visual, design system (T9) e redesign dos fluxos do app (RF-G), com telas desenhadas antes no Figma (recomendado, opcional); (2) dashboard web (T5) construído já no design system, com gráficos de 12+ semanas e export CSV | App redesenhado e web no mesmo design system; H1 sem regressão (≤ 3 toques, ≤ 10 s); visões web equivalentes às do app; dados consistentes entre plataformas | Decisões T5 e T9; atritos anotados na Fase 1 | L |
 | ⟶ **Marco de validação B** | Após 2 blocos (~8–12 semanas): H2 e H3 validadas? | | Ajustes motivados pelo app ocorreram e os alertas não foram considerados falsos → seguir. Se não, recalibrar janela e limiares (RF-D5) | | |
 | **3 — Refinamento científico** | Aproximar a métrica da literatura | RIR por série e contagem de séries duras; faixas-alvo por músculo; e1RM e estagnação por exercício com sugestão; ajuste dos pesos de contribuição | Métricas novas validadas contra a percepção do usuário | Dados de pelo menos 3 meses | M/L |
 | **Depois** | Abrir para amigos | Multiusuário, auth completa, exercícios personalizados na UI | `[Em aberto]` | Revisão de segurança e custo | L |
 
 ## 14. Backlog inicial — Fases 0 e 1
+
+> **UI na Fase 1:** não há épico de design. Cada história com tela entrega uma UI funcional (componentes padrão, estilo mínimo) e é aceita pela usabilidade, não pela aparência. O overhaul de design, UI e UX é da Fase 2 (RF-G); os atritos percebidos no uso vão para o [parking lot](../parking-lot/README.md).
 
 Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L relativa.
 
@@ -416,6 +435,7 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 3. Fazer o scaffold da Fase 0 (repo, CI, Postgres local, API e app "hello world") e executar o SPIKE-01 em paralelo.
 4. Começar a Fase 1 por E2 + E3 (registro e sync), que testam a hipótese mais arriscada.
 5. Antes de implementar E4, confirmar os limiares de tendência (±5%, janela 3 + 3, mínimo de 4) ou ajustá-los.
+6. Durante o uso real da Fase 1, anotar no parking lot os atritos de UX percebidos. Eles são a entrada do overhaul da Fase 2.
 
 ## 16. Premissas e perguntas em aberto (consolidado)
 
@@ -429,8 +449,9 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 **Em aberto**
 1. **T1:** infra e cloud (SPIKE-01).
 2. **T5:** stack da web (início da Fase 2).
-3. Meta numérica da métrica norte, a definir após o baseline de 6 semanas.
-4. Se a nota pode também ser por sessão (hoje: só por série).
+3. **T9:** design system e biblioteca de UI compartilhados por app e web (início da Fase 2, junto com T5). Ainda sem opções pré-selecionadas.
+4. Meta numérica da métrica norte, a definir após o baseline de 6 semanas.
+5. Se a nota pode também ser por sessão (hoje: só por série).
 
 ## 17. Histórico de revisões
 
@@ -439,3 +460,4 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 | v1.0 | 20/12/2026 | Discovery inicial a partir do draft v0.1 |
 | v1.1 | 20/12/2026 | Convenção de carga (halteres de um lado; peso corporal com sobrecarga e assistidos); 13 grupos musculares com deltoide em 2 grupos e adutores; perfil do usuário com peso; infra movida para o SPIKE-01; ADRs 0001–0011 criados |
 | v1.2 | 20/12/2026 | ADRs 0007–0011 aceitos; processo por slices (ADR-0012) e mapa de slices em `specs/STATUS.md` |
+| v1.3 | 20/12/2026 | UI e UX explícitos no roadmap: Fase 1 com UI funcional focada em usabilidade; Fase 2 passa a incluir o overhaul completo de design, UI e UX (RF-G, decisão T9), conduzido pelo dono com Figma recomendado (opcional); parking lot de ideias em `specs/parking-lot/` |

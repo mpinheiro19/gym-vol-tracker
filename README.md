@@ -20,6 +20,7 @@ O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/S
 | Mobile (Android) | Expo SDK 58 / React Native; expo-sqlite para o modo offline ([ADR-0010](specs/adr/0010-armazenamento-local-no-mobile.md)) | tela de status da API |
 | Contrato | OpenAPI → cliente TypeScript gerado ([ADR-0009](specs/adr/0009-contrato-openapi-e-cliente-gerado.md)) | ativo, verificado no CI |
 | Web | Dashboard (Fase 2, stack a definir) | futuro |
+| Design / UI | Fase 1: UI funcional, foco em usabilidade. Fase 2: overhaul com design system compartilhado com a web | futuro |
 | Infra | A definir no SPIKE-01 | em aberto |
 
 ## Estrutura do repositório
@@ -30,7 +31,7 @@ Definida em [ADR-0007](specs/adr/0007-estrutura-do-repositorio.md):
 backend/               # API Python (uv): src/gymvol, alembic/, tests/
 apps/mobile/           # App Expo (Android)
 packages/api-client/   # openapi.json + cliente TS gerado (commitados)
-specs/                 # PRD, ADRs, status e slices
+specs/                 # PRD, ADRs, status, slices e parking lot de ideias
 docker-compose.yml     # Postgres local
 Makefile               # comandos comuns (tabela abaixo)
 ```
@@ -88,6 +89,7 @@ Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo
 - [PRD](specs/prd/prd_workout_volume_tracker.md): produto, regras de negócio, roadmap e backlog
 - [ADRs](specs/adr/README.md): decisões de arquitetura e de produto
 - [Status](specs/STATUS.md): estado atual da implementação
+- [Parking lot](specs/parking-lot/README.md): ideias e atritos de UX ainda não promovidos a requisito (não é fonte de verdade)
 
 ## Como o desenvolvimento funciona
 
