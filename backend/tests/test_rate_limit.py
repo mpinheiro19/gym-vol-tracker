@@ -26,6 +26,28 @@ def test_reset_clears_the_count(clock: FakeClock) -> None:
     assert [limiter.begin_attempt("a") for _ in range(5)] == [None] * 5
 
 
+def test_cancel_attempt_undoes_the_latest_attempt(clock: FakeClock) -> None:
+    limiter = LoginRateLimiter(max_failures=5, window_seconds=900, clock=clock)
+    for _ in range(5):
+        limiter.begin_attempt("a")
+
+    limiter.cancel_attempt("a")
+
+    assert limiter.begin_attempt("a") is None
+    assert limiter.begin_attempt("a") is not None
+
+
+def test_cancel_attempt_without_attempts_is_a_no_op(clock: FakeClock) -> None:
+    limiter = LoginRateLimiter(max_failures=5, window_seconds=900, clock=clock)
+
+    limiter.cancel_attempt("a")
+    limiter.begin_attempt("a")
+    limiter.cancel_attempt("a")
+    limiter.cancel_attempt("a")
+
+    assert [limiter.begin_attempt("a") for _ in range(5)] == [None] * 5
+
+
 def test_concurrent_attempts_cannot_exceed_the_limit() -> None:
     limiter = LoginRateLimiter(max_failures=5, window_seconds=900)
     start = threading.Barrier(20)

@@ -7,6 +7,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, insert, select
 from sqlalchemy.orm import Session
 
+from gymvol.db import build_engine, get_engine
+from gymvol.main import app
 from gymvol.models import RefreshToken, User
 from gymvol.security import hash_refresh_token
 from tests.conftest import DEFAULT_PASSWORD, FakeClock, login
@@ -204,3 +206,22 @@ def test_concurrent_wrong_passwords_are_limited(
 
     assert statuses.count(401) == 5
     assert statuses.count(429) == 15
+
+
+def test_server_errors_do_not_count_towards_the_block(
+    client: TestClient, db_engine: Engine, user_factory: UserFactory
+) -> None:
+    # Slice 001 QA round 2, finding 3: a login that fails with a server error (database down)
+    # says nothing about the password, so it must not lead to a 429 later.
+    user_factory()
+    unreachable = build_engine("postgresql+psycopg://x:x@127.0.0.1:1/x", connect_timeout_s=1)
+    app.dependency_overrides[get_engine] = lambda: unreachable
+    try:
+        with TestClient(app, raise_server_exceptions=False) as failing:
+            for _ in range(6):
+                assert login(failing).status_code == 500
+    finally:
+        unreachable.dispose()
+
+    app.dependency_overrides[get_engine] = lambda: db_engine
+    assert login(client).status_code == 200
