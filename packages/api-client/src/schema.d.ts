@@ -121,10 +121,12 @@ export interface paths {
         put?: never;
         /**
          * Sync Sets
-         * @description Create a batch of sets, idempotent by client_id (ADR-0006).
+         * @description Upsert a batch of sets by last-write-wins on updated_at (ADR-0006).
          *
+         *     Idempotent by client_id: an existing set is replaced only by a newer updated_at
+         *     ("applied"); the same or an older version is "ignored". deleted_at marks a tombstone.
          *     All or nothing: if any item is invalid the whole batch is refused with 422, and `loc`
-         *     names the item and the field. A client_id that already exists is "ignored".
+         *     names the item and the field.
          */
         post: operations["syncSets"];
         delete?: never;
@@ -317,6 +319,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /** Deleted At */
+            deleted_at?: string | null;
         };
         /** SetSyncRequest */
         SetSyncRequest: {

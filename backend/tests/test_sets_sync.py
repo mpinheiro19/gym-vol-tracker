@@ -57,7 +57,7 @@ def test_same_client_id_three_times_stores_one_set(
     item = set_item(bench)
 
     statuses = [sync(db_client, headers, item) for _ in range(2)]
-    # The third retry carries other values: the stored set does not change in this slice.
+    # The third retry carries other values with the same updated_at: last-write-wins ignores it.
     statuses.append(sync(db_client, headers, {**item, "weight_kg": 70}))
 
     assert [r.status_code for r in statuses] == [200, 200, 200]

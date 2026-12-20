@@ -331,7 +331,7 @@
           "sets"
         ],
         "summary": "Sync Sets",
-        "description": "Create a batch of sets, idempotent by client_id (ADR-0006).\n\nAll or nothing: if any item is invalid the whole batch is refused with 422, and `loc`\nnames the item and the field. A client_id that already exists is \"ignored\".",
+        "description": "Upsert a batch of sets by last-write-wins on updated_at (ADR-0006).\n\nIdempotent by client_id: an existing set is replaced only by a newer updated_at\n(\"applied\"); the same or an older version is \"ignored\". deleted_at marks a tombstone.\nAll or nothing: if any item is invalid the whole batch is refused with 422, and `loc`\nnames the item and the field.",
         "operationId": "syncSets",
         "requestBody": {
           "content": {
@@ -864,6 +864,18 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
           }
         },
         "additionalProperties": false,

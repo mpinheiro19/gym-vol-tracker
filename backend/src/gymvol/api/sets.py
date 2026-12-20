@@ -36,6 +36,8 @@ class SetIn(BaseModel):
     performed_at: AwareDatetime
     # Device clock at the last change (ADR-0006).
     updated_at: AwareDatetime
+    # Set = deleted (tombstone). A newer version without it restores the set.
+    deleted_at: AwareDatetime | None = None
 
 
 class SetSyncRequest(BaseModel):
@@ -120,10 +122,12 @@ def _workout_set(row: WorkoutSetRow, body_weight_kg: Decimal) -> WorkoutSet:
     responses=error_responses(401, 409),
 )
 def sync_sets(body: SetSyncRequest, user: CurrentUser, session: DbSession) -> SyncResult:
-    """Create a batch of sets, idempotent by client_id (ADR-0006).
+    """Upsert a batch of sets by last-write-wins on updated_at (ADR-0006).
 
+    Idempotent by client_id: an existing set is replaced only by a newer updated_at
+    ("applied"); the same or an older version is "ignored". deleted_at marks a tombstone.
     All or nothing: if any item is invalid the whole batch is refused with 422, and `loc`
-    names the item and the field. A client_id that already exists is "ignored".
+    names the item and the field.
     """
     outcomes = service.sync_sets(session, user, body.sets)
     return SyncResult(

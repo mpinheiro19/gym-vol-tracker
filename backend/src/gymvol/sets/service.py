@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
 from fastapi.exceptions import RequestValidationError
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, joinedload
 
@@ -47,6 +47,7 @@ class SetItem(Protocol):
     notes: str | None
     performed_at: datetime
     updated_at: datetime
+    deleted_at: datetime | None
 
 
 @dataclass(frozen=True)
@@ -123,13 +124,20 @@ def _validate(
 
 
 def sync_sets(session: Session, user: User, items: Sequence[SetItem]) -> list[SyncItemOutcome]:
-    """Create the sets of a push batch (ADR-0006), all or nothing.
+    """Upsert the sets of a push batch by last-write-wins (ADR-0006), all or nothing.
 
-    Idempotent by client_id: a set that already exists is reported as "ignored" and left
-    untouched (this slice only creates; last-write-wins updates come with the outbox).
+    Idempotent by client_id. A set that does not exist yet is created; an existing one is
+    replaced only if the item's updated_at is newer ("applied"), otherwise it is left as it is
+    ("ignored"). deleted_at travels like any other field: a newer version with it is a
+    tombstone, and a newer version without it restores the set.
     Raises RequestValidationError (422) if any item is invalid and HTTPException (409) if a
     client_id belongs to another user; nothing is written in either case.
     """
+    # Pushes of the same user run one after the other, and each write is stamped with
+    # clock_timestamp() after this lock. So a push that commits later always has a larger
+    # server_updated_at than every push before it, and the pull cursor (ordered by it) never
+    # moves past a set that is still uncommitted.
+    session.execute(select(User.id).where(User.id == user.id).with_for_update())
     now = datetime.now(UTC)
     errors = _validate(session, user, items, now)
     if errors:
@@ -138,24 +146,36 @@ def sync_sets(session: Session, user: User, items: Sequence[SetItem]) -> list[Sy
 
     outcomes: list[SyncItemOutcome] = []
     for item in items:
-        inserted = session.execute(
-            insert(WorkoutSet)
-            .values(
-                client_id=item.client_id,
-                user_id=user.id,
-                exercise_id=item.exercise_id,
-                weight_kg=item.weight_kg,
-                reps=item.reps,
-                is_warmup=item.is_warmup,
-                notes=item.notes,
-                performed_at=item.performed_at,
-                updated_at=item.updated_at,
-            )
-            # Safe with concurrent retries too: the unique index decides, not a prior SELECT.
-            .on_conflict_do_nothing(index_elements=[WorkoutSet.client_id])
-            .returning(WorkoutSet.id)
+        values = {
+            "exercise_id": item.exercise_id,
+            "weight_kg": item.weight_kg,
+            "reps": item.reps,
+            "is_warmup": item.is_warmup,
+            "notes": item.notes,
+            "performed_at": item.performed_at,
+            "updated_at": item.updated_at,
+            "deleted_at": item.deleted_at,
+        }
+        statement = insert(WorkoutSet).values(
+            client_id=item.client_id,
+            user_id=user.id,
+            server_updated_at=func.clock_timestamp(),
+            **values,
+        )
+        # Safe with concurrent retries too: the unique index decides, not a prior SELECT.
+        written = session.execute(
+            statement.on_conflict_do_update(
+                index_elements=[WorkoutSet.client_id],
+                set_={
+                    **{name: statement.excluded[name] for name in values},
+                    "server_updated_at": func.clock_timestamp(),
+                },
+                # Equal updated_at is "ignored": a retry of the same version changes nothing.
+                where=(WorkoutSet.user_id == statement.excluded.user_id)
+                & (WorkoutSet.updated_at < statement.excluded.updated_at),
+            ).returning(WorkoutSet.id)
         ).scalar_one_or_none()
-        if inserted is not None:
+        if written is not None:
             outcomes.append(SyncItemOutcome(item.client_id, "applied"))
             continue
         owner = session.scalar(
