@@ -10,13 +10,23 @@ export function summaryText({ pending, errors }: PendingSummary): string {
   return parts.join(' · ');
 }
 
-/** Warning before "Sair" when sets are still on the device only (D6), or null. */
+/**
+ * Warning before "Sair" when sets are still on the device only (D6), or null. Refused sets are
+ * counted apart: they leave the queue and are never sent (QA round 1, finding 3).
+ */
 export function signOutWarning({ pending, errors }: PendingSummary): string | null {
-  const count = pending + errors;
-  if (count === 0) return null;
-  const sets =
-    count === 1
-      ? '1 série ainda não foi enviada. Ela será enviada'
-      : `${count} séries ainda não foram enviadas. Elas serão enviadas`;
-  return `${sets} quando você entrar de novo.`;
+  const parts: string[] = [];
+  if (pending === 1) {
+    parts.push('1 série ainda não foi enviada. Ela será enviada quando você entrar de novo.');
+  } else if (pending > 1) {
+    parts.push(
+      `${pending} séries ainda não foram enviadas. Elas serão enviadas quando você entrar de novo.`,
+    );
+  }
+  if (errors === 1) {
+    parts.push('1 série foi recusada pela API e continua só no aparelho.');
+  } else if (errors > 1) {
+    parts.push(`${errors} séries foram recusadas pela API e continuam só no aparelho.`);
+  }
+  return parts.length ? parts.join(' ') : null;
 }

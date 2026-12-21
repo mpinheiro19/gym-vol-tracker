@@ -15,8 +15,9 @@ export interface SqlExecutor {
 
 export interface SqlDriver extends SqlExecutor {
   /**
-   * Runs `task` in an exclusive transaction: nothing else runs in the middle, and a throw rolls
-   * everything back. Use only the `tx` given to the task inside it.
+   * Runs `task` in a transaction. Statements and transactions of the driver run one at a time,
+   * in order, so nothing else runs in the middle, and a throw rolls everything back. Use only
+   * the `tx` given to the task inside it: calling the driver itself there would wait forever.
    */
   transaction<T>(task: (tx: SqlExecutor) => Promise<T>): Promise<T>;
 }

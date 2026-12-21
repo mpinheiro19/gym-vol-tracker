@@ -273,3 +273,41 @@ describe('catalog', () => {
     expect(await readCatalog(db)).toHaveLength(2);
   });
 });
+
+describe('concurrent writes (QA round 1, finding 1)', () => {
+  test('a save, a pull page and a sync mark at the same time all succeed', async () => {
+    const synced = payload();
+    await recordSet(db, synced, BENCH);
+    const [entry] = await nextBatch(db);
+    const saved = payload();
+    const pulled = payload();
+
+    await Promise.all([
+      recordSet(db, saved, BENCH),
+      mergeServerSets(db, [serverSet(pulled)], 'c1'),
+      db.transaction((tx) => markSynced(tx, [entry])),
+      setMeta(db, 'owner_user_id', '1'),
+    ]);
+
+    expect((await getSet(db, synced.client_id))?.sync_state).toBe('synced');
+    expect((await getSet(db, saved.client_id))?.sync_state).toBe('pending');
+    expect((await getSet(db, pulled.client_id))?.sync_state).toBe('synced');
+    expect(await getMeta(db, 'pull_cursor')).toBe('c1');
+  });
+
+  test('a statement queued during a transaction runs after it', async () => {
+    const item = payload();
+    const order: string[] = [];
+
+    await Promise.all([
+      db.transaction(async (tx) => {
+        await tx.run("INSERT INTO meta (key, value) VALUES ('a', '1')");
+        await new Promise<void>((r) => setImmediate(() => r()));
+        order.push('transaction');
+      }),
+      recordSet(db, item, BENCH).then(() => order.push('save')),
+    ]);
+
+    expect(order).toEqual(['transaction', 'save']);
+  });
+});

@@ -76,7 +76,9 @@ export default function TodayScreen() {
         text: 'Descartar',
         style: 'destructive',
         onPress: () => {
-          void discardRejected(db, set.client_id).then(changed);
+          discardRejected(db, set.client_id).then(changed, () =>
+            Alert.alert('Não foi possível descartar', 'Tente de novo.'),
+          );
         },
       },
     ]);

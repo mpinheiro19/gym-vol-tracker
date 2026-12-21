@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 
 import type { SqlDriver, SqlExecutor, SqlValue } from '../driver';
+import { createSerialQueue } from '../serial';
 
 /** In-memory SQLite for the tests, behind the same interface as expo-sqlite. */
 export interface TestDriver extends SqlDriver {
@@ -18,8 +19,8 @@ export function createTestDriver(): TestDriver {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON;');
   let failing: string | null = null;
-  // Serializes transactions like withExclusiveTransactionAsync does.
-  let queue: Promise<unknown> = Promise.resolve();
+  // Same semantics as the expo driver: statements and transactions share one queue.
+  const enqueue = createSerialQueue();
 
   function check(sql: string) {
     if (failing && sql.includes(failing)) {
@@ -53,10 +54,13 @@ export function createTestDriver(): TestDriver {
   };
 
   return {
-    ...exec,
+    exec: (sql) => enqueue(() => exec.exec(sql)),
+    run: (sql, params) => enqueue(() => exec.run(sql, params)),
+    all: <T>(sql: string, params?: SqlValue[]) => enqueue(() => exec.all<T>(sql, params)),
+    first: <T>(sql: string, params?: SqlValue[]) => enqueue(() => exec.first<T>(sql, params)),
     transaction<T>(task: (tx: SqlExecutor) => Promise<T>): Promise<T> {
-      const run = queue.then(async () => {
-        db.exec('BEGIN IMMEDIATE');
+      return enqueue(async () => {
+        db.exec('BEGIN');
         try {
           const result = await task(exec);
           db.exec('COMMIT');
@@ -66,8 +70,6 @@ export function createTestDriver(): TestDriver {
           throw err;
         }
       });
-      queue = run.catch(() => undefined);
-      return run;
     },
     failNext(fragment) {
       failing = fragment;

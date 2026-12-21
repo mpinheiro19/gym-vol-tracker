@@ -15,7 +15,15 @@ test('sign-out warning counts what is still on the device', () => {
   expect(signOutWarning({ pending: 1, errors: 0 })).toBe(
     '1 série ainda não foi enviada. Ela será enviada quando você entrar de novo.',
   );
-  expect(signOutWarning({ pending: 1, errors: 1 })).toBe(
+  expect(signOutWarning({ pending: 2, errors: 0 })).toBe(
     '2 séries ainda não foram enviadas. Elas serão enviadas quando você entrar de novo.',
+  );
+  // Refused sets are never sent: the warning does not promise it.
+  expect(signOutWarning({ pending: 1, errors: 1 })).toBe(
+    '1 série ainda não foi enviada. Ela será enviada quando você entrar de novo. ' +
+      '1 série foi recusada pela API e continua só no aparelho.',
+  );
+  expect(signOutWarning({ pending: 0, errors: 2 })).toBe(
+    '2 séries foram recusadas pela API e continuam só no aparelho.',
   );
 });
