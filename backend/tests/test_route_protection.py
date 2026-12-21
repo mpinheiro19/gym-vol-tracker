@@ -51,6 +51,7 @@ def test_route_enumeration_sees_public_and_protected_routes() -> None:
     assert ("GET", "/exercises") in _protected_requests()
     assert ("POST", "/sets/sync") in _protected_requests()
     assert ("GET", "/sets/day") in _protected_requests()
+    assert ("GET", "/sets/changes") in _protected_requests()
 
 
 @pytest.mark.parametrize(("method", "path"), _protected_requests())

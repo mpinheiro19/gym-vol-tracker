@@ -1,4 +1,4 @@
-import { setFieldErrors } from '../setErrors';
+import { setErrorMessage, setFieldErrors } from '../setErrors';
 
 const error = (field: string, type = 'value_error') => ({
   loc: ['body', 'sets', 0, field],
@@ -36,5 +36,28 @@ describe('setFieldErrors', () => {
     expect(setFieldErrors({ detail: 'invalid_token' })).toEqual({});
     expect(setFieldErrors(null)).toEqual({});
     expect(setFieldErrors({})).toEqual({});
+  });
+});
+
+describe('setErrorMessage', () => {
+  it('explains each refusal code of a queued set', () => {
+    expect(setErrorMessage('assistance_exceeds_body_weight')).toBe(
+      'A assistência precisa ser menor que o seu peso do perfil.',
+    );
+    expect(setErrorMessage('client_id_conflict')).toBe(
+      'O servidor recusou o identificador desta série.',
+    );
+    for (const code of [
+      'updated_at_in_future',
+      'performed_at_out_of_range',
+      'deleted_at_in_future',
+    ]) {
+      expect(setErrorMessage(code)).toMatch(/relógio do aparelho/);
+    }
+  });
+
+  it('falls back to a generic message', () => {
+    expect(setErrorMessage('greater_than_equal')).toBe('A API recusou esta série.');
+    expect(setErrorMessage(null)).toBe('A API recusou esta série.');
   });
 });

@@ -14,12 +14,14 @@ from gymvol.api.errors import error_responses
 from gymvol.catalog.rules import LoadType
 from gymvol.models import WorkoutSet as WorkoutSetRow
 from gymvol.sets import service
+from gymvol.sets.cursor import Cursor, InvalidCursorError, decode_cursor, encode_cursor
 from gymvol.sets.rules import LoadKg, Notes, Reps, SetWeightKg, effective_load_kg
 
 # Mounted under the protected router (gymvol.api.routing).
 router = APIRouter(prefix="/sets", tags=["sets"])
 
 MAX_BATCH = 100
+MAX_CHANGES_PAGE = 500
 
 
 class SetIn(BaseModel):
@@ -36,6 +38,8 @@ class SetIn(BaseModel):
     performed_at: AwareDatetime
     # Device clock at the last change (ADR-0006).
     updated_at: AwareDatetime
+    # Set = deleted (tombstone). A newer version without it restores the set.
+    deleted_at: AwareDatetime | None = None
 
 
 class SetSyncRequest(BaseModel):
@@ -73,6 +77,8 @@ class WorkoutSet(BaseModel):
     notes: str | None
     performed_at: dt.datetime
     updated_at: dt.datetime
+    # Tombstone (ADR-0006). Always null in GET /sets/day, which hides deleted sets.
+    deleted_at: dt.datetime | None
     server_updated_at: dt.datetime
 
 
@@ -81,6 +87,15 @@ class DaySets(BaseModel):
     date: dt.date
     timezone: str
     sets: list[WorkoutSet]
+
+
+class SetChanges(BaseModel):
+    # In (server_updated_at, id) order, deleted sets included.
+    sets: list[WorkoutSet]
+    # Send it back as `since` for the next page. Equal to the `since` received when no set
+    # changed, and null only when the user has no set at all.
+    next_cursor: str | None
+    has_more: bool
 
 
 def _utc(value: dt.datetime) -> dt.datetime:
@@ -109,6 +124,7 @@ def _workout_set(row: WorkoutSetRow, body_weight_kg: Decimal) -> WorkoutSet:
         notes=row.notes,
         performed_at=_utc(row.performed_at),
         updated_at=_utc(row.updated_at),
+        deleted_at=_utc(row.deleted_at) if row.deleted_at else None,
         server_updated_at=_utc(row.server_updated_at),
     )
 
@@ -120,10 +136,12 @@ def _workout_set(row: WorkoutSetRow, body_weight_kg: Decimal) -> WorkoutSet:
     responses=error_responses(401, 409),
 )
 def sync_sets(body: SetSyncRequest, user: CurrentUser, session: DbSession) -> SyncResult:
-    """Create a batch of sets, idempotent by client_id (ADR-0006).
+    """Upsert a batch of sets by last-write-wins on updated_at (ADR-0006).
 
+    Idempotent by client_id: an existing set is replaced only by a newer updated_at
+    ("applied"); the same or an older version is "ignored". deleted_at marks a tombstone.
     All or nothing: if any item is invalid the whole batch is refused with 422, and `loc`
-    names the item and the field. A client_id that already exists is "ignored".
+    names the item and the field.
     """
     outcomes = service.sync_sets(session, user, body.sets)
     return SyncResult(
@@ -165,4 +183,47 @@ def list_day_sets(
         date=day,
         timezone=user.timezone,
         sets=[_workout_set(row, user.weight_kg) for row in rows],
+    )
+
+
+@router.get(
+    "/changes",
+    operation_id="listSetChanges",
+    response_model=SetChanges,
+    responses=error_responses(401),
+)
+def list_set_changes(
+    user: CurrentUser,
+    session: DbSession,
+    since: Annotated[
+        str | None,
+        Query(description="Opaque cursor returned by the previous page; omit to start over."),
+    ] = None,
+    limit: Annotated[int, Query(ge=1, le=MAX_CHANGES_PAGE)] = MAX_CHANGES_PAGE,
+) -> SetChanges:
+    """Pull of ADR-0006: the sets created, changed or deleted after the cursor.
+
+    Rebuilds the device copy after a reinstall (no cursor) and brings changes made elsewhere.
+    """
+    after: Cursor | None = None
+    if since is not None:
+        try:
+            after = decode_cursor(since)
+        except InvalidCursorError:
+            raise RequestValidationError(
+                [
+                    {
+                        "type": "invalid_cursor",
+                        "loc": ("query", "since"),
+                        "msg": "since is not a cursor returned by this endpoint",
+                        "input": since,
+                    }
+                ]
+            ) from None
+    rows, has_more = service.list_changes(session, user, after, limit)
+    next_cursor = encode_cursor(Cursor(rows[-1].server_updated_at, rows[-1].id)) if rows else since
+    return SetChanges(
+        sets=[_workout_set(row, user.weight_kg) for row in rows],
+        next_cursor=next_cursor,
+        has_more=has_more,
     )

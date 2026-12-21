@@ -2,14 +2,14 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 20/12/2026, slice 003 concluído depois de 2 rodadas de QA ([PR #6](https://github.com/mpinheiro19/gym-vol-tracker/pull/6), aguardando merge do dono)
+**Última atualização:** 21/12/2026, slice 004 concluído depois de 2 rodadas de QA ([PR #7](https://github.com/mpinheiro19/gym-vol-tracker/pull/7), aguardando merge do dono)
 
 ## Agora
 
 - **Fase:** 1 — MVP Android pessoal. A Fase 0 está entregue, exceto o SPIKE-01, que corre em paralelo e só bloqueia o slice 009
   - Regra: a fase aqui é a do slice em andamento ou do próximo slice (PRD, seção 13). Itens que restam de uma fase anterior ficam listados nesta seção até serem concluídos
 - **Slice em andamento:** nenhum
-- **Próximo slice:** 004 — Outbox offline + sync + pull + cache do catálogo (spec ainda não escrita; ler o [handoff do 003](slices/003-registro-serie-online/handoff.md))
+- **Próximo slice:** 005 — Repetir série, editar e excluir + histórico por exercício (spec ainda não escrita; ler o [handoff do 004](slices/004-outbox-sync-offline/handoff.md))
 - **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
 
 ## Mapa de slices
@@ -31,7 +31,7 @@ Status possíveis:
 | 001 | [Auth de usuário único + perfil](slices/001-auth-perfil/spec.md) | US-6.1, US-6.4 | concluído |
 | 002 | [Catálogo de exercícios (13 grupos, seed, seletor)](slices/002-catalogo-exercicios/spec.md) | US-1.1, US-1.2 | concluído |
 | 003 | [Registro de série online (aquecimento, peso corporal, assistido)](slices/003-registro-serie-online/spec.md) | US-2.1, US-2.3, US-2.5 | concluído |
-| 004 | Outbox offline + sync + pull + cache do catálogo no SQLite (decisão D2 do slice 002) | US-3.1, US-3.2, US-3.3 | planejado |
+| 004 | [Outbox offline + sync + pull + cache do catálogo no SQLite (decisão D2 do slice 002)](slices/004-outbox-sync-offline/spec.md) | US-3.1, US-3.2, US-3.3 | concluído |
 | 005 | Repetir série, editar e excluir + histórico por exercício (RF-B4; decisão D5 do slice 003) | US-2.2, US-2.4 | planejado |
 | 006 | Métricas semanais + visão "Semana" | US-4.1, US-5.1 | planejado |
 | 007 | Deload + tendência + lista "Atenção" | US-4.2, US-4.3, US-5.3 | planejado |
@@ -42,7 +42,7 @@ Status possíveis:
 
 | Origem | Dívida |
 |---|---|
-| Slice 003 | `POST /sets/sync` aceita `performed_at` antes do ano 1 (UTC) e `updated_at` depois de 9999, que o psycopg não lê de volta (`GET /sets/day` responde `500`). Limitar a faixa com `422` no slice 004 (QA rodada 2, achado 5) |
+| Slice 004 | Um `ROLLBACK` que falha esconde o erro original da transação nos drivers do SQLite do app (`src/db/expoDriver.ts`, `src/db/__tests__/nodeDriver.ts`). Só afeta o diagnóstico. Corrigir com `try/catch` no `ROLLBACK` relançando o erro original (QA rodada 2, achado 4) |
 | Slice 003 | O `eslint` direto em `apps/mobile/src` acusa `react-hooks/set-state-in-effect` em `src/app/profile.tsx` e `src/useHealth.ts` (código anterior ao slice), mas o `expo lint` chamado pela raiz (`make lint`, CI) não reporta. Investigar a diferença e corrigir os dois pontos |
 | Slice 000 | `openapi-typescript` declara peer `typescript@^5`, e o projeto usa a 6 (liberado via `pnpm.peerDependencyRules`). Revisar quando houver suporte oficial |
 
@@ -63,3 +63,4 @@ Status possíveis:
 | 20/12/2026 | 001 — Auth de usuário único + perfil | Usuário criado por CLI; login, refresh rotacionado e logout com bloqueio de força bruta; rotas protegidas por padrão (ADR-0014); perfil editável; app com Expo Router, sessão no secure store e Jest; verificado num Android físico; QA em 2 rodadas | [handoff](slices/001-auth-perfil/handoff.md) · [qa](slices/001-auth-perfil/qa.md) |
 | 20/12/2026 | 002 — Catálogo de exercícios | 13 grupos por migration; 61 exercícios num seed TOML versionado (`make seed`, atômico e idempotente, nunca apaga; ADR-0017); `GET /exercises`; tela "Exercícios" com busca sem acentos e detalhe; dívida do limitador de login do slice 001 resolvida; verificado num Android físico; QA em 1 rodada | [handoff](slices/002-catalogo-exercicios/handoff.md) · [qa](slices/002-catalogo-exercicios/qa.md) |
 | 20/12/2026 | 003 — Registro de série online | `workout_sets` com as colunas de sync (ADR-0006); `POST /sets/sync` em lote, idempotente por `client_id`, com `422` atômico; `GET /sets/day` no fuso do perfil com a carga efetiva calculada no backend; seed recusa trocar `load_type` com séries; app com a tela \"Hoje\" inicial e o registro de série (sobrecarga com \"±\", aquecimento, nota); verificado num Android físico; QA em 2 rodadas | [handoff](slices/003-registro-serie-online/handoff.md) · [qa](slices/003-registro-serie-online/qa.md) |
+| 21/12/2026 | 004 — Outbox offline, sync, pull e cache do catálogo | Push com last-write-wins e tombstone (`deleted_at`), faixa de datas com `422` (dívida do 003 resolvida); `GET /sets/changes` com cursor opaco `(server_updated_at, id)`; `id` no perfil; app com SQLite (espelho, outbox, catálogo), motor de sync em lotes com recusas isoladas e espera crescente, \"Hoje\" lida do aparelho com indicador de pendências, registro local-first, catálogo offline, dados ligados ao usuário; verificado num Android físico; QA em 2 rodadas | [handoff](slices/004-outbox-sync-offline/handoff.md) · [qa](slices/004-outbox-sync-offline/qa.md) |

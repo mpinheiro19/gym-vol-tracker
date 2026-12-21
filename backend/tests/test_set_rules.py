@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -6,10 +6,12 @@ from pydantic import AwareDatetime, BaseModel, ValidationError
 
 from gymvol.sets.rules import (
     ASSISTANCE_EXCEEDS_BODY_WEIGHT,
+    MIN_SET_DATETIME,
     NEGATIVE_EXTERNAL_LOAD,
     Notes,
     Reps,
     SetWeightKg,
+    datetime_error,
     effective_load_kg,
     load_error,
 )
@@ -94,3 +96,22 @@ def test_datetime_without_time_zone_is_refused() -> None:
     with pytest.raises(ValidationError):
         _Model(performed_at=datetime(2026, 12, 20, 10, 0))
     assert _Model(performed_at="2026-12-20T10:00:00-03:00").performed_at is not None  # type: ignore[arg-type]
+
+
+_NOW = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (MIN_SET_DATETIME, None),
+        (MIN_SET_DATETIME - timedelta(microseconds=1), "updated_at_out_of_range"),
+        (datetime(1, 1, 1, tzinfo=UTC), "updated_at_out_of_range"),
+        (_NOW, None),
+        (_NOW + timedelta(hours=1), None),
+        (_NOW + timedelta(hours=1, seconds=1), "updated_at_in_future"),
+        (datetime(9999, 12, 31, tzinfo=UTC), "updated_at_in_future"),
+    ],
+)
+def test_datetime_error_bounds(value: datetime, expected: str | None) -> None:
+    assert datetime_error("updated_at", value, _NOW) == expected

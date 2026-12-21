@@ -1,9 +1,16 @@
-import { formatClock, formatDayTitle, formatKg, formatSetLoad } from '../format';
+import {
+  formatClock,
+  formatDayTitle,
+  formatKg,
+  formatSetLoad,
+  localDayBounds,
+  localIsoDate,
+} from '../format';
 
 const set = (
   load_type: 'external' | 'bodyweight',
   weight_kg: number,
-  effective: number,
+  effective: number | null,
   reps: number,
 ) => ({
   exercise: { load_type },
@@ -33,6 +40,12 @@ describe('formatSetLoad', () => {
     expect(formatSetLoad(set('bodyweight', 0, 80, 12))).toBe('0 kg × 12 · 80 kg efetivos');
     expect(formatSetLoad(set('bodyweight', -20, 60, 6))).toBe('\u221220 kg × 6 · 60 kg efetivos');
   });
+
+  it('leaves the effective load out while the set is pending', () => {
+    expect(formatSetLoad(set('bodyweight', -20, null, 6))).toBe('\u221220 kg × 6');
+    expect(formatSetLoad(set('bodyweight', 10, null, 8))).toBe('+10 kg × 8');
+    expect(formatSetLoad(set('external', 60, null, 10))).toBe('60 kg × 10');
+  });
 });
 
 describe('formatClock', () => {
@@ -46,5 +59,17 @@ describe('formatDayTitle', () => {
   it('shows day and month', () => {
     expect(formatDayTitle('2026-12-20')).toBe('Hoje · 20/12');
     expect(formatDayTitle('bad')).toBe('Hoje');
+  });
+});
+
+describe('local day', () => {
+  it('covers the device calendar day', () => {
+    const now = new Date(2026, 11, 20, 23, 59);
+    const [start, end] = localDayBounds(now);
+
+    expect(start).toEqual(new Date(2026, 11, 20));
+    expect(end).toEqual(new Date(2026, 11, 21));
+    expect(localIsoDate(now)).toBe('2026-12-20');
+    expect(localIsoDate(new Date(2027, 0, 1, 0, 0))).toBe('2027-01-01');
   });
 });

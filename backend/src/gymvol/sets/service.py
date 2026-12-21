@@ -10,17 +10,24 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
 from fastapi.exceptions import RequestValidationError
-from sqlalchemy import select
+from sqlalchemy import func, literal, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, joinedload
 
 from gymvol.models import Exercise, User, WorkoutSet
-from gymvol.sets.rules import MAX_FUTURE_SKEW, load_error
+from gymvol.sets.cursor import Cursor
+from gymvol.sets.rules import datetime_error, load_error
 
 CLIENT_ID_CONFLICT = "client_id_conflict"
 UNKNOWN_EXERCISE = "unknown_exercise"
 DUPLICATE_CLIENT_ID = "duplicate_client_id"
-PERFORMED_AT_IN_FUTURE = "performed_at_in_future"
+
+# Dates checked by datetime_error, with the message of each error code.
+_DATE_FIELDS = ("performed_at", "updated_at", "deleted_at")
+_DATE_MESSAGES = {
+    "out_of_range": "{field} is before 2000-01-01T00:00Z",
+    "in_future": "{field} is more than 1 hour ahead of the server clock",
+}
 
 SyncStatus = Literal["applied", "ignored"]
 
@@ -41,6 +48,7 @@ class SetItem(Protocol):
     notes: str | None
     performed_at: datetime
     updated_at: datetime
+    deleted_at: datetime | None
 
 
 @dataclass(frozen=True)
@@ -104,27 +112,33 @@ def _validate(
                         index, "weight_kg", code, _LOAD_ERROR_MESSAGES[code], float(item.weight_kg)
                     )
                 )
-        if item.performed_at > now + MAX_FUTURE_SKEW:
-            errors.append(
-                _error(
-                    index,
-                    "performed_at",
-                    PERFORMED_AT_IN_FUTURE,
-                    "performed_at is more than 1 hour ahead of the server clock",
-                    item.performed_at.isoformat(),
-                )
-            )
+        for field in _DATE_FIELDS:
+            value: datetime | None = getattr(item, field, None)
+            if value is None:
+                continue
+            code = datetime_error(field, value, now)
+            if code is not None:
+                kind = code.removeprefix(f"{field}_")
+                message = _DATE_MESSAGES[kind].format(field=field)
+                errors.append(_error(index, field, code, message, value.isoformat()))
     return errors
 
 
 def sync_sets(session: Session, user: User, items: Sequence[SetItem]) -> list[SyncItemOutcome]:
-    """Create the sets of a push batch (ADR-0006), all or nothing.
+    """Upsert the sets of a push batch by last-write-wins (ADR-0006), all or nothing.
 
-    Idempotent by client_id: a set that already exists is reported as "ignored" and left
-    untouched (this slice only creates; last-write-wins updates come with the outbox).
+    Idempotent by client_id. A set that does not exist yet is created; an existing one is
+    replaced only if the item's updated_at is newer ("applied"), otherwise it is left as it is
+    ("ignored"). deleted_at travels like any other field: a newer version with it is a
+    tombstone, and a newer version without it restores the set.
     Raises RequestValidationError (422) if any item is invalid and HTTPException (409) if a
     client_id belongs to another user; nothing is written in either case.
     """
+    # Pushes of the same user run one after the other, and each write is stamped with
+    # clock_timestamp() after this lock. So a push that commits later always has a larger
+    # server_updated_at than every push before it, and the pull cursor (ordered by it) never
+    # moves past a set that is still uncommitted.
+    session.execute(select(User.id).where(User.id == user.id).with_for_update())
     now = datetime.now(UTC)
     errors = _validate(session, user, items, now)
     if errors:
@@ -133,24 +147,36 @@ def sync_sets(session: Session, user: User, items: Sequence[SetItem]) -> list[Sy
 
     outcomes: list[SyncItemOutcome] = []
     for item in items:
-        inserted = session.execute(
-            insert(WorkoutSet)
-            .values(
-                client_id=item.client_id,
-                user_id=user.id,
-                exercise_id=item.exercise_id,
-                weight_kg=item.weight_kg,
-                reps=item.reps,
-                is_warmup=item.is_warmup,
-                notes=item.notes,
-                performed_at=item.performed_at,
-                updated_at=item.updated_at,
-            )
-            # Safe with concurrent retries too: the unique index decides, not a prior SELECT.
-            .on_conflict_do_nothing(index_elements=[WorkoutSet.client_id])
-            .returning(WorkoutSet.id)
+        values = {
+            "exercise_id": item.exercise_id,
+            "weight_kg": item.weight_kg,
+            "reps": item.reps,
+            "is_warmup": item.is_warmup,
+            "notes": item.notes,
+            "performed_at": item.performed_at,
+            "updated_at": item.updated_at,
+            "deleted_at": item.deleted_at,
+        }
+        statement = insert(WorkoutSet).values(
+            client_id=item.client_id,
+            user_id=user.id,
+            server_updated_at=func.clock_timestamp(),
+            **values,
+        )
+        # Safe with concurrent retries too: the unique index decides, not a prior SELECT.
+        written = session.execute(
+            statement.on_conflict_do_update(
+                index_elements=[WorkoutSet.client_id],
+                set_={
+                    **{name: statement.excluded[name] for name in values},
+                    "server_updated_at": func.clock_timestamp(),
+                },
+                # Equal updated_at is "ignored": a retry of the same version changes nothing.
+                where=(WorkoutSet.user_id == statement.excluded.user_id)
+                & (WorkoutSet.updated_at < statement.excluded.updated_at),
+            ).returning(WorkoutSet.id)
         ).scalar_one_or_none()
-        if inserted is not None:
+        if written is not None:
             outcomes.append(SyncItemOutcome(item.client_id, "applied"))
             continue
         owner = session.scalar(
@@ -196,3 +222,27 @@ def list_day_sets(session: Session, user: User, day: date) -> list[WorkoutSet]:
             .order_by(WorkoutSet.performed_at, WorkoutSet.id)
         )
     )
+
+
+def list_changes(
+    session: Session, user: User, after: Cursor | None, limit: int
+) -> tuple[list[WorkoutSet], bool]:
+    """The user's sets written after `after`, in (server_updated_at, id) order (ADR-0006).
+
+    Includes deleted sets (tombstones) and sets of inactive exercises. Returns at most
+    `limit` sets and whether there are more.
+    """
+    query = (
+        select(WorkoutSet)
+        .options(joinedload(WorkoutSet.exercise))
+        .where(WorkoutSet.user_id == user.id)
+        .order_by(WorkoutSet.server_updated_at, WorkoutSet.id)
+        .limit(limit + 1)
+    )
+    if after is not None:
+        query = query.where(
+            tuple_(WorkoutSet.server_updated_at, WorkoutSet.id)
+            > tuple_(literal(after.server_updated_at), literal(after.id))
+        )
+    rows = list(session.scalars(query))
+    return rows[:limit], len(rows) > limit

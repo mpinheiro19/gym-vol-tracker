@@ -37,6 +37,7 @@ describe('dates', () => {
 
 describe('profile form', () => {
   const profile = {
+    id: 1,
     email: 'dono@example.com',
     name: 'Dono',
     weight_kg: 72.5,

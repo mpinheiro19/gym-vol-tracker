@@ -23,11 +23,12 @@ def _stored(engine: Engine, email: str = "dono@example.com") -> User:
         return session.scalars(select(User).where(User.email == email)).one()
 
 
-def test_get_profile(db_client: TestClient, auth_headers: dict[str, str]) -> None:
+def test_get_profile(db_client: TestClient, auth_headers: dict[str, str], db_engine) -> None:
     response = _get(db_client, auth_headers)
 
     assert response.status_code == 200
     assert response.json() == {
+        "id": _stored(db_engine).id,
         "email": "dono@example.com",
         "name": "Dono",
         "weight_kg": 72.5,
@@ -49,7 +50,12 @@ def test_full_update(db_client: TestClient, auth_headers: dict[str, str], db_eng
     response = _patch(db_client, auth_headers, body)
 
     assert response.status_code == 200
-    expected = {**body, "name": "Novo Nome", "email": "dono@example.com"}
+    expected = {
+        **body,
+        "id": _stored(db_engine).id,
+        "name": "Novo Nome",
+        "email": "dono@example.com",
+    }
     assert response.json() == expected
     assert _get(db_client, auth_headers).json() == expected
     assert str(_stored(db_engine).weight_kg) == "80.25"

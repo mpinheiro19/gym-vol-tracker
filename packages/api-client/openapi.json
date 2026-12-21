@@ -331,7 +331,7 @@
           "sets"
         ],
         "summary": "Sync Sets",
-        "description": "Create a batch of sets, idempotent by client_id (ADR-0006).\n\nAll or nothing: if any item is invalid the whole batch is refused with 422, and `loc`\nnames the item and the field. A client_id that already exists is \"ignored\".",
+        "description": "Upsert a batch of sets by last-write-wins on updated_at (ADR-0006).\n\nIdempotent by client_id: an existing set is replaced only by a newer updated_at\n(\"applied\"); the same or an older version is \"ignored\". deleted_at marks a tombstone.\nAll or nothing: if any item is invalid the whole batch is refused with 422, and `loc`\nnames the item and the field.",
         "operationId": "syncSets",
         "requestBody": {
           "content": {
@@ -433,6 +433,85 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DaySets"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sets/changes": {
+      "get": {
+        "tags": [
+          "sets"
+        ],
+        "summary": "List Set Changes",
+        "description": "Pull of ADR-0006: the sets created, changed or deleted after the cursor.\n\nRebuilds the device copy after a reinstall (no cursor) and brings changes made elsewhere.",
+        "operationId": "listSetChanges",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Opaque cursor returned by the previous page; omit to start over.",
+              "title": "Since"
+            },
+            "description": "Opaque cursor returned by the previous page; omit to start over."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 500,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetChanges"
                 }
               }
             }
@@ -644,6 +723,10 @@
       },
       "Profile": {
         "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
           "email": {
             "type": "string",
             "title": "Email"
@@ -690,6 +773,7 @@
         },
         "type": "object",
         "required": [
+          "id",
           "email",
           "name",
           "weight_kg",
@@ -783,6 +867,39 @@
         ],
         "title": "RefreshRequest"
       },
+      "SetChanges": {
+        "properties": {
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/WorkoutSet"
+            },
+            "type": "array",
+            "title": "Sets"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sets",
+          "next_cursor",
+          "has_more"
+        ],
+        "title": "SetChanges"
+      },
       "SetExercise": {
         "properties": {
           "id": {
@@ -864,6 +981,18 @@
             "type": "string",
             "format": "date-time",
             "title": "Updated At"
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
           }
         },
         "additionalProperties": false,
@@ -1066,6 +1195,18 @@
             "format": "date-time",
             "title": "Updated At"
           },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
+          },
           "server_updated_at": {
             "type": "string",
             "format": "date-time",
@@ -1084,6 +1225,7 @@
           "notes",
           "performed_at",
           "updated_at",
+          "deleted_at",
           "server_updated_at"
         ],
         "title": "WorkoutSet"
