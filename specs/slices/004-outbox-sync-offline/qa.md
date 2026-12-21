@@ -171,4 +171,4 @@ Os critérios da API e dos testes seguem como na rodada 1 (ok), reconfirmados po
 
 | # | Ação | Commit / justificativa |
 |---|---|---|
-| 4 | | |
+| 4 | Dívida técnica | Só afeta o diagnóstico (sem perda de dados, a fila não trava). Registrado no `STATUS.md` e no handoff, para corrigir junto da próxima mudança na camada de banco (slice 005): `ROLLBACK` num `try/catch` que relança o erro original, nos dois drivers. Sem mudança de código nesta rodada, então não há rodada 3 (`CLAUDE.md`) |

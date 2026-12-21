@@ -93,7 +93,8 @@ Antes: `make install` (o app ganhou `expo-sqlite` e `expo-network`) e reiniciar 
 
 ## Dívidas técnicas criadas
 
-- Nenhuma nova. A dívida da faixa de datas do push (slice 003) foi resolvida e sai do `STATUS.md` no fechamento.
+- Um `ROLLBACK` que falha (o SQLite já desfez a transação sozinho, por exemplo com disco cheio) esconde o erro original da transação, em `src/db/expoDriver.ts` e no `nodeDriver.ts` (QA rodada 2, achado 4). Só afeta o diagnóstico. Corrigir com um `try/catch` no `ROLLBACK` que relança o erro original.
+- A dívida da faixa de datas do push (slice 003) foi resolvida e sai do `STATUS.md` no fechamento.
 
 ## Para o próximo slice
 
