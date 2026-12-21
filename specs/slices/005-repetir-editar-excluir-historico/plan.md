@@ -1,7 +1,7 @@
 # Plano — Slice 005 — Repetir série, editar e excluir + histórico por exercício
 
 - **Spec:** [spec.md](spec.md) (aprovada em 21/12/2026, com a D1 na alternativa A: o "Repetir" só preenche o formulário; D2–D7 como recomendadas)
-- **Aprovação do plano:** aguardando
+- **Aprovação do plano:** aprovado em 21/12/2026, com a O1 na opção (a) (coluna `pushed`)
 
 ## Abordagem
 
@@ -323,9 +323,9 @@ Decisões técnicas tomadas aqui, dentro das recomendações aprovadas da spec. 
 - **P9 — Contrato intocado:** a explicação da D5 fica na docstring do serviço, não na da rota (que vira a `description` do OpenAPI). Assim, `make check-client` passa sem regenerar, como pede o critério.
 - **P10 — Sem ADR novo:** a D5 é uma regra de validação dentro do ADR-0006, e a migration local e o seletor de data e hora são detalhes do ADR-0010 e do D3 aprovado (a spec já concluiu isso).
 
-### Decisões abertas (precisam do dono)
+### Decisões abertas (resolvidas na aprovação)
 
-- **O1 — Proteção do "Descartar" (P3).**
+- **O1 — Proteção do "Descartar" (P3).** **Decisão do dono (21/12/2026): opção (a).**
   - **(a) Recomendação:** coluna `pushed` na migration local v2, com o "Descartar" só para séries que nenhuma versão chegou ao servidor. Pouco código (uma coluna, três pontos que a gravam), testável, e fecha o risco apontado pela spec.
   - (b) Manter a regra do 004 (`server_id IS NULL`) e aceitar o risco: a janela é só entre um push aplicado e um pull bem-sucedido, e o pull do mesmo ciclo normalmente a fecha. Sem coluna nova, mas, se o dono descartar nessa janela, a versão antiga fica no servidor e volta ao aparelho no pull seguinte (sem perda, só confusa).
   - (c) Trocar o "Descartar" por "Excluir" (tombstone) em toda série recusada. Uma regra só, mas cria no servidor uma linha excluída para séries que nunca chegaram lá, e muda o comportamento verificado no 004.
