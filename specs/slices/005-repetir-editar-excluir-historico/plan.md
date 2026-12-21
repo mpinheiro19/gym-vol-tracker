@@ -162,7 +162,7 @@ O motor não muda: edição e exclusão são versões novas na outbox, que o sli
 
 ## Tarefas
 
-1. [ ] **App — camada de banco:** `src/db/transaction.ts` com o `ROLLBACK` protegido, usado pelos dois drivers. Teste em `src/db/__tests__/transaction.test.ts` (ou em `serial.test.ts`):
+1. [x] **App — camada de banco:** `src/db/transaction.ts` com o `ROLLBACK` protegido, usado pelos dois drivers. Teste em `src/db/__tests__/transaction.test.ts` (ou em `serial.test.ts`):
    - `failNext('ROLLBACK')` com uma tarefa que lança `original` → a promessa rejeita com `original`;
    - a fila segue para o próximo comando.
 
@@ -172,15 +172,15 @@ O motor não muda: edição e exclusão são versões novas na outbox, que o sli
    - reaplicar não muda nada.
 
    `LocalSet.pushed` e o `COLUMNS` de `writeSet`; `markSynced` e o merge gravando `pushed`. Os testes do 004 continuam passando. Commit.
-2. [ ] **Backend — D5:** `_validate` sem a regra da carga para tombstones; docstring do serviço. Testes em `test_sets_lww.py` (lista em "Testes"). `make check-client` sem diferença. Commit.
-3. [ ] **App — lógica pura e repositório:**
+2. [x] **Backend — D5:** `_validate` sem a regra da carga para tombstones; docstring do serviço. Testes em `test_sets_lww.py` (lista em "Testes"). `make check-client` sem diferença. Commit.
+3. [x] **App — lógica pura e repositório:**
    - `versioning.ts`, `prefill.ts`, `performedAt.ts`, `history.ts` e `formatLoggedLoad`/`formatShortDate`, com testes;
    - `editSet`, `deleteSet`, `lastSetForPrefill`, `exerciseHistory` e a regra nova do `discardRejected`, com testes sobre o `node:sqlite` (lista em "Testes").
 
    Commit.
-4. [ ] **App — motor:** `fakeServer.ts` com a D5; testes novos do motor (lista em "Testes"). Commit.
-5. [ ] **App — dependência:** `pnpm expo install @react-native-community/datetimepicker` dentro de `apps/mobile`. Conferir que o `pnpm expo export --platform android` passa. **Conferência no Expo Go** com um botão de teste no formulário de edição (a primeira versão da tela da tarefa 6): o seletor de data e o de hora abrem e devolvem o valor. A conferência é do dono (o ambiente do dev não tem aparelho). Ver o risco "Seletor de data e hora no Expo Go" para o que fazer se não funcionar. Commit junto com a tarefa 6, se não houver o que conferir à parte.
-6. [ ] **App — telas:** `ExercisePicker` e `SetFields` extraídos (sem mudança visível no registro); `new.tsx` com o pré-preenchimento, o `repeat` e "Ver histórico"; `sets/[clientId].tsx`; "Hoje" com o toque na linha, o "Repetir" e o "Descartar" novo; detalhe do exercício com o histórico; `_layout.tsx`. `pnpm expo export --platform android` sem erros. Commit (ou um por tela, se ficar grande).
+4. [x] **App — motor:** `fakeServer.ts` com a D5; testes novos do motor (lista em "Testes"). Commit.
+5. [x] **App — dependência:** `pnpm expo install @react-native-community/datetimepicker` dentro de `apps/mobile`. Conferir que o `pnpm expo export --platform android` passa. **Conferência no Expo Go** com um botão de teste no formulário de edição (a primeira versão da tela da tarefa 6): o seletor de data e o de hora abrem e devolvem o valor. A conferência é do dono (o ambiente do dev não tem aparelho). Ver o risco "Seletor de data e hora no Expo Go" para o que fazer se não funcionar. Commit junto com a tarefa 6, se não houver o que conferir à parte.
+6. [x] **App — telas:** `ExercisePicker` e `SetFields` extraídos (sem mudança visível no registro); `new.tsx` com o pré-preenchimento, o `repeat` e "Ver histórico"; `sets/[clientId].tsx`; "Hoje" com o toque na linha, o "Repetir" e o "Descartar" novo; detalhe do exercício com o histórico; `_layout.tsx`. `pnpm expo export --platform android` sem erros. Commit (ou um por tela, se ficar grande).
 7. [ ] **Documentação e entrega ao QA:** PRD v1.9, README, rascunho do `handoff.md` com o roteiro. `make lint`, `make test` e `make check-client` passando. Roteiro executado pelo dev até onde o ambiente permitir (backend com `curl`; o app pelo `expo export`). Status `qa` no `STATUS.md`. Commit.
 
 ## Arquivos afetados
