@@ -2,14 +2,14 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 21/12/2026, slice 004 concluído depois de 2 rodadas de QA ([PR #7](https://github.com/mpinheiro19/gym-vol-tracker/pull/7), aguardando merge do dono)
+**Última atualização:** 21/12/2026, spec do slice 005 escrita, aguardando aprovação do dono
 
 ## Agora
 
 - **Fase:** 1 — MVP Android pessoal. A Fase 0 está entregue, exceto o SPIKE-01, que corre em paralelo e só bloqueia o slice 009
   - Regra: a fase aqui é a do slice em andamento ou do próximo slice (PRD, seção 13). Itens que restam de uma fase anterior ficam listados nesta seção até serem concluídos
 - **Slice em andamento:** nenhum
-- **Próximo slice:** 005 — Repetir série, editar e excluir + histórico por exercício (spec ainda não escrita; ler o [handoff do 004](slices/004-outbox-sync-offline/handoff.md))
+- **Próximo slice:** 005 — Repetir série, editar e excluir + histórico por exercício ([spec](slices/005-repetir-editar-excluir-historico/spec.md) escrita, aguardando aprovação do dono, com as decisões D1–D7)
 - **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
 
 ## Mapa de slices
@@ -32,7 +32,7 @@ Status possíveis:
 | 002 | [Catálogo de exercícios (13 grupos, seed, seletor)](slices/002-catalogo-exercicios/spec.md) | US-1.1, US-1.2 | concluído |
 | 003 | [Registro de série online (aquecimento, peso corporal, assistido)](slices/003-registro-serie-online/spec.md) | US-2.1, US-2.3, US-2.5 | concluído |
 | 004 | [Outbox offline + sync + pull + cache do catálogo no SQLite (decisão D2 do slice 002)](slices/004-outbox-sync-offline/spec.md) | US-3.1, US-3.2, US-3.3 | concluído |
-| 005 | Repetir série, editar e excluir + histórico por exercício (RF-B4; decisão D5 do slice 003) | US-2.2, US-2.4 | planejado |
+| 005 | [Repetir série, editar e excluir + histórico por exercício (RF-B4; decisão D5 do slice 003)](slices/005-repetir-editar-excluir-historico/spec.md) | US-2.2, US-2.4 | spec |
 | 006 | Métricas semanais + visão "Semana" | US-4.1, US-5.1 | planejado |
 | 007 | Deload + tendência + lista "Atenção" | US-4.2, US-4.3, US-5.3 | planejado |
 | 008 | Gráficos por músculo e exercício | US-5.2 | planejado |
