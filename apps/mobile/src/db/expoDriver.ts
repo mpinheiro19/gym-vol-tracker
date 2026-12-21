@@ -2,6 +2,7 @@ import { openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 
 import type { SqlDriver, SqlExecutor, SqlValue } from './driver';
 import { createSerialQueue } from './serial';
+import { runTransaction } from './transaction';
 
 const DATABASE_NAME = 'gymvol.db';
 
@@ -35,16 +36,15 @@ export async function openExpoDriver(): Promise<SqlDriver> {
     all: (sql, params) => enqueue(() => direct.all(sql, params)),
     first: (sql, params) => enqueue(() => direct.first(sql, params)),
     transaction: (task) =>
-      enqueue(async () => {
-        await db.execAsync('BEGIN');
-        try {
-          const result = await task(direct);
-          await db.execAsync('COMMIT');
-          return result;
-        } catch (err) {
-          await db.execAsync('ROLLBACK');
-          throw err;
-        }
-      }),
+      enqueue(() =>
+        runTransaction(
+          {
+            begin: () => db.execAsync('BEGIN'),
+            commit: () => db.execAsync('COMMIT'),
+            rollback: () => db.execAsync('ROLLBACK'),
+          },
+          () => task(direct),
+        ),
+      ),
   };
 }

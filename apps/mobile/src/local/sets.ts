@@ -6,9 +6,10 @@ import { setMeta } from './meta';
 import { normalizePayload, upsertOutbox } from './outbox';
 import type { LocalSet, ServerSet, SetExerciseCopy } from './types';
 
-interface SetRow extends Omit<LocalSet, 'exercise_is_active' | 'is_warmup'> {
+interface SetRow extends Omit<LocalSet, 'exercise_is_active' | 'is_warmup' | 'pushed'> {
   exercise_is_active: number;
   is_warmup: number;
+  pushed: number;
 }
 
 function fromRow(row: SetRow): LocalSet {
@@ -16,12 +17,14 @@ function fromRow(row: SetRow): LocalSet {
     ...row,
     exercise_is_active: row.exercise_is_active === 1,
     is_warmup: row.is_warmup === 1,
+    pushed: row.pushed === 1,
   };
 }
 
 const COLUMNS = [
   'client_id',
   'server_id',
+  'pushed',
   'exercise_id',
   'exercise_name',
   'load_type',
@@ -70,6 +73,7 @@ export async function recordSet(
   const set: LocalSet = {
     client_id: version.client_id,
     server_id: null,
+    pushed: false,
     exercise_id: exercise.id,
     exercise_name: exercise.name,
     load_type: exercise.load_type,
@@ -98,6 +102,7 @@ function fromServer(server: ServerSet): LocalSet {
   return {
     client_id: server.client_id,
     server_id: server.id,
+    pushed: true,
     exercise_id: server.exercise.id,
     exercise_name: server.exercise.name,
     load_type: server.exercise.load_type,
@@ -130,7 +135,7 @@ export async function mergeServerSets(
       const local = await getSet(tx, server.client_id);
       const decision = mergeDecision(local, server);
       if (decision === 'keepLocal') {
-        await tx.run('UPDATE sets SET server_id = ? WHERE client_id = ?', [
+        await tx.run('UPDATE sets SET server_id = ?, pushed = 1 WHERE client_id = ?', [
           server.id,
           server.client_id,
         ]);
@@ -171,13 +176,14 @@ export async function pendingSummary(db: SqlExecutor): Promise<PendingSummary> {
 }
 
 /**
- * "Descartar" (D1): removes a refused set that never reached the server, with its entry.
- * Returns false (and changes nothing) for any other set.
+ * "Descartar" (D1 of slice 004): removes a refused set that no version of reached the server,
+ * with its entry. Returns false (and changes nothing) for any other set: those are deleted with
+ * a tombstone instead (slice 005, plan P3).
  */
 export async function discardRejected(driver: SqlDriver, clientId: string): Promise<boolean> {
   return driver.transaction(async (tx) => {
     const set = await getSet(tx, clientId);
-    if (!set || set.sync_state !== 'error' || set.server_id !== null) return false;
+    if (!set || set.sync_state !== 'error' || set.server_id !== null || set.pushed) return false;
     await tx.run('DELETE FROM outbox WHERE client_id = ?', [clientId]);
     await tx.run('DELETE FROM sets WHERE client_id = ?', [clientId]);
     return true;

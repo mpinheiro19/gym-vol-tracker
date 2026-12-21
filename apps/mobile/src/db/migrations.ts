@@ -62,6 +62,17 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    version: 2,
+    sql: `
+      -- Some version of this set reached the server (push applied or ignored, or read from it).
+      -- "Descartar" only removes sets that never did (slice 005, plan P3).
+      ALTER TABLE sets ADD COLUMN pushed INTEGER NOT NULL DEFAULT 0;
+      UPDATE sets SET pushed = 1 WHERE server_id IS NOT NULL OR sync_state = 'synced';
+      -- Per-exercise history and the form prefill (slice 005).
+      CREATE INDEX ix_sets_exercise_performed ON sets (exercise_id, performed_at);
+    `,
+  },
 ];
 
 /** Applies the steps newer than PRAGMA user_version, each in its own transaction. */
