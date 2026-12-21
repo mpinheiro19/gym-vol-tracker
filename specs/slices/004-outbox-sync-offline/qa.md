@@ -99,3 +99,76 @@ Nota do ambiente: o Postgres local estava parado e sem o papel `gymvol`. O QA in
 | 3 | Corrigido | `0e1f029`: o `signOutWarning` separa as pendentes ("serão enviadas quando você entrar de novo") das recusadas ("foram recusadas pela API e continuam só no aparelho"). `summary.test.ts` ajustado |
 
 `make lint`, `make test` (315 no backend, 156 no JS) e `make check-client` passam localmente.
+
+## Rodada 2 — 21/12/2026
+
+- **Commit avaliado:** `52636326c9ea1fe19119d1f06e762a2f5adad0d7` (branch `slice/004-outbox-sync-offline`, PR #7)
+- **Veredito:** aprovado com ressalvas. Os três achados da rodada 1 estão corrigidos, e não há bloqueantes nem achados importantes. Fica um achado menor novo (4), que pode ser corrigido ou virar dívida. Os critérios do app no Android físico continuam pendentes do dono.
+
+### Verificações executadas
+
+Entre a rodada 1 (`eef2a8b`) e este commit, a seção "Como rodar" do README e o setup não mudaram (o diff só toca `apps/mobile/src`, `backend/src/gymvol/sets/cursor.py`, testes, `handoff.md` e `qa.md`). Por isso os comandos rodaram no próprio repo, com Node 24 e o Postgres 16 local já em execução.
+
+| Verificação | Comando / método | Resultado |
+|---|---|---|
+| Escopo das correções | `git diff eef2a8b 5263632` | só os arquivos dos achados 1 a 3, os testes novos e os documentos do slice |
+| Lint | `make lint` | ok (ruff, eslint, prettier, typecheck) |
+| Testes | `make test` | ok: backend 315 passed; JS 20 suítes, 156 testes |
+| Contrato | `make check-client` | ok (sem diff em `packages/api-client`) |
+| Bundle Android | `EXPO_OFFLINE=1 pnpm expo export --platform android` | ok (entry `.hbc` de 2,7 MB, sem erros) |
+| Cursor forjado (achado 2) | API local na porta 8765, token do usuário 1; `GET /sets/changes?since=…` com o cursor da rodada 1 (`id` de 20 dígitos), `id` = 2^63, `id` = 0 e `id` = 2^63 − 1 | `422 invalid_cursor` em `["query","since"]` nos três primeiros; `200` no maior `bigint`. Nenhum traceback no log |
+| Cursor com instante nos extremos | `since` com `0001-01-01T00:00:00+01:00`, `0001-01-01T00:00:00+00:00`, `9999-12-31T23:59:59-10:00` e `9999-12-31T23:59:59+00:00` | `200` em todos, sem `500` |
+| Fila única do banco (achado 1) | leitura de `src/db/serial.ts`, `expoDriver.ts`, `nodeDriver.ts`, `driver.ts` e de todas as chamadas a `transaction(` no app (`engine.ts`, `migrations.ts`, `local/sets.ts`) | uma conexão só; comandos avulsos e transações na mesma fila; uma tarefa que falha não para a fila. Nenhum corpo de transação chama o driver de fora (só o `tx`), então não há espera infinita. O `DatabaseProvider` abre o banco uma vez por processo e nada mais abre outra conexão. Testes novos em `serial.test.ts` e `repository.test.ts` (`concurrent writes`) |
+| "Descartar" com falha | `apps/mobile/src/app/index.tsx` | a falha mostra "Não foi possível descartar" |
+| Aviso do "Sair" (achado 3) | `summary.ts` e `summary.test.ts` | pendentes e recusadas aparecem separadas; a promessa de envio vale só para as pendentes |
+| CI do commit avaliado | `gh api …/commits/5263632…/check-runs` e `…/actions/runs/<id>` | `backend` (run 50703856614, job `check`): success; `js` (run 50703856586, job `test`): success |
+
+### Critérios de aceite
+
+Os critérios da API e dos testes seguem como na rodada 1 (ok), reconfirmados por `make test`, `make check-client` e CI. A única mudança na API é a do cursor, reconfirmada à mão acima. Os critérios do app no aparelho seguem pendentes do dono: a camada de banco mudou nesta rodada e ainda não passou pelo roteiro do handoff no Android.
+
+| Critério (spec) | Status | Evidência |
+|---|---|---|
+| API: LWW, idempotência, update validado, tombstone, faixa de datas, `GET /sets/changes` | ok | `test_sets_lww.py`, `test_sets_sync.py`, `test_sets_changes.py`, `test_set_rules.py` (315 passed); verificações manuais da rodada 1 (o código dessas rotas não mudou) |
+| API: cursor inválido → `422`; sem token → `401`; proteção de rotas sem mudar `PUBLIC_PATHS` | ok | `test_set_cursor.py::test_invalid_cursors` (com `0`, `-1`, `2**63` e 20 dígitos), `test_largest_bigint_id_is_accepted`, `test_sets_changes.py::test_invalid_since`; manual acima. O `500` da rodada 1 sumiu |
+| API: cliente TS; `make check-client` | ok | sem diff; CI verde |
+| App: offline, sobrevive ao fechamento, rede volta, sem duplicação, indicador, item recusado, carga efetiva, reinstalação, catálogo offline | pendente do dono | roteiro de 12 passos do handoff; lógica coberta pelos testes Jest. O driver real do `expo-sqlite` não roda no Jest: só o roteiro no aparelho exercita a fila nova com o banco real |
+| App: sessão (D6) | pendente do dono | passo 11 (texto atualizado no handoff); `summary.test.ts` cobre o aviso com pendentes e recusadas |
+| Testes Jest (lotes, respostas, espera, merge, contagem, migrations, concorrência) | ok | 20 suítes, 156 testes, SQL real no `node:sqlite` |
+| Verificação no Android físico com Expo Go | pendente do dono | roteiro de 12 passos no handoff |
+| `make lint`, `make test` e `make check-client` local e no CI | ok | acima; CI `backend` e `js` success no `5263632` |
+| DoD (README, `STATUS.md` sem a dívida das datas, PRD, ADR, handoff para o 005) | pendente (fechamento) | igual à rodada 1. A dívida das datas do push ainda consta no `STATUS.md` |
+
+### Reverificação dos achados da rodada 1
+
+| # | Status | Evidência |
+|---|---|---|
+| 1 | corrigido | `expoDriver.ts` usa uma conexão e `BEGIN`/`COMMIT`/`ROLLBACK` dentro da fila de `serial.ts`, sem o `withExclusiveTransactionAsync`; o `nodeDriver` tem a mesma semântica (fila para comandos e transações). Os comentários de `driver.ts` e `expoDriver.ts` descrevem o comportamento real. Testes de concorrência novos passam. O "Descartar" avisa a falha |
+| 2 | corrigido | `decode_cursor` recusa `id` fora de `1..2**63-1`; testes de unidade e de rota; manual acima |
+| 3 | corrigido | `signOutWarning` separa pendentes e recusadas; `summary.test.ts` e o passo 11 do handoff atualizados |
+
+### Achados
+
+| # | Severidade | Achado | Evidência | Sugestão |
+|---|---|---|---|---|
+| 4 | menor | **Um `ROLLBACK` que falha esconde o erro original da transação.** No `expoDriver`, o `catch` faz `await db.execAsync('ROLLBACK')` e depois `throw err`. Se o `ROLLBACK` falhar (por exemplo, quando o SQLite já desfez a transação sozinho, num disco cheio ou erro de E/S, e responde "cannot rollback - no transaction is active"), a promessa rejeita com o erro do `ROLLBACK`, e o erro real se perde. Não há perda de dados nem trava da fila (a tarefa termina e a fila segue). O efeito é só no diagnóstico, num caso raro. O `nodeDriver` tem o mesmo padrão | `apps/mobile/src/db/expoDriver.ts:44-46`; `apps/mobile/src/db/__tests__/nodeDriver.ts:68-70` | Envolver o `ROLLBACK` num `try/catch` que ignora a falha dele e relança o `err` original (ou só fazer o `ROLLBACK` quando `db.isInTransactionAsync()` for verdadeiro). Pode virar dívida |
+
+### Conformidade
+
+- **ADRs:**
+  - ADR-0010: o banco local continua no `expo-sqlite`, com WAL e migrations por `PRAGMA user_version`. A troca do `withExclusiveTransactionAsync` por uma conexão com fila em JS é detalhe de implementação, não decisão de arquitetura, e está registrada nos desvios do handoff. Nenhum ADR novo é necessário.
+  - ADR-0006: o cursor continua opaco; a validação nova do `id` só recusa cursores que o endpoint nunca emite.
+  - ADR-0004, ADR-0009 e ADR-0014: sem mudança desde a rodada 1 (cliente sem diff, `PUBLIC_PATHS` intocado, carga efetiva só do servidor).
+- **DoD (ADR-0012):**
+  - `make lint` e `make test` passam (local e CI).
+  - Os critérios da API estão verificados; os do app, pendentes do dono no aparelho.
+  - Falta o fechamento: roteiro do dono, `STATUS.md` (sem a dívida das datas do push, com o histórico) e o handoff final.
+- **Documentação:**
+  - O handoff traz o driver novo (uma conexão, fila única), o desvio do plano, a nota sobre usar só o `tx` dentro de uma transação, as contagens de testes atualizadas e o passo 11 com o texto novo do aviso.
+  - README e `CLAUDE.md` não precisam de mudança nesta rodada.
+
+### Resposta do dev
+
+| # | Ação | Commit / justificativa |
+|---|---|---|
+| 4 | | |
