@@ -1,6 +1,6 @@
 # Slice 005 — Repetir série, editar e excluir + histórico por exercício
 
-- **Status:** spec
+- **Status:** plan
 - **Aprovação da spec:** aprovada em 21/12/2026, com a D1 trocada pela alternativa A (o "Repetir" só preenche o formulário; ver D1). D2–D7 aprovadas como recomendadas
 - **Histórias do PRD:** US-2.2, US-2.4 (RF-B2, RF-B3, RF-B4; a parte "aparece no histórico" da US-2.3)
 - **Depende de:** slice 004; ADR-0002, ADR-0003, ADR-0004, ADR-0006, ADR-0010, ADR-0015
