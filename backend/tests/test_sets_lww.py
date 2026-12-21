@@ -226,3 +226,127 @@ def test_server_updated_at_grows_across_pushes(
     stamps = [s.server_updated_at for s in stored_sets(db_engine)]
     assert stamps == sorted(stamps)
     assert len(set(stamps)) == 3
+
+
+# Slice 005, D5: a tombstone skips the load rule, nothing else.
+
+
+@pytest.fixture
+def assisted(db_client: TestClient, headers: dict[str, str], pull_up: int) -> dict[str, Any]:
+    item = set_item(pull_up, weight_kg=-20, performed_at=_at(0), updated_at=_at(0))
+    assert _status(sync(db_client, headers, item)) == "applied"
+    return item
+
+
+def _changes(client: TestClient, headers: dict[str, str]) -> list[dict[str, Any]]:
+    response = client.get("/sets/changes", headers=headers)
+    assert response.status_code == 200
+    return response.json()["sets"]
+
+
+def test_tombstone_with_an_invalid_load_is_applied(
+    db_client: TestClient, headers: dict[str, str], assisted: dict[str, Any]
+) -> None:
+    # Assistance above the 80 kg profile weight: refused for a live set, fine for a deleted one.
+    tombstone = {**assisted, "weight_kg": -85, "updated_at": _at(1), "deleted_at": _at(1)}
+
+    assert _status(sync(db_client, headers, tombstone)) == "applied"
+
+    assert _day(db_client, headers) == []
+    [changed] = _changes(db_client, headers)
+    assert changed["client_id"] == assisted["client_id"]
+    assert changed["deleted_at"] is not None
+    assert changed["effective_load_kg"] == 0
+
+
+def test_the_same_version_without_deleted_at_is_refused(
+    db_client: TestClient, headers: dict[str, str], assisted: dict[str, Any], db_engine: Engine
+) -> None:
+    response = sync(db_client, headers, {**assisted, "weight_kg": -85, "updated_at": _at(1)})
+
+    assert response.status_code == 422
+    [error] = response.json()["detail"]
+    assert (error["type"], error["loc"]) == (
+        "assistance_exceeds_body_weight",
+        ["body", "sets", 0, "weight_kg"],
+    )
+    [stored] = stored_sets(db_engine)
+    assert stored.weight_kg == Decimal("-20.00")
+
+
+def test_tombstone_with_a_negative_external_load_is_applied(
+    db_client: TestClient, headers: dict[str, str], first: dict[str, Any]
+) -> None:
+    tombstone = {**first, "weight_kg": -5, "updated_at": _at(1), "deleted_at": _at(1)}
+
+    assert _status(sync(db_client, headers, tombstone)) == "applied"
+    assert _day(db_client, headers) == []
+
+
+@pytest.mark.parametrize(
+    ("fields", "code", "field"),
+    [
+        ({"exercise_id": 999_999}, "unknown_exercise", "exercise_id"),
+        ({"deleted_at": "1999-12-31T23:59:00+00:00"}, "deleted_at_out_of_range", "deleted_at"),
+        ({"updated_at": "future"}, "updated_at_in_future", "updated_at"),
+    ],
+)
+def test_tombstone_keeps_the_other_rules(
+    db_client: TestClient,
+    headers: dict[str, str],
+    assisted: dict[str, Any],
+    db_engine: Engine,
+    fields: dict[str, Any],
+    code: str,
+    field: str,
+) -> None:
+    if fields.get("updated_at") == "future":
+        fields = {"updated_at": (datetime.now(UTC) + timedelta(hours=2)).isoformat()}
+    tombstone = {
+        **assisted,
+        "weight_kg": -85,
+        "updated_at": _at(1),
+        "deleted_at": _at(1),
+        **fields,
+    }
+
+    response = sync(db_client, headers, tombstone)
+
+    assert response.status_code == 422
+    errors = {(e["type"], e["loc"][-1]) for e in response.json()["detail"]}
+    assert (code, field) in errors
+    [stored] = stored_sets(db_engine)
+    assert (stored.weight_kg, stored.deleted_at) == (Decimal("-20.00"), None)
+
+
+def test_restore_after_an_invalid_tombstone_checks_the_load(
+    db_client: TestClient, headers: dict[str, str], assisted: dict[str, Any]
+) -> None:
+    tombstone = {**assisted, "weight_kg": -85, "updated_at": _at(1), "deleted_at": _at(1)}
+    assert _status(sync(db_client, headers, tombstone)) == "applied"
+
+    invalid = {**assisted, "weight_kg": -85, "updated_at": _at(2)}
+    response = sync(db_client, headers, invalid)
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["type"] == "assistance_exceeds_body_weight"
+
+    valid = {**assisted, "weight_kg": -20, "updated_at": _at(2)}
+    assert _status(sync(db_client, headers, valid)) == "applied"
+    assert _day(db_client, headers) == [assisted["client_id"]]
+
+
+def test_mixed_batch_with_an_invalid_tombstone(
+    db_client: TestClient,
+    headers: dict[str, str],
+    assisted: dict[str, Any],
+    bench: int,
+    db_engine: Engine,
+) -> None:
+    tombstone = {**assisted, "weight_kg": -85, "updated_at": _at(1), "deleted_at": _at(1)}
+    new = set_item(bench, performed_at=_at(2), updated_at=_at(2))
+
+    response = sync(db_client, headers, tombstone, new)
+
+    assert response.status_code == 200
+    assert [r["status"] for r in response.json()["results"]] == ["applied", "applied"]
+    assert len(stored_sets(db_engine)) == 2
