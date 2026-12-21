@@ -1,7 +1,7 @@
 # Handoff — Slice 005 — Repetir série, editar e excluir + histórico por exercício
 
 - **Concluído em:** — (rascunho antes do QA; status `qa`)
-- **Commits/PR:** branch `claude/modest-lamport-d6lcex` (sem PR aberto)
+- **Commits/PR:** branch `claude/modest-lamport-d6lcex` (sem PR aberto; QA rodada 1: "aprovado com ressalvas", [qa.md](qa.md))
 
 ## Entregue
 
@@ -80,7 +80,7 @@ Antes: `make install` (dependência nova; reinicie o `make mobile` depois), `mak
 
 ## Dívidas técnicas criadas
 
-- Nenhuma até aqui.
+- Um tombstone recusado pela API (na prática, `updated_at_in_future` com o relógio do aparelho mais de 1 h adiantado) some de "Hoje" e do histórico, mas deixa o indicador em "1 com erro" sem tela para resolver: a entrada recusada não volta à fila, e com `pushed = 1` o "Descartar" não a apaga. Corrigir mostrando as exclusões recusadas com uma ação ("Tentar de novo" ou "Descartar"), ou tratando a exclusão de uma série recusada com `pushed = 0` como "Descartar" (QA do slice 005, rodada 1, achado 1). Também no `STATUS.md`. Resposta do dev ao achado 1 do QA: o caso depende do relógio adiantado, risco já aceito no plan ("`updated_at` anterior muito no futuro"), e a correção pede uma tela nova; fica como dívida, sem mudança de código nesta rodada.
 - Resolvida: a dívida do `ROLLBACK` do slice 004 (sai da tabela do `STATUS.md` no fechamento).
 
 ## Para o próximo slice (006 — métricas semanais)

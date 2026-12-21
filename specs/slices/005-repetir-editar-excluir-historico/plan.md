@@ -181,7 +181,7 @@ O motor não muda: edição e exclusão são versões novas na outbox, que o sli
 4. [x] **App — motor:** `fakeServer.ts` com a D5; testes novos do motor (lista em "Testes"). Commit.
 5. [x] **App — dependência:** `pnpm expo install @react-native-community/datetimepicker` dentro de `apps/mobile`. Conferir que o `pnpm expo export --platform android` passa. **Conferência no Expo Go** com um botão de teste no formulário de edição (a primeira versão da tela da tarefa 6): o seletor de data e o de hora abrem e devolvem o valor. A conferência é do dono (o ambiente do dev não tem aparelho). Ver o risco "Seletor de data e hora no Expo Go" para o que fazer se não funcionar. Commit junto com a tarefa 6, se não houver o que conferir à parte.
 6. [x] **App — telas:** `ExercisePicker` e `SetFields` extraídos (sem mudança visível no registro); `new.tsx` com o pré-preenchimento, o `repeat` e "Ver histórico"; `sets/[clientId].tsx`; "Hoje" com o toque na linha, o "Repetir" e o "Descartar" novo; detalhe do exercício com o histórico; `_layout.tsx`. `pnpm expo export --platform android` sem erros. Commit (ou um por tela, se ficar grande).
-7. [ ] **Documentação e entrega ao QA:** PRD v1.9, README, rascunho do `handoff.md` com o roteiro. `make lint`, `make test` e `make check-client` passando. Roteiro executado pelo dev até onde o ambiente permitir (backend com `curl`; o app pelo `expo export`). Status `qa` no `STATUS.md`. Commit.
+7. [x] **Documentação e entrega ao QA:** PRD v1.9, README, rascunho do `handoff.md` com o roteiro. `make lint`, `make test` e `make check-client` passando. Roteiro executado pelo dev até onde o ambiente permitir (backend com `curl`; o app pelo `expo export`). Status `qa` no `STATUS.md`. Commit.
 
 ## Arquivos afetados
 
