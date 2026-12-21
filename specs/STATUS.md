@@ -2,15 +2,15 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 21/12/2026, spec do slice 005 escrita, aguardando aprovação do dono
+**Última atualização:** 21/12/2026, spec do slice 005 aprovada (D1 na alternativa A); plan em elaboração. SPIKE-01 com relatório e ADR-0018 proposto
 
 ## Agora
 
 - **Fase:** 1 — MVP Android pessoal. A Fase 0 está entregue, exceto o SPIKE-01, que corre em paralelo e só bloqueia o slice 009
   - Regra: a fase aqui é a do slice em andamento ou do próximo slice (PRD, seção 13). Itens que restam de uma fase anterior ficam listados nesta seção até serem concluídos
 - **Slice em andamento:** nenhum
-- **Próximo slice:** 005 — Repetir série, editar e excluir + histórico por exercício ([spec](slices/005-repetir-editar-excluir-historico/spec.md) escrita, aguardando aprovação do dono, com as decisões D1–D7)
-- **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
+- **Próximo slice:** 005 — Repetir série, editar e excluir + histórico por exercício ([spec](slices/005-repetir-editar-excluir-historico/spec.md) aprovada em 21/12/2026, com o "Repetir" só preenchendo o formulário; plan em elaboração)
+- **Em paralelo:** SPIKE-01 (infra e cloud), em andamento: [relatório](spikes/spike-01-infra-cloud.md) e [ADR-0018](adr/0018-infraestrutura-e-hospedagem.md) com status Proposto (recomenda Oracle Cloud Always Free em São Paulo com Docker Compose; plano B: VPS paga de US$ 6–7/mês). Aguardando a decisão do dono; a iteração continua nesta branch
 
 ## Mapa de slices
 
@@ -50,7 +50,7 @@ Status possíveis:
 
 | Tema | Necessária até |
 |---|---|
-| Infra e cloud (SPIKE-01) | Slice 009 |
+| Infra e cloud (SPIKE-01): aceitar ou trocar o [ADR-0018](adr/0018-infraestrutura-e-hospedagem.md) (proposto) e as 5 decisões do relatório | Slice 009 |
 | Confirmar os limiares de tendência (±5%, janela 3 + 3, mínimo 4) | Slice 007 |
 | Stack da web (T5) | Fase 2 |
 | Design system e biblioteca de UI (T9), decidido junto com o T5 | Fase 2 |

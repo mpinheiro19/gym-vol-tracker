@@ -1,7 +1,7 @@
 # Slice 005 — Repetir série, editar e excluir + histórico por exercício
 
 - **Status:** spec
-- **Aprovação da spec:** aguardando
+- **Aprovação da spec:** aprovada em 21/12/2026, com a D1 trocada pela alternativa A (o "Repetir" só preenche o formulário; ver D1). D2–D7 aprovadas como recomendadas
 - **Histórias do PRD:** US-2.2, US-2.4 (RF-B2, RF-B3, RF-B4; a parte "aparece no histórico" da US-2.3)
 - **Depende de:** slice 004; ADR-0002, ADR-0003, ADR-0004, ADR-0006, ADR-0010, ADR-0015
 
@@ -35,7 +35,7 @@ Do `specs/STATUS.md` e do [handoff do slice 004](../004-outbox-sync-offline/hand
 ## Escopo
 
 **Mobile**
-- **Repetir (US-2.2, D1):** botão "Repetir" em cada série de "Hoje" (exceto as recusadas), que grava na hora uma série nova, local-first, igual à da linha (regras na D1), e dispara o sync.
+- **Repetir (US-2.2, D1):** botão "Repetir" em cada série de "Hoje" (exceto as recusadas), que **só abre o formulário de registro preenchido** com os valores da linha (regras na D1). Nada é gravado até o dono, depois de ajustar o que quiser (ex.: mais repetições, outra carga), tocar em "Salvar"; aí a série nova é gravada local-first e o sync é disparado.
 - **Pré-preenchimento (RF-B2, D2):** em "Registrar série", ao escolher o exercício, carga e repetições vêm da última série do exercício no aparelho, com a indicação de onde vieram (ex.: "Última: 60 kg × 8 · 18/12").
 - **Editar (US-2.4, D3):** tocar numa série (em "Hoje" ou no histórico) abre a tela de edição, com o mesmo formulário do registro preenchido. Grava local-first uma nova versão da série (mesmo `client_id`, `updated_at` novo) e a põe na outbox. Corrigir uma série recusada (D1 do slice 004) é editar.
 - **Excluir (US-2.4, D4):** botão "Excluir" na tela de edição, com confirmação. Grava local-first um tombstone (`deleted_at`) e o põe na outbox. A série some de "Hoje" e do histórico na hora.
@@ -71,8 +71,8 @@ Do `specs/STATUS.md` e do [handoff do slice 004](../004-outbox-sync-offline/hand
 - [ ] Os testes de LWW, tombstone e pull do slice 004 continuam passando, e `make check-client` passa sem mudança em `packages/api-client/`.
 
 **App (Android)**
-- [ ] **Repetir (US-2.2):** com uma série de supino em "Hoje", toco em "Repetir" → uma série nova com a mesma carga e repetições (e as demais regras da D1) aparece na hora no fim da lista, marcada "Pendente", e sincroniza. Do app aberto em "Hoje" até a série salva: 1 toque, medido pelo dono em ≤ 10 s (H1).
-- [ ] **Repetir offline:** em modo avião, "Repetir" grava a série, que aparece "Pendente" e é enviada quando a rede volta, sem duplicar (conferido no `psql`).
+- [ ] **Repetir (US-2.2):** com uma série de supino em "Hoje", toco em "Repetir" → abre o formulário de registro com o exercício, a carga e as repetições da linha (e as demais regras da D1), sem gravar nada (voltar sem salvar não cria série). Altero as repetições de `8` para `10` e toco em "Salvar" → a série nova, com `10`, aparece no fim da lista, marcada "Pendente", e sincroniza. Sem alterar nada, do app aberto em "Hoje" até a série salva: 2 toques ("Repetir" e "Salvar"), medido pelo dono em ≤ 10 s (H1).
+- [ ] **Repetir offline:** em modo avião, "Repetir" e "Salvar" gravam a série, que aparece "Pendente" e é enviada quando a rede volta, sem duplicar (conferido no `psql`).
 - [ ] **Pré-preenchimento (RF-B2):** com uma série de rosca de `12` × `10` em outro dia, "Registrar série" → rosca → os campos vêm com `12` e `10`, com a linha "Última: …" (regras da D2). Um exercício nunca registrado vem com os campos vazios, como antes.
 - [ ] **Editar:** toco numa série de "Hoje", mudo carga, repetições, aquecimento e nota e salvo → volto a "Hoje" com os valores novos na hora, marcada "Pendente"; depois do sync, o `psql` mostra a mesma linha (mesmo `client_id`, nenhuma nova) com os valores novos, e numa barra fixa a carga efetiva volta a aparecer.
 - [ ] **Editar data e hora (se aprovada a D3):** mudo a série para ontem às 19h → ela sai de "Hoje" e aparece no histórico do exercício no dia de ontem; o `performed_at` no banco corresponde. Uma data no futuro é bloqueada no formulário com mensagem.
@@ -97,6 +97,7 @@ Do `specs/STATUS.md` e do [handoff do slice 004](../004-outbox-sync-offline/hand
 ### Decisões que precisam do dono na aprovação desta spec
 
 - **D1 — Como funciona o "Repetir" (US-2.2).** O atrito relatado no slice 003 é registrar 3 ou 4 séries seguidas do mesmo exercício.
+  - **Decisão do dono (21/12/2026): alternativa A.** O "Repetir" apenas carrega os dados da linha no formulário de registro (mesmo exercício, `weight_kg`, `reps` e `is_warmup`; `notes` vazia; `performed_at` = agora no momento de salvar; `client_id` novo). O dono pode editar qualquer campo antes de comprometer, e a série só é gravada ao tocar em "Salvar". Fica escondido nas séries recusadas. São 2 toques a partir de "Hoje" para uma série igual. A recomendação abaixo (gravar na hora) foi **rejeitada**.
   - **Recomendação:** um botão **"Repetir"** em cada série de "Hoje" (não só na última de cada exercício), que grava na hora, sem formulário nem confirmação, uma série nova com: o mesmo exercício, `weight_kg`, `reps` e `is_warmup`; `notes` vazia; `performed_at` = agora; `client_id` novo. Fica escondido nas séries recusadas (repetiria um valor que a API não aceita). Conta como **1 toque** a partir de "Hoje", que já é a tela inicial (decisão D3 do slice 003). Para uma série com outra carga, o caminho é o registro com pré-preenchimento (D2) ou repetir e editar.
   - Alternativa A: "Repetir" abre o formulário já preenchido, e o dono toca em "Salvar" (2 toques). Permite ajustar antes de gravar, mas dobra os toques no caso mais comum (série igual).
   - Alternativa B: além do "Repetir", um segundo botão por série, **"Nova série"**, que abre o formulário com o exercício já escolhido e os valores da linha, pulando o seletor. Ataca também a série seguinte com carga diferente (pirâmide), ao custo de mais um botão em cada linha de "Hoje".
@@ -138,7 +139,7 @@ Do `specs/STATUS.md` e do [handoff do slice 004](../004-outbox-sync-offline/hand
 
 ## Riscos
 
-- **"Repetir" por engano** (1 toque, sem confirmação). Mitigação: a série nova aparece na hora no fim da lista e pode ser excluída pela edição; o roteiro do dono confere.
+- **"Repetir" e "Salvar" por engano** (a série é gravada igual à da linha sem ajuste). Mitigação: com a D1 na alternativa A, nada é gravado sem "Salvar"; a série errada pode ser editada ou excluída; o roteiro do dono confere.
 - **Edição perdida no LWW** por relógio atrasado em relação à versão guardada. Mitigação: premissa do `updated_at` = máximo entre agora e o anterior + 1 ms, com teste.
 - **Exclusão recusada pela API** (tombstone com carga inválida). Mitigação: D5, com teste no backend.
 - **"Descartar" de uma série recusada com `server_id` ainda não conhecido** (a primeira versão foi aplicada, mas o pull ainda não trouxe o `server_id`, e uma edição foi recusada): apagar só no aparelho deixaria a versão antiga no servidor. Mitigação: o pull a traz de volta (o cursor está antes dela); o plan avalia se o "Descartar" deve virar tombstone quando houve um envio aplicado antes.
