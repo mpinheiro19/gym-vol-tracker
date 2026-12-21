@@ -1,6 +1,6 @@
 # Slice 004 — Outbox offline, sync, pull e cache do catálogo
 
-- **Status:** qa
+- **Status:** concluído
 - **Aprovação da spec:** aprovada em 20/12/2026, com as recomendações de D1 a D7
 - **Histórias do PRD:** US-3.1, US-3.2, US-3.3 (RF-C2, RF-C3, RF-C4; o trecho "mesmo offline" do critério da US-2.1, adiado pelo slice 003)
 - **Depende de:** slice 003; ADR-0002, ADR-0003, ADR-0004, ADR-0006, ADR-0009, ADR-0010, ADR-0014, ADR-0015, ADR-0016
@@ -85,23 +85,23 @@ Do `specs/STATUS.md` e do [handoff do slice 003](../003-registro-serie-online/ha
 - [x] O cliente TS gerado expõe a rota e os tipos novos (e o `deleted_at`, se aprovada a D5), e `make check-client` passa.
 
 **App (Android)**
-- [ ] **Offline, na hora (US-2.1):** com o aparelho em modo avião, registro uma série → volto a "Hoje" e ela aparece imediatamente, marcada como pendente, e o indicador mostra "1 pendente".
-- [ ] **Sobrevive ao fechamento e envia sozinho (US-3.1):** com 5 séries registradas offline, fecho o app (removendo-o dos recentes), desligo o modo avião e reabro → as 5 chegam ao backend (conferido no `psql` ou em `GET /sets/day`) e o indicador mostra "Tudo sincronizado", sem nenhuma ação minha.
-- [ ] **Rede volta com o app aberto (RF-C2):** com séries pendentes e o app em "Hoje", desligo o modo avião → elas são enviadas sem eu tocar em nada, em até alguns segundos.
-- [ ] **Sem duplicação (US-3.2):** com a API parada, registro 3 séries e toco no indicador várias vezes; depois subo a API → existem exatamente 3 linhas novas no banco (`SELECT client_id, count(*) FROM workout_sets GROUP BY 1 HAVING count(*) > 1;` não retorna nada).
-- [ ] **Indicador (US-3.3):** "Hoje" mostra sempre o número de séries pendentes (ou "Tudo sincronizado"); tocar nele dispara um sync. Com séries recusadas, o indicador as mostra à parte (D1).
-- [ ] **Item recusado (D1):** offline, registro uma assistência ≥ peso do perfil numa barra fixa e mais 2 séries válidas → com rede, as 2 válidas sincronizam, e a recusada fica em "Hoje" marcada com erro e a mensagem em português; ela não bloqueia séries registradas depois. Coberto por teste Jest da interpretação do `422`.
-- [ ] **Carga efetiva (D2):** séries sincronizadas de peso corporal mostram a carga efetiva calculada pelo backend; uma série pendente não mostra carga efetiva calculada no app (ADR-0004), e passa a mostrá-la depois do sync.
-- [ ] **Reinstalação (pull):** com séries no servidor, apago os dados do app (ou reinstalo o Expo Go), entro de novo com rede → "Hoje" mostra as séries do dia; depois, em modo avião e com o app reaberto, elas continuam em "Hoje".
-- [ ] **Catálogo offline:** depois de um carregamento online, em modo avião e com o app reaberto, "Registrar série" abre o seletor com a busca funcionando, e "Exercícios" mostra a lista e o detalhe. Na primeira abertura sem cache e sem rede, o app mostra uma mensagem legível e "Tentar novamente".
-- [ ] **Sessão (D6):** com séries pendentes, "Sair" pede confirmação informando quantas são; depois de entrar de novo com o mesmo usuário, elas são enviadas. Com a sessão expirada durante um sync, volto ao login e as pendências não se perdem.
+- [x] **Offline, na hora (US-2.1):** com o aparelho em modo avião, registro uma série → volto a "Hoje" e ela aparece imediatamente, marcada como pendente, e o indicador mostra "1 pendente".
+- [x] **Sobrevive ao fechamento e envia sozinho (US-3.1):** com 5 séries registradas offline, fecho o app (removendo-o dos recentes), desligo o modo avião e reabro → as 5 chegam ao backend (conferido no `psql` ou em `GET /sets/day`) e o indicador mostra "Tudo sincronizado", sem nenhuma ação minha.
+- [x] **Rede volta com o app aberto (RF-C2):** com séries pendentes e o app em "Hoje", desligo o modo avião → elas são enviadas sem eu tocar em nada, em até alguns segundos.
+- [x] **Sem duplicação (US-3.2):** com a API parada, registro 3 séries e toco no indicador várias vezes; depois subo a API → existem exatamente 3 linhas novas no banco (`SELECT client_id, count(*) FROM workout_sets GROUP BY 1 HAVING count(*) > 1;` não retorna nada).
+- [x] **Indicador (US-3.3):** "Hoje" mostra sempre o número de séries pendentes (ou "Tudo sincronizado"); tocar nele dispara um sync. Com séries recusadas, o indicador as mostra à parte (D1).
+- [x] **Item recusado (D1):** offline, registro uma assistência ≥ peso do perfil numa barra fixa e mais 2 séries válidas → com rede, as 2 válidas sincronizam, e a recusada fica em "Hoje" marcada com erro e a mensagem em português; ela não bloqueia séries registradas depois. Coberto por teste Jest da interpretação do `422`.
+- [x] **Carga efetiva (D2):** séries sincronizadas de peso corporal mostram a carga efetiva calculada pelo backend; uma série pendente não mostra carga efetiva calculada no app (ADR-0004), e passa a mostrá-la depois do sync.
+- [x] **Reinstalação (pull):** com séries no servidor, apago os dados do app (ou reinstalo o Expo Go), entro de novo com rede → "Hoje" mostra as séries do dia; depois, em modo avião e com o app reaberto, elas continuam em "Hoje".
+- [x] **Catálogo offline:** depois de um carregamento online, em modo avião e com o app reaberto, "Registrar série" abre o seletor com a busca funcionando, e "Exercícios" mostra a lista e o detalhe. Na primeira abertura sem cache e sem rede, o app mostra uma mensagem legível e "Tentar novamente".
+- [x] **Sessão (D6):** com séries pendentes, "Sair" pede confirmação informando quantas são; depois de entrar de novo com o mesmo usuário, elas são enviadas. Com a sessão expirada durante um sync, volto ao login e as pendências não se perdem.
 - [x] Testes Jest cobrem: montagem dos lotes em ordem e no limite de 100, interpretação de `applied`/`ignored`/`422`/`409`/`401`/falha de rede, espera entre tentativas, merge do pull com versões locais pendentes (LWW no aparelho), contagem de pendências e as migrations do esquema local.
-- [ ] Os itens acima foram verificados pelo dono num aparelho Android físico com Expo Go, com um roteiro no handoff.
+- [x] Os itens acima foram verificados pelo dono num aparelho Android físico com Expo Go, com um roteiro no handoff.
 
 **Qualidade e processo**
-- [ ] `make lint`, `make test` e `make check-client` passam localmente e no CI.
+- [x] `make lint`, `make test` e `make check-client` passam localmente e no CI.
 - [x] Testes de integração do sync no backend cobrem retry, lote parcial (D1), edição depois de exclusão (se D5) e reinstalação via pull (ADR-0006, consequências).
-- [ ] DoD do ADR-0012/0013: README, `STATUS.md` (a dívida das datas do push sai da tabela), PRD, ADR novo se houver decisão de arquitetura, e `handoff.md` com as instruções para o slice 005 (como a outbox recebe update e tombstone, como "Hoje" lê o espelho, onde fica a última série de cada exercício no SQLite).
+- [x] DoD do ADR-0012/0013: README, `STATUS.md` (a dívida das datas do push sai da tabela), PRD, ADR novo se houver decisão de arquitetura, e `handoff.md` com as instruções para o slice 005 (como a outbox recebe update e tombstone, como "Hoje" lê o espelho, onde fica a última série de cada exercício no SQLite).
 
 ## Decisões e premissas do slice
 

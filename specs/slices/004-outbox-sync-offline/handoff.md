@@ -1,7 +1,7 @@
 # Handoff — Slice 004 — Outbox offline, sync, pull e cache do catálogo
 
-- **Concluído em:** rascunho de 20/12/2026, antes do QA
-- **Commits/PR:** branch `slice/004-outbox-sync-offline` (PR a abrir com o OK do dono, para o CI rodar)
+- **Concluído em:** 21/12/2026, depois de 2 rodadas de QA ([qa.md](qa.md)), "aprovado com ressalvas" e sem bloqueantes
+- **Commits/PR:** [#7](https://github.com/mpinheiro19/gym-vol-tracker/pull/7) (branch `slice/004-outbox-sync-offline`)
 
 ## Entregue
 
@@ -40,7 +40,7 @@
 
 ## Critérios de aceite
 
-Verificados pelo dev; o QA reverifica.
+Verificados pelo dev e reverificados pelo QA nas rodadas 1 e 2:
 
 **API**
 - [x] **LWW (US-3.2):** `test_sets_lww.py::test_newer_version_is_applied` (carga nova, mesmo `id`, `server_updated_at` maior) e `test_same_or_older_version_is_ignored` (T e T−1 min, nada muda). Manual com `curl`: `applied`, `applied` com 1 min a mais e carga 65, `ignored` no reenvio; `psql` mostra 65.
@@ -61,10 +61,10 @@ Verificados pelo dev; o QA reverifica.
   - `engine.test.ts`, com uma API falsa que aplica as regras do backend: 3 offline → 1 lote quando a rede volta; 150 → 100 + 50 na ordem; item recusado no meio não trava os outros nem os seguintes; `409` isolado; sem rede, nada sai da fila e a espera cresce; resposta perdida depois de aplicada → `ignored` sem duplicar; dois `run()` simultâneos → um push; `401` para sem agendar; pull em várias páginas grava o cursor; reinstalação traz o histórico com exclusões; cursor ilegível recomeça; motor bloqueado não chama a API; checagem do dono sem resposta tenta de novo;
   - `format.test.ts` (carga sem efetiva) e `setErrors.test.ts` (códigos novos).
 - [x] **Bundle Android:** `pnpm expo export --platform android` sem erros (pega imports que o Jest não exercita).
-- [ ] **No Android físico (Expo Go):** pendente do dono (roteiro abaixo). Este ambiente não tem aparelho nem emulador, então o plan pedia para conferir o `expo-sqlite` e o `expo-network` no Expo Go já na tarefa 4, e isso também ficou para o dono (passos 1 e 4 do roteiro).
-- [ ] **CI verde:** pendente do PR. Local: `make lint`, `make test` e `make check-client` passam.
+- [x] **No Android físico (Expo Go): verificado pelo dono em 21/12/2026.** O dono seguiu o roteiro de 12 passos abaixo, depois das correções da rodada 1 de QA (inclusive o driver novo do `expo-sqlite`), e informou que passou. A conferência do `expo-sqlite` e do `expo-network` no Expo Go, que o plan pedia na tarefa 4, ficou coberta por esse roteiro (passos 1 e 4).
+- [x] **CI verde:** `backend` e `js` com `success` no PR #7, no commit `5263632`, o último com mudança de código (registrado pelo QA na rodada 2). Os commits seguintes são só de documentação.
 
-### Roteiro de verificação do dono (Expo Go)
+### Roteiro de verificação do dono (Expo Go), executado em 21/12/2026
 
 Antes: `make install` (o app ganhou `expo-sqlite` e `expo-network`) e reiniciar o `make mobile`; `make seed`, com a API rodando (`make api`) e o peso do perfil em 80 kg. "Modo avião" pode ser trocado por "parar a API" quando o Expo Go precisa da rede para servir o bundle. Os passos indicam onde isso muda o resultado.
 
@@ -94,7 +94,7 @@ Antes: `make install` (o app ganhou `expo-sqlite` e `expo-network`) e reiniciar 
 ## Dívidas técnicas criadas
 
 - Um `ROLLBACK` que falha (o SQLite já desfez a transação sozinho, por exemplo com disco cheio) esconde o erro original da transação, em `src/db/expoDriver.ts` e no `nodeDriver.ts` (QA rodada 2, achado 4). Só afeta o diagnóstico. Corrigir com um `try/catch` no `ROLLBACK` que relança o erro original.
-- A dívida da faixa de datas do push (slice 003) foi resolvida e sai do `STATUS.md` no fechamento.
+- A dívida da faixa de datas do push (slice 003) foi resolvida e saiu do `STATUS.md`.
 
 ## Para o próximo slice
 
@@ -108,10 +108,10 @@ Antes: `make install` (o app ganhou `expo-sqlite` e `expo-network`) e reiniciar 
 
 ## Checklist do DoD (ADR-0012 + ADR-0013)
 
-- [ ] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md))
-- [ ] Critérios de aceite verificados (app no Android físico pendente do dono)
-- [x] Testes e lint passando (local; CI pendente do PR)
-- [x] `specs/STATUS.md` atualizado (status `qa`)
+- [x] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md)): 2 rodadas, "aprovado com ressalvas"
+- [x] Critérios de aceite verificados (os do app, pelo dono num Android físico)
+- [x] Testes e lint passando (local + CI)
+- [x] `specs/STATUS.md` atualizado
 - [x] `README.md` atualizado
 - [x] ADRs novos para decisões de arquitetura: nenhum necessário (P12 do plan)
 - [x] PRD atualizado (v1.8)
