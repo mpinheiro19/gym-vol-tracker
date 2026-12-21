@@ -1,41 +1,49 @@
 import type { Exercise, SetIn } from '@gymvol/api-client';
 import { randomUUID } from 'expo-crypto';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Button,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
-  StyleSheet,
-  Switch,
   Text,
-  TextInput,
-  type TextInputProps,
   View,
 } from 'react-native';
 
-import { useCatalog } from '../../catalog/CatalogProvider';
-import { ExerciseList } from '../../components/ExerciseList';
+import { ExercisePicker } from '../../components/ExercisePicker';
+import { formStyles as styles, SetFields } from '../../components/SetFields';
 import { useDatabase } from '../../db/DatabaseProvider';
-import { recordSet } from '../../local/sets';
-import type { SetFieldErrors } from '../../sets/setErrors';
+import { getSet, lastSetForPrefill, recordSet } from '../../local/sets';
+import type { SetExerciseCopy } from '../../local/types';
+import { formatClock } from '../../sets/format';
 import {
-  EMPTY_SET_FORM,
-  NOTES_MAX_LENGTH,
-  notesLength,
-  parseSetForm,
-  type SetFormValues,
-  toggleSign,
-} from '../../sets/setForm';
+  exerciseCopy,
+  exerciseCopyOf,
+  isUntouched,
+  prefillForm,
+  repeatForm,
+} from '../../sets/prefill';
+import type { SetFieldErrors } from '../../sets/setErrors';
+import { EMPTY_SET_FORM, parseSetForm, type SetFormValues } from '../../sets/setForm';
 import { useSync } from '../../sync/SyncProvider';
 
-/** "Registrar série": pick an exercise, then fill in the set (US-2.1, US-2.3, US-2.5). */
+/**
+ * "Registrar série": pick an exercise, then fill in the set (US-2.1, US-2.3, US-2.5). The form
+ * comes with the last set of the exercise (RF-B2, D2). With `repeat=<client_id>` ("Repetir" in
+ * "Hoje", US-2.2, D1), it opens on the form with the values of that set; nothing is saved
+ * before "Salvar".
+ */
 export default function NewSetScreen() {
-  const [exercise, setExercise] = useState<Exercise | null>(null);
+  const { repeat } = useLocalSearchParams<{ repeat?: string }>();
+  const db = useDatabase();
+  const [exercise, setExercise] = useState<SetExerciseCopy | null>(null);
+  const [picking, setPicking] = useState(!repeat);
   const [form, setForm] = useState<SetFormValues>(EMPTY_SET_FORM);
+  // What the last prefill put in the form: another exercise may replace it until the user edits.
+  const prefilled = useRef<SetFormValues | null>(null);
+  const [source, setSource] = useState<string | null>(null);
   // Kept here, not in SetForm, so they survive "Trocar exercício" (QA round 1, finding 1).
   // One id per set: the outbox sends it with every retry, so the API never stores it twice.
   const [clientId] = useState(() => randomUUID());
@@ -47,39 +55,55 @@ export default function NewSetScreen() {
     return performedAt.current;
   }
 
-  if (!exercise) {
-    return <ExercisePicker onSelect={setExercise} />;
-  }
-  return (
-    <SetForm
-      exercise={exercise}
-      form={form}
-      onChange={setForm}
-      clientId={clientId}
-      stampPerformedAt={stampPerformedAt}
-      onChangeExercise={() => setExercise(null)}
-    />
-  );
-}
-
-function ExercisePicker({ onSelect }: { onSelect(exercise: Exercise): void }) {
-  const { status, exercises, reload } = useCatalog();
-
   useEffect(() => {
-    // Every time the picker opens: a cached list stays on the screen while it refreshes, and
-    // offline the cache is used without an error (slice 004). "Tentar novamente" covers the rest.
-    void reload();
-  }, [reload]);
+    if (!repeat) return;
+    let active = true;
+    getSet(db, repeat).then(
+      (set) => {
+        if (!active) return;
+        if (!set || set.deleted_at !== null) {
+          // The set is gone (deleted or unknown): the normal flow, with the picker.
+          setPicking(true);
+          return;
+        }
+        const values = repeatForm(set);
+        prefilled.current = values;
+        setExercise(exerciseCopyOf(set));
+        setForm(values);
+        setSource(
+          `Valores da série das ${formatClock(new Date(set.performed_at))}. ` +
+            'Ajuste o que quiser e toque em Salvar.',
+        );
+      },
+      () => active && setPicking(true),
+    );
+    return () => {
+      active = false;
+    };
+  }, [db, repeat]);
 
-  if (status.kind === 'error') {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.error}>{status.message}</Text>
-        <Button title="Tentar novamente" onPress={reload} />
-      </View>
+  function choose(chosen: Exercise) {
+    setExercise(exerciseCopy(chosen));
+    setPicking(false);
+    setSource(null);
+    lastSetForPrefill(db, chosen.id).then(
+      (last) => {
+        const prefill = prefillForm(last);
+        setSource(prefill.source);
+        setForm((current) => {
+          if (!isUntouched(current, prefilled.current)) return current;
+          prefilled.current = prefill.form;
+          return prefill.form;
+        });
+      },
+      () => undefined,
     );
   }
-  if (status.kind !== 'loaded' && exercises.length === 0) {
+
+  if (picking) {
+    return <ExercisePicker onSelect={choose} />;
+  }
+  if (!exercise) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" />
@@ -87,23 +111,30 @@ function ExercisePicker({ onSelect }: { onSelect(exercise: Exercise): void }) {
     );
   }
   return (
-    <View style={styles.screen}>
-      <Text style={styles.step}>Escolha o exercício</Text>
-      <ExerciseList exercises={exercises} onSelect={onSelect} />
-    </View>
+    <SetForm
+      exercise={exercise}
+      form={form}
+      source={source}
+      onChange={setForm}
+      clientId={clientId}
+      stampPerformedAt={stampPerformedAt}
+      onChangeExercise={() => setPicking(true)}
+    />
   );
 }
 
 function SetForm({
   exercise,
   form,
+  source,
   onChange,
   onChangeExercise,
   clientId,
   stampPerformedAt,
 }: {
-  exercise: Exercise;
+  exercise: SetExerciseCopy;
   form: SetFormValues;
+  source: string | null;
   onChange(form: SetFormValues): void;
   onChangeExercise(): void;
   clientId: string;
@@ -114,7 +145,6 @@ function SetForm({
   const [errors, setErrors] = useState<SetFieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const bodyweight = exercise.load_type === 'bodyweight';
 
   function update(values: Partial<SetFormValues>) {
     onChange({ ...form, ...values });
@@ -163,65 +193,18 @@ function SetForm({
       <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
         <View style={styles.exerciseRow}>
           <Text style={styles.exerciseName}>{exercise.name}</Text>
+          {source && <Text style={styles.source}>{source}</Text>}
+          <Text
+            style={styles.link}
+            onPress={() => router.push(`/exercises/${exercise.id}`)}
+            accessibilityRole="link"
+          >
+            Ver histórico
+          </Text>
           <Button title="Trocar exercício" onPress={onChangeExercise} disabled={saving} />
         </View>
 
-        <View style={styles.field}>
-          <Text style={styles.label}>{bodyweight ? 'Sobrecarga (kg)' : 'Carga (kg)'}</Text>
-          <View style={styles.weightRow}>
-            {bodyweight && (
-              <Pressable
-                style={({ pressed }) => [styles.signButton, pressed && styles.pressed]}
-                onPress={() => update({ weight: toggleSign(form.weight) })}
-                accessibilityRole="button"
-                accessibilityLabel="Trocar o sinal da sobrecarga"
-              >
-                <Text style={styles.signText}>±</Text>
-              </Pressable>
-            )}
-            <TextInput
-              style={[styles.input, styles.flex, errors.weight_kg ? styles.inputError : null]}
-              value={form.weight}
-              onChangeText={(weight) => update({ weight })}
-              keyboardType="decimal-pad"
-              placeholder={bodyweight ? '0' : 'ex.: 22,5'}
-              accessibilityLabel={bodyweight ? 'Sobrecarga em kg' : 'Carga em kg'}
-            />
-          </View>
-          <Text style={styles.hint}>
-            {bodyweight
-              ? '0 = só o corpo · positivo = lastro · negativo = assistência.'
-              : 'Halteres e unilaterais: o peso de um lado.'}
-          </Text>
-          {errors.weight_kg && <Text style={styles.fieldError}>{errors.weight_kg}</Text>}
-        </View>
-
-        <Field
-          label="Repetições"
-          value={form.reps}
-          onChangeText={(reps) => update({ reps })}
-          error={errors.reps}
-          keyboardType="number-pad"
-        />
-
-        <View style={styles.switchRow}>
-          <Text style={styles.label}>Aquecimento</Text>
-          <Switch
-            value={form.isWarmup}
-            onValueChange={(isWarmup) => update({ isWarmup })}
-            accessibilityLabel="Aquecimento"
-          />
-        </View>
-
-        <Field
-          label={`Nota (opcional) · ${notesLength(form.notes)}/${NOTES_MAX_LENGTH}`}
-          value={form.notes}
-          onChangeText={(notes) => update({ notes })}
-          error={errors.notes}
-          multiline
-          maxLength={NOTES_MAX_LENGTH}
-          style={[styles.input, styles.notes, errors.notes ? styles.inputError : null]}
-        />
+        <SetFields loadType={exercise.load_type} form={form} errors={errors} onChange={update} />
 
         {message && <Text style={styles.error}>{message}</Text>}
         <Button title={saving ? 'Salvando…' : 'Salvar'} onPress={save} disabled={saving} />
@@ -229,55 +212,3 @@ function SetForm({
     </KeyboardAvoidingView>
   );
 }
-
-function Field({
-  label,
-  error,
-  style,
-  ...input
-}: { label: string; error?: string } & TextInputProps) {
-  return (
-    <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput style={style ?? [styles.input, error ? styles.inputError : null]} {...input} />
-      {error && <Text style={styles.fieldError}>{error}</Text>}
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#fff' },
-  flex: { flex: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 },
-  step: { fontSize: 14, color: '#555', paddingHorizontal: 16, paddingTop: 16 },
-  form: { padding: 24, gap: 16 },
-  exerciseRow: { gap: 8 },
-  exerciseName: { fontSize: 18, fontWeight: '600', color: '#111' },
-  field: { gap: 4 },
-  label: { fontSize: 14, color: '#333' },
-  hint: { fontSize: 13, color: '#555' },
-  weightRow: { flexDirection: 'row', gap: 8 },
-  signButton: {
-    width: 48,
-    borderWidth: 1,
-    borderColor: '#bbb',
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  signText: { fontSize: 20, color: '#1565c0' },
-  pressed: { backgroundColor: '#eee' },
-  input: {
-    borderWidth: 1,
-    borderColor: '#bbb',
-    borderRadius: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-  },
-  notes: { minHeight: 80, textAlignVertical: 'top' },
-  inputError: { borderColor: '#b00020' },
-  switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  fieldError: { fontSize: 13, color: '#b00020' },
-  error: { fontSize: 15, color: '#b00020', textAlign: 'center' },
-});

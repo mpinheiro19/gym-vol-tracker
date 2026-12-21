@@ -46,6 +46,7 @@ function Routes() {
               options={{ title: 'Hoje', headerRight: () => <HeaderLinks /> }}
             />
             <Stack.Screen name="sets/new" options={{ title: 'Registrar série' }} />
+            <Stack.Screen name="sets/[clientId]" options={{ title: 'Editar série' }} />
             <Stack.Screen name="profile" options={{ title: 'Perfil' }} />
             <Stack.Screen name="exercises/index" options={{ title: 'Exercícios' }} />
             <Stack.Screen name="exercises/[id]" options={{ title: 'Exercício' }} />

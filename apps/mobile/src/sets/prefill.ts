@@ -1,6 +1,18 @@
+import type { Exercise } from '@gymvol/api-client';
+
 import type { LocalSet, SetExerciseCopy } from '../local/types';
 import { formatKg, formatLoggedLoad, formatShortDate } from './format';
 import { EMPTY_SET_FORM, type SetFormValues } from './setForm';
+
+/** The exercise fields a set copies, from the catalog. */
+export function exerciseCopy(exercise: Exercise): SetExerciseCopy {
+  return {
+    id: exercise.id,
+    name: exercise.name,
+    load_type: exercise.load_type,
+    is_active: exercise.is_active,
+  };
+}
 
 /** The exercise fields a set copies, from a set already on the device. */
 export function exerciseCopyOf(set: LocalSet): SetExerciseCopy {
