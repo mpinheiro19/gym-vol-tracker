@@ -37,9 +37,19 @@ def _b64(raw: str) -> str:
         _b64("v1|2026-01-01T00:00:00|1"),
         _b64("v1|2026-01-01T00:00:00+00:00|one"),
         _b64("v1|2026-01-01T00:00:00+00:00|1|2"),
+        _b64("v1|2026-01-01T00:00:00+00:00|0"),
+        _b64("v1|2026-01-01T00:00:00+00:00|-1"),
+        _b64(f"v1|2026-01-01T00:00:00+00:00|{2**63}"),
+        _b64("v1|2026-01-01T00:00:00+00:00|99999999999999999999"),
         base64.urlsafe_b64encode(b"\xff\xfe").decode(),
     ],
 )
 def test_invalid_cursors(value: str) -> None:
     with pytest.raises(InvalidCursorError):
         decode_cursor(value)
+
+
+def test_largest_bigint_id_is_accepted() -> None:
+    value = encode_cursor(Cursor(datetime(2026, 1, 1, tzinfo=UTC), 2**63 - 1))
+
+    assert decode_cursor(value).id == 2**63 - 1

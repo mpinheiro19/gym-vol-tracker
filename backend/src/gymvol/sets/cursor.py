@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 _VERSION = "v1"
+# Range of the bigint primary key: an id outside it would fail in the query with a 500.
+_MAX_ID = 2**63 - 1
 
 
 class InvalidCursorError(ValueError):
@@ -38,6 +40,9 @@ def decode_cursor(value: str) -> Cursor:
         server_updated_at = datetime.fromisoformat(stamp)
         if server_updated_at.tzinfo is None:
             raise InvalidCursorError(value)
-        return Cursor(server_updated_at, int(set_id))
+        cursor_id = int(set_id)
+        if not 1 <= cursor_id <= _MAX_ID:
+            raise InvalidCursorError(value)
+        return Cursor(server_updated_at, cursor_id)
     except (binascii.Error, UnicodeDecodeError, ValueError) as exc:
         raise InvalidCursorError(value) from exc

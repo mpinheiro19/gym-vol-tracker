@@ -127,7 +127,15 @@ def test_no_sets_at_all(db_client: TestClient, headers: dict[str, str]) -> None:
     assert body == {"sets": [], "next_cursor": None, "has_more": False}
 
 
-@pytest.mark.parametrize("since", ["xyz", "djJ8MjAyNi0wMS0wMVQwMDowMDowMCswMDowMHwx"])
+# xyz; a v2 cursor; an id beyond bigint (QA round 1, finding 2: it answered 500).
+@pytest.mark.parametrize(
+    "since",
+    [
+        "xyz",
+        "djJ8MjAyNi0wMS0wMVQwMDowMDowMCswMDowMHwx",
+        "djF8MjAyNi0wMS0wMVQwMDowMDowMCswMDowMHw5OTk5OTk5OTk5OTk5OTk5OTk5OQ",
+    ],
+)
 def test_invalid_since(db_client: TestClient, headers: dict[str, str], since: str) -> None:
     response = _changes(db_client, headers, since=since)
 
