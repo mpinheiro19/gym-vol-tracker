@@ -1,7 +1,10 @@
 import {
   formatClock,
   formatDayTitle,
+  formatDate,
   formatKg,
+  formatLoggedLoad,
+  formatShortDate,
   formatSetLoad,
   localDayBounds,
   localIsoDate,
@@ -71,5 +74,21 @@ describe('local day', () => {
     expect(end).toEqual(new Date(2026, 11, 21));
     expect(localIsoDate(now)).toBe('2026-12-20');
     expect(localIsoDate(new Date(2027, 0, 1, 0, 0))).toBe('2027-01-01');
+  });
+});
+
+describe('formatLoggedLoad and dates (slice 005)', () => {
+  test('never shows the effective load', () => {
+    expect(
+      formatLoggedLoad({ exercise: { load_type: 'bodyweight' }, weight_kg: 10, reps: 8 }),
+    ).toBe('+10 kg × 8');
+    expect(formatLoggedLoad({ exercise: { load_type: 'external' }, weight_kg: 60, reps: 10 })).toBe(
+      '60 kg × 10',
+    );
+  });
+
+  test('formatShortDate and formatDate on the device clock', () => {
+    expect(formatShortDate(new Date(2026, 11, 8, 23, 59))).toBe('08/12');
+    expect(formatDate(new Date(2026, 0, 2))).toBe('02/01/2026');
   });
 });

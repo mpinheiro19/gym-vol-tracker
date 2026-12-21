@@ -1,10 +1,12 @@
 import type { SetIn } from '@gymvol/api-client';
 
 import type { SqlDriver, SqlExecutor, SqlValue } from '../db/driver';
+import { nextVersionAt } from '../sets/versioning';
+import type { SetFormInput } from '../sets/setForm';
 import { mergeDecision } from '../sync/merge';
 import { setMeta } from './meta';
 import { normalizePayload, upsertOutbox } from './outbox';
-import type { LocalSet, ServerSet, SetExerciseCopy } from './types';
+import { isoUtc, type LocalSet, type ServerSet, type SetExerciseCopy } from './types';
 
 interface SetRow extends Omit<LocalSet, 'exercise_is_active' | 'is_warmup' | 'pushed'> {
   exercise_is_active: number;
@@ -95,6 +97,96 @@ export async function recordSet(
     await upsertOutbox(tx, version, now);
   });
   return set;
+}
+
+function payloadOf(set: LocalSet): SetIn {
+  return {
+    client_id: set.client_id,
+    exercise_id: set.exercise_id,
+    weight_kg: set.weight_kg,
+    reps: set.reps,
+    is_warmup: set.is_warmup,
+    notes: set.notes,
+    performed_at: set.performed_at,
+    updated_at: set.updated_at,
+    ...(set.deleted_at ? { deleted_at: set.deleted_at } : {}),
+  };
+}
+
+/**
+ * Writes a new version of an existing set and queues it, in one transaction (slice 005). The
+ * outbox entry keeps its position and loses any refusal. The set shows as pending until the push;
+ * server_id, pushed and server_updated_at are kept.
+ */
+async function saveVersion(
+  driver: SqlDriver,
+  clientId: string,
+  now: Date,
+  change: (set: LocalSet, updatedAt: string) => LocalSet,
+): Promise<LocalSet | null> {
+  return driver.transaction(async (tx) => {
+    const current = await getSet(tx, clientId);
+    if (!current || current.deleted_at !== null) return null;
+    const next: LocalSet = {
+      ...change(current, nextVersionAt(current.updated_at, now)),
+      sync_state: 'pending',
+      error_code: null,
+      effective_load_kg: null,
+    };
+    await writeSet(tx, next);
+    await upsertOutbox(tx, payloadOf(next), now);
+    return next;
+  });
+}
+
+export interface SetEdit {
+  exercise: SetExerciseCopy;
+  input: SetFormInput;
+  /** ISO 8601. */
+  performed_at: string;
+}
+
+/**
+ * Edits a set (US-2.4, D3): same client_id, a newer updated_at. Returns the new version, or null
+ * (nothing written) if the set does not exist or was deleted.
+ */
+export async function editSet(
+  driver: SqlDriver,
+  clientId: string,
+  edit: SetEdit,
+  now: Date = new Date(),
+): Promise<LocalSet | null> {
+  return saveVersion(driver, clientId, now, (set, updatedAt) => ({
+    ...set,
+    exercise_id: edit.exercise.id,
+    exercise_name: edit.exercise.name,
+    load_type: edit.exercise.load_type,
+    exercise_is_active: edit.exercise.is_active,
+    weight_kg: edit.input.weight_kg,
+    reps: edit.input.reps,
+    is_warmup: edit.input.is_warmup,
+    notes: edit.input.notes,
+    performed_at: isoUtc(edit.performed_at),
+    updated_at: updatedAt,
+  }));
+}
+
+/**
+ * Deletes a set (US-2.4, D4): always a tombstone (deleted_at = updated_at), pending, refused or
+ * synced. The row stays on the device with deleted_at, so a pull does not bring it back. Returns
+ * false (nothing written) if the set does not exist or was already deleted.
+ */
+export async function deleteSet(
+  driver: SqlDriver,
+  clientId: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const deleted = await saveVersion(driver, clientId, now, (set, updatedAt) => ({
+    ...set,
+    updated_at: updatedAt,
+    deleted_at: updatedAt,
+  }));
+  return deleted !== null;
 }
 
 /** The set as the server has it, marked as synced. */
@@ -195,4 +287,51 @@ export async function hasLocalData(db: SqlExecutor): Promise<boolean> {
     'SELECT EXISTS (SELECT 1 FROM sets) OR EXISTS (SELECT 1 FROM outbox) AS found',
   );
   return row?.found === 1;
+}
+
+/**
+ * The set the "Registrar série" form is prefilled from (RF-B2, D2): the latest working set of the
+ * exercise, any day; without one, the latest warm-up. Deleted and refused sets are left out
+ * (plan P4); pending ones count.
+ */
+export async function lastSetForPrefill(
+  db: SqlExecutor,
+  exerciseId: number,
+): Promise<LocalSet | null> {
+  const row = await db.first<SetRow>(
+    `SELECT * FROM sets
+     WHERE exercise_id = ? AND deleted_at IS NULL AND sync_state <> 'error'
+     ORDER BY is_warmup, performed_at DESC, rowid DESC LIMIT 1`,
+    [exerciseId],
+  );
+  return row ? fromRow(row) : null;
+}
+
+export const HISTORY_PAGE = 50;
+
+export interface HistoryCursor {
+  performed_at: string;
+  client_id: string;
+}
+
+/**
+ * Sets of one exercise, newest first, without deleted ones; pending and refused sets included
+ * (RF-B4, D6). Keyset pages: pass the last row loaded as `before` (plan P5).
+ */
+export async function exerciseHistory(
+  db: SqlExecutor,
+  exerciseId: number,
+  options: { before?: HistoryCursor; limit?: number } = {},
+): Promise<LocalSet[]> {
+  const { before, limit = HISTORY_PAGE } = options;
+  const after = before ? 'AND (performed_at, client_id) < (?, ?)' : '';
+  const params: SqlValue[] = before
+    ? [exerciseId, before.performed_at, before.client_id, limit]
+    : [exerciseId, limit];
+  const rows = await db.all<SetRow>(
+    `SELECT * FROM sets WHERE exercise_id = ? AND deleted_at IS NULL ${after}
+     ORDER BY performed_at DESC, client_id DESC LIMIT ?`,
+    params,
+  );
+  return rows.map(fromRow);
 }
