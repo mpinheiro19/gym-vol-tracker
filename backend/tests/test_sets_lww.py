@@ -10,7 +10,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine
 
 from gymvol.catalog.seed import SeedResult
-from gymvol.models import User
+from gymvol.models import DEFAULT_TIMEZONE, User
+from gymvol.sets.service import today
 from tests.sets_support import exercise_id, owner_headers, set_item, stored_sets, sync
 
 T = datetime.now(UTC).replace(microsecond=0) - timedelta(hours=1)
@@ -42,7 +43,9 @@ def _status(response: Any) -> str:
 
 
 def _day(client: TestClient, headers: dict[str, str]) -> list[str]:
-    response = client.get("/sets/day", params={"date": T.date().isoformat()}, headers=headers)
+    # The day of T in the profile time zone, not in UTC: they differ from 00:00 to 03:00 UTC.
+    day = today(DEFAULT_TIMEZONE, T).isoformat()
+    response = client.get("/sets/day", params={"date": day}, headers=headers)
     assert response.status_code == 200
     return [s["client_id"] for s in response.json()["sets"]]
 
