@@ -94,6 +94,8 @@ Nota do ambiente: o Postgres local estava parado e sem o papel `gymvol`. O QA in
 
 | # | Ação | Commit / justificativa |
 |---|---|---|
-| 1 | | |
-| 2 | | |
-| 3 | | |
+| 1 | Corrigido | `0e1f029`: fila única em JS (`src/db/serial.ts`) para todo acesso ao banco, comandos avulsos e transações. O `expoDriver` usa uma conexão só, com `BEGIN`/`COMMIT` dentro da fila, no lugar do `withExclusiveTransactionAsync`. O `nodeDriver` passou a ter a mesma semântica. Comentários do `driver.ts` e do `expoDriver.ts` ajustados (chamar o driver dentro de uma transação esperaria para sempre: use o `tx`). Testes novos: `serial.test.ts` (ordem e falha que não para a fila) e, em `repository.test.ts`, `recordSet` + `mergeServerSets` + `markSynced` + `setMeta` ao mesmo tempo, e um comando enfileirado durante uma transação que roda depois dela. O "Descartar" mostra "Não foi possível descartar" se falhar. `expo export --platform android` sem erros |
+| 2 | Corrigido | `ddeab56`: `decode_cursor` recusa `id` fora de `1..2**63-1` com `InvalidCursorError` (`422 invalid_cursor`). Casos `0`, `-1`, `2**63` e 20 dígitos em `test_set_cursor.py::test_invalid_cursors`, o maior `bigint` aceito, e o cursor do achado em `test_sets_changes.py::test_invalid_since` |
+| 3 | Corrigido | `0e1f029`: o `signOutWarning` separa as pendentes ("serão enviadas quando você entrar de novo") das recusadas ("foram recusadas pela API e continuam só no aparelho"). `summary.test.ts` ajustado |
+
+`make lint`, `make test` (315 no backend, 156 no JS) e `make check-client` passam localmente.

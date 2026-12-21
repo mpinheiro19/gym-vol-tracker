@@ -20,7 +20,7 @@
 - **Backend, perfil (O1):** `Profile` ganha `id` (somente leitura).
 - **Contrato:** cliente regenerado. `WorkoutSet` ganha `deleted_at` (sempre `null` no `GET /sets/day`), `SetIn` ganha `deleted_at`, `Profile` ganha `id`; `@gymvol/api-client` exporta `SetChanges`.
 - **App, banco local (ADR-0010):** `expo-sqlite` e `expo-network` instalados com `pnpm expo install` (o `expo-sqlite` entrou como plugin no `app.json`).
-  - `src/db/`: interface `SqlDriver` (`exec`, `run`, `all`, `first`, `transaction`), driver do `expo-sqlite` (WAL, `foreign_keys`, `withExclusiveTransactionAsync`) e `DatabaseProvider`, acima do `SessionProvider` (os dados sobrevivem à sessão). Migrations por `PRAGMA user_version`; a versão 1 cria `sets` (espelho local), `outbox`, `catalog` e `meta`.
+  - `src/db/`: interface `SqlDriver` (`exec`, `run`, `all`, `first`, `transaction`), driver do `expo-sqlite` (WAL, `foreign_keys`, uma conexão só) e `DatabaseProvider`, acima do `SessionProvider` (os dados sobrevivem à sessão). Todo acesso ao banco, comandos avulsos e transações, passa por uma fila em JS (`src/db/serial.ts`; QA rodada 1, achado 1). Migrations por `PRAGMA user_version`; a versão 1 cria `sets` (espelho local), `outbox`, `catalog` e `meta`.
   - Nos testes, um driver sobre o `node:sqlite` (`src/db/__tests__/nodeDriver.ts`) roda o SQL de verdade no Jest (P9). Precisa do Node 24 (`.nvmrc`, CI).
 - **App, repositório local (`src/local/`):** `recordSet` grava a série (`pending`) e a entrada da outbox numa transação; `upsertOutbox` (uma entrada por série, mesma posição; P6); `nextBatch` (até 100, sem as recusadas); `markSynced` (só tira da fila a versão enviada); `markRejected`; `recordFailure`; `discardRejected`; `mergeServerSets` (página e cursor na mesma transação); `daySets`; `pendingSummary`; `readCatalog`/`writeCatalog`; `getMeta`/`setMeta`. Todas as datas guardadas em ISO UTC com milissegundos.
 - **App, motor de sync (`src/sync/`, lógica pura):**
@@ -36,7 +36,7 @@
   - Catálogo: o cache aparece primeiro, e a API atualiza quando há rede. Offline com cache não mostra erro; sem cache e sem rede, a mensagem e "Tentar novamente" de antes.
   - Sessão (D6): o `id` do perfil é conferido com `meta.owner_user_id` antes do primeiro ciclo de cada login. Dados de outro usuário → nada é enviado nem baixado, e "Hoje" mostra o aviso. "Sair" com pendências pede confirmação com a contagem; nada local é apagado.
 - **Documentos:** PRD v1.8 (critério da US-3.3, nota na US-2.1), README (modo offline, estrutura, rotas), `STATUS.md`.
-- **Testes:** 309 no backend (51 novos) e 152 no JS (67 novos).
+- **Testes:** 315 no backend (57 novos) e 156 no JS (71 novos).
 
 ## Critérios de aceite
 
@@ -78,7 +78,7 @@ Antes: `make install` (o app ganhou `expo-sqlite` e `expo-network`) e reiniciar 
 8. **Carga efetiva depois de mudar o perfil:** mudar o peso para 75 kg → voltar a "Hoje" com rede → as barras fixas mostram os valores novos. Voltar a 80 kg.
 9. **Reinstalação (pull):** limpar os dados do Expo Go (Configurações do Android → Apps → Expo Go → Armazenamento → Limpar dados), abrir o projeto e entrar → "Hoje" mostra as séries do dia. Modo avião e reabrir → as séries continuam lá.
 10. **Catálogo offline:** depois do passo 1, modo avião e reabrir → "Registrar série" abre o seletor com a busca, e "Exercícios" mostra a lista e o detalhe. O caso "sem cache e sem rede" é difícil de provocar no aparelho, porque o login já precisa da API e o app baixa o catálogo logo depois dele. Ele está coberto pelo `catalogState.test.ts`, e a mensagem e o "Tentar novamente" são os mesmos do slice 002.
-11. **Sessão (D6):** com 2 pendências (API parada), "Perfil" → "Sair" → o aviso "2 séries ainda não foram enviadas…"; confirmar → login. Subir a API e entrar com o mesmo usuário → enviadas. Sessão expirada (`ACCESS_TOKEN_TTL_MINUTES=1` e `make set-password`, como no slice 001) com pendências → volta ao login; entrar de novo → enviadas, nada perdido.
+11. **Sessão (D6):** com 2 pendências (API parada), "Perfil" → "Sair" → o aviso "2 séries ainda não foram enviadas…" (uma série recusada aparece à parte: "… foi recusada pela API e continua só no aparelho"); confirmar → login. Subir a API e entrar com o mesmo usuário → enviadas. Sessão expirada (`ACCESS_TOKEN_TTL_MINUTES=1` e `make set-password`, como no slice 001) com pendências → volta ao login; entrar de novo → enviadas, nada perdido.
 12. Rodar o passo 2 do roteiro do slice 003 (registro online comum) para confirmar que nada regrediu. O passo 5 do roteiro do 003 mudou: a recusa da assistência agora aparece em "Hoje" (passo 7 acima), não no formulário.
 
 ## Desvios do plano
@@ -88,6 +88,7 @@ Antes: `make install` (o app ganhou `expo-sqlite` e `expo-network`) e reiniciar 
 - **Seletor de exercícios:** passa a recarregar o catálogo toda vez que abre (antes, só sem dados ou com erro). Com cache, a lista fica na tela e a atualização é silenciosa.
 - **`setFieldErrors`:** o plan dizia que o formulário continuaria a usá-lo na validação local. O formulário só usa o `parseSetForm`, então o `setFieldErrors` ficou sem uso no app. Mantido, com os testes, para uma tela que volte a mostrar erros da API por campo.
 - **Arquivos de teste:** os testes de LWW e tombstone do backend ficaram em `test_sets_lww.py` (novo), e não em `test_sets_sync.py`. Os do repositório local ficaram num arquivo só (`repository.test.ts`), com fixtures em `src/local/__tests__/fixtures.ts`. O motor é testado com uma API falsa (`src/sync/__tests__/fakeServer.ts`).
+- **Driver do `expo-sqlite`:** o plan previa o `withExclusiveTransactionAsync`. Ele abre uma conexão nova por transação, e uma escrita concorrente falha com `database is locked` (QA rodada 1, achado 1). O driver passou a usar uma conexão só, com todo acesso numa fila em JS.
 - **Conferência no Expo Go na tarefa 4:** não feita neste ambiente (sem aparelho). Ficou para o roteiro do dono; o `expo export --platform android` passou.
 
 ## Dívidas técnicas criadas
@@ -101,7 +102,7 @@ Antes: `make install` (o app ganhou `expo-sqlite` e `expo-network`) e reiniciar 
 - **Última série de um exercício (repetir, histórico):** está no SQLite, em `sets`, por `exercise_id` e `performed_at`, sem as excluídas: `SELECT * FROM sets WHERE exercise_id = ? AND deleted_at IS NULL ORDER BY performed_at DESC LIMIT 1`. O espelho tem o histórico inteiro depois do primeiro pull.
 - **Carga efetiva:** só o servidor calcula. No aparelho é cache (`effective_load_kg`), nulo nas séries pendentes. Nunca calcule no app (ADR-0004).
 - **Série recusada com `server_id`** (uma edição recusada, no 005): o "Descartar" de hoje só vale para séries que nunca chegaram ao servidor (`discardRejected` recusa as outras). O 005 precisa decidir o que oferecer nesse caso, por exemplo "Desfazer edição" com um pull da versão do servidor.
-- **Testes do app com SQL real:** `createTestDriver()` de `src/db/__tests__/nodeDriver.ts` + `migrate(db)`. `db.failNext('<trecho do SQL>')` força um erro para testar rollback. Precisa do Node 24.
+- **Testes do app com SQL real:** `createTestDriver()` de `src/db/__tests__/nodeDriver.ts` + `migrate(db)`. `db.failNext('<trecho do SQL>')` força um erro para testar rollback. Precisa do Node 24. Os dois drivers enfileiram todo acesso: dentro de `driver.transaction(async (tx) => …)`, use só o `tx`, porque chamar o `driver` ali esperaria para sempre.
 - **Datas:** tudo que entra no SQLite passa por `isoUtc` (ou `normalizePayload`), para as datas compararem como texto.
 
 ## Checklist do DoD (ADR-0012 + ADR-0013)
