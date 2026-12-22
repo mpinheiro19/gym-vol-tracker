@@ -30,6 +30,26 @@ export function formatSetLoad(set: LoadFields): string {
   return `${load} · ${formatKg(set.effective_load_kg)} kg efetivos`;
 }
 
+/**
+ * The load as logged, never the effective load: "60 kg × 10", "+10 kg × 8", "−20 kg × 6"
+ * (slice 005, D7). Used where the cached effective load may be stale (history, prefill).
+ */
+export function formatLoggedLoad(set: Pick<LoadFields, 'weight_kg' | 'reps' | 'exercise'>): string {
+  return formatSetLoad({ ...set, effective_load_kg: null });
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** "DD/MM" on the device clock. */
+export function formatShortDate(date: Date): string {
+  return `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}`;
+}
+
+/** "DD/MM/AAAA" on the device clock. */
+export function formatDate(date: Date): string {
+  return `${formatShortDate(date)}/${date.getFullYear()}`;
+}
+
 /** "HH:MM" on the device clock. */
 export function formatClock(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');

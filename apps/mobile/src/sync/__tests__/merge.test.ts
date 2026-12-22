@@ -8,6 +8,7 @@ function local(fields: Partial<LocalSet>): LocalSet {
   return {
     client_id: 'a',
     server_id: null,
+    pushed: false,
     exercise_id: 1,
     exercise_name: 'Supino',
     load_type: 'external',

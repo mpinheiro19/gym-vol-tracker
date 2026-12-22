@@ -66,7 +66,8 @@ type Sent = Pick<OutboxEntry, 'client_id' | 'updated_at'>;
 
 /**
  * The server has these versions (applied or ignored). An entry leaves the queue only if it still
- * carries the version that was sent: a change made during the push stays queued (P6).
+ * carries the version that was sent: a change made during the push stays queued (P6). Either
+ * way the set is marked as pushed (slice 005, plan P3).
  */
 export async function markSynced(db: SqlExecutor, sent: Sent[]): Promise<void> {
   for (const item of sent) {
@@ -75,9 +76,13 @@ export async function markSynced(db: SqlExecutor, sent: Sent[]): Promise<void> {
       item.updated_at,
     ]);
     if (removed.changes > 0) {
-      await db.run("UPDATE sets SET sync_state = 'synced', error_code = NULL WHERE client_id = ?", [
-        item.client_id,
-      ]);
+      await db.run(
+        "UPDATE sets SET sync_state = 'synced', error_code = NULL, pushed = 1 WHERE client_id = ?",
+        [item.client_id],
+      );
+    } else {
+      // A newer version is queued, but the one sent did reach the server (plan P3).
+      await db.run('UPDATE sets SET pushed = 1 WHERE client_id = ?', [item.client_id]);
     }
   }
 }

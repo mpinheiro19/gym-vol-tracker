@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 import type { SqlDriver, SqlExecutor, SqlValue } from '../driver';
 import { createSerialQueue } from '../serial';
+import { runTransaction } from '../transaction';
 
 /** In-memory SQLite for the tests, behind the same interface as expo-sqlite. */
 export interface TestDriver extends SqlDriver {
@@ -59,17 +60,21 @@ export function createTestDriver(): TestDriver {
     all: <T>(sql: string, params?: SqlValue[]) => enqueue(() => exec.all<T>(sql, params)),
     first: <T>(sql: string, params?: SqlValue[]) => enqueue(() => exec.first<T>(sql, params)),
     transaction<T>(task: (tx: SqlExecutor) => Promise<T>): Promise<T> {
-      return enqueue(async () => {
-        db.exec('BEGIN');
-        try {
-          const result = await task(exec);
-          db.exec('COMMIT');
-          return result;
-        } catch (err) {
-          db.exec('ROLLBACK');
-          throw err;
-        }
-      });
+      // BEGIN, COMMIT and ROLLBACK go through check(), so failNext('ROLLBACK') works.
+      const statement = (sql: string) => async () => {
+        check(sql);
+        db.exec(sql);
+      };
+      return enqueue(() =>
+        runTransaction(
+          {
+            begin: statement('BEGIN'),
+            commit: statement('COMMIT'),
+            rollback: statement('ROLLBACK'),
+          },
+          () => task(exec),
+        ),
+      );
     },
     failNext(fragment) {
       failing = fragment;

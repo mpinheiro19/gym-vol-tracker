@@ -1,6 +1,6 @@
 # PRD — Workout Volume Tracker
 
-**Status:** Finalizado — discovery de produto (v1.8)
+**Status:** Finalizado — discovery de produto (v1.9)
 **Data:** 20/12/2026
 **Substitui:** [`draft_de_produto_e_arquitetura_workout_volume_tracker.md`](draft_de_produto_e_arquitetura_workout_volume_tracker.md) (v0.1)
 **Escopo deste documento:** produto, regras de negócio, MVP, roadmap e backlog das Fases 0 e 1. As decisões técnicas estão em [`specs/adr/`](../adr/README.md) (seção 11). Infraestrutura e cloud serão decididas na atividade técnica **SPIKE-01**.
@@ -117,9 +117,11 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
 - RF-B1: Registrar uma série com exercício, `weight_kg` (decimal), `reps` (inteiro ≥ 1), `performed_at` (padrão: agora), `is_warmup` (padrão: falso) e `notes` opcional (≤ 300 caracteres `[Premissa]`). O significado de `weight_kg` depende do exercício:
   - **externo:** a carga, ≥ 0. Para halteres e unilaterais, é o peso de **um lado**, e as reps também são de um lado.
   - **peso corporal:** a **sobrecarga**. `0` = só o corpo; positivo = lastro; negativo = assistência, que deve ser menor que o peso corporal.
-- RF-B2: "Repetir última série" e pré-preenchimento com a última carga e reps do exercício.
-- RF-B3: Editar e excluir séries; a exclusão é *soft delete* (`deleted_at`) para propagar pelo sync.
-- RF-B4: Listar as séries do dia e o histórico por exercício. A lista do dia foi entregue no slice 003; o histórico por exercício entra no slice 005 (decisão D5 do slice 003).
+- RF-B2: "Repetir" uma série e pré-preenchimento com a última carga e reps do exercício (slice 005):
+  - "Repetir" preenche o formulário de registro com o exercício, a carga, as reps e o aquecimento da série, com a nota vazia; nada é salvo antes de "Salvar" (decisão D1 do slice 005);
+  - ao escolher um exercício, carga e reps vêm da **última série de trabalho** dele no aparelho, de qualquer dia; sem nenhuma, da última de aquecimento; sem nenhuma, os campos ficam vazios. O aquecimento vem desligado e a nota vazia. Séries excluídas e recusadas pela API não contam (decisão D2 do slice 005).
+- RF-B3: Editar e excluir séries; a exclusão é *soft delete* (`deleted_at`) para propagar pelo sync. A edição muda carga, reps, aquecimento, nota, exercício, data e hora (slice 005).
+- RF-B4: Listar as séries do dia e o histórico por exercício. A lista do dia foi entregue no slice 003, e o histórico por exercício no slice 005, no detalhe do exercício, com a carga como registrada (decisões D6 e D7 do slice 005).
 
 **RF-C — Sincronização offline**
 - RF-C1: Toda série recebe um `client_id` (UUID v4) gerado no dispositivo.
@@ -366,10 +368,12 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
   - Quando salvo, então a série aparece na lista do dia imediatamente, mesmo offline (o "mesmo offline" foi entregue no slice 004).
 - **US-2.2 (S):** Como usuário, quero repetir a última série com um toque, para registrar séries iguais rapidamente.
   - Dado um exercício com uma série registrada, quando toco em "Repetir", então uma nova série com a mesma carga e reps é salva em ≤ 3 toques no total.
+  - Detalhe (slice 005, D1): "Repetir" fica em cada série de "Hoje" e abre o formulário preenchido com ela; o usuário pode ajustar os campos antes de "Salvar", e nada é gravado sem "Salvar". Uma série igual leva 2 toques a partir de "Hoje".
 - **US-2.3 (S):** Como usuário, quero marcar uma série como aquecimento, para que ela não conte nas métricas.
   - Dada uma série com `is_warmup = true`, então ela aparece no histórico mas não entra em séries nem tonelagem.
 - **US-2.4 (M):** Como usuário, quero editar e excluir séries, para corrigir erros.
   - Quando excluo, então a série some da UI e é enviada ao backend com `deleted_at` preenchido; as métricas da semana são recalculadas.
+  - Nota (slice 005): a exclusão e o envio com `deleted_at` foram entregues no slice 005. As métricas só existem a partir do slice 006, que verifica o recálculo (RF-D4). Uma série excluída não passa pela regra da carga na API, para que uma série cuja edição foi recusada possa ser excluída (decisão D5 do slice 005).
 - **US-2.5 (S):** Como usuário, quero registrar exercícios de peso corporal informando só a sobrecarga, para não ter que somar meu peso à mão.
   - Dado o perfil com 80 kg e "Barra fixa" com sobrecarga `+10`, então a carga efetiva é 90 kg.
   - Com `0`, a carga efetiva é 80 kg. Com `−20` (assistido), é 60 kg.
@@ -467,4 +471,5 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 | v1.5 | 20/12/2026 | Seção 10: `user_id` vale para as tabelas de dados do usuário; o catálogo é global e não tem `user_id` (esclarecimento, sem mudança de requisito; lacuna apontada pela spec do slice 002) |
 | v1.6 | 20/12/2026 | Seção 10: `exercises` ganha o `slug`, chave estável do seed do catálogo (decisão D3 do slice 002, ADR-0017); seção 15: seed inicial do catálogo feito |
 | v1.8 | 20/12/2026 | Slice 004: critério de aceite da US-3.3 (indicador de pendências, com as séries recusadas à parte; decisão D1 do slice); nota no critério da US-2.1 (o "mesmo offline" entregue no 004) |
+| v1.9 | 21/12/2026 | Slice 005: RF-B2 com as regras do "Repetir" (preenche o formulário, D1) e do pré-preenchimento (D2); RF-B3 com os campos da edição; RF-B4 com o histórico por exercício entregue; detalhe no critério da US-2.2 e nota na US-2.4 sobre as métricas (slice 006) e o tombstone sem a regra da carga (D5) |
 | v1.7 | 20/12/2026 | Slice 003: seção 10 com `server_updated_at`, `reps >= 1` e a FK `RESTRICT` de `workout_sets`; seção 9 troca o `server_received_at` pelo `server_updated_at` (P8 do plan); RF-B4 dividido entre a lista do dia (003) e o histórico por exercício (005, decisão D5) |

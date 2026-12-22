@@ -115,7 +115,16 @@ export default function TodayScreen() {
         <FlatList
           data={sets}
           keyExtractor={(item) => item.client_id}
-          renderItem={({ item }) => <SetRow set={item} onDiscard={() => discard(item)} />}
+          renderItem={({ item }) => (
+            <SetRow
+              set={item}
+              onEdit={() => router.push(`/sets/${item.client_id}`)}
+              onRepeat={() =>
+                router.push({ pathname: '/sets/new', params: { repeat: item.client_id } })
+              }
+              onDiscard={() => discard(item)}
+            />
+          )}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           ListEmptyComponent={<Text style={styles.empty}>Nenhuma série hoje.</Text>}
         />
@@ -124,25 +133,58 @@ export default function TodayScreen() {
   );
 }
 
-function SetRow({ set, onDiscard }: { set: LocalSet; onDiscard(): void }) {
+function SetRow({
+  set,
+  onEdit,
+  onRepeat,
+  onDiscard,
+}: {
+  set: LocalSet;
+  onEdit(): void;
+  onRepeat(): void;
+  onDiscard(): void;
+}) {
   const load = formatSetLoad({ ...set, exercise: { load_type: set.load_type } });
+  const refused = set.sync_state === 'error';
   return (
-    <View style={styles.row}>
+    <Pressable
+      onPress={onEdit}
+      accessibilityRole="button"
+      accessibilityLabel={`Editar série de ${set.exercise_name}`}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
       <View style={styles.rowHeader}>
         <Text style={styles.exercise}>{set.exercise_name}</Text>
         <Text style={styles.time}>{formatClock(new Date(set.performed_at))}</Text>
       </View>
-      <Text style={styles.load}>{load}</Text>
+      <View style={styles.loadRow}>
+        <Text style={styles.load}>{load}</Text>
+        {/* Not on refused sets: it would repeat a value the API does not take (D1). */}
+        {!refused && (
+          <Pressable
+            onPress={onRepeat}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={`Repetir série de ${set.exercise_name}`}
+            style={({ pressed }) => [styles.repeat, pressed && styles.pressed]}
+          >
+            <Text style={styles.repeatText}>Repetir</Text>
+          </Pressable>
+        )}
+      </View>
       {set.is_warmup && <Text style={styles.warmup}>Aquecimento</Text>}
       {set.notes && <Text style={styles.notes}>{set.notes}</Text>}
       {set.sync_state === 'pending' && <Text style={styles.pending}>Pendente</Text>}
-      {set.sync_state === 'error' && (
+      {refused && (
         <View style={styles.rejected}>
           <Text style={styles.error}>Não enviada · {setErrorMessage(set.error_code)}</Text>
-          {set.server_id === null && <Button title="Descartar" onPress={onDiscard} />}
+          {/* Only a set that no version of reached the server (plan P3); else edit or delete. */}
+          {set.server_id === null && !set.pushed && (
+            <Button title="Descartar" onPress={onDiscard} />
+          )}
         </View>
       )}
-    </View>
+    </Pressable>
   );
 }
 
@@ -160,7 +202,16 @@ const styles = StyleSheet.create({
   rowHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   exercise: { fontSize: 16, color: '#111', flexShrink: 1 },
   time: { fontSize: 13, color: '#555' },
-  load: { fontSize: 15, color: '#222' },
+  loadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  load: { fontSize: 15, color: '#222', flexShrink: 1 },
+  repeat: {
+    borderWidth: 1,
+    borderColor: '#1565c0',
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  repeatText: { fontSize: 14, color: '#1565c0', fontWeight: '600' },
   warmup: { fontSize: 13, color: '#8a5a00', fontWeight: '600' },
   notes: { fontSize: 13, color: '#555', fontStyle: 'italic' },
   pending: { fontSize: 13, color: '#8a5a00' },

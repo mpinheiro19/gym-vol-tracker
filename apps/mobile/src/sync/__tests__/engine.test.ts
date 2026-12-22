@@ -3,7 +3,18 @@ import { migrate } from '../../db/migrations';
 import { at, BENCH, payload, PULL_UP } from '../../local/__tests__/fixtures';
 import { getMeta, setMeta } from '../../local/meta';
 import { nextBatch, outboxEntry, upsertOutbox } from '../../local/outbox';
-import { daySets, getSet, hasLocalData, pendingSummary, recordSet } from '../../local/sets';
+import {
+  daySets,
+  deleteSet,
+  discardRejected,
+  editSet,
+  getSet,
+  hasLocalData,
+  mergeServerSets,
+  pendingSummary,
+  recordSet,
+  type SetEdit,
+} from '../../local/sets';
 import { createSyncEngine, type Gate, type Schedule, type SyncEngine } from '../engine';
 import { FakeServer } from './fakeServer';
 
@@ -261,4 +272,131 @@ test('listeners hear about changes', async () => {
   await engine.run('saved');
 
   expect(listener).toHaveBeenCalled();
+});
+
+// Slice 005: edits and deletes are new versions in the outbox.
+
+function change(fields: Partial<SetEdit['input']> = {}, exercise = BENCH): SetEdit {
+  return {
+    exercise,
+    input: { weight_kg: 60, reps: 10, is_warmup: false, notes: null, ...fields },
+    performed_at: at(0),
+  };
+}
+
+test('edited twice before the sync: one push with one item, the last version', async () => {
+  server.mode = { kind: 'down' };
+  const [item] = await logOffline(1);
+  await editSet(db, item.client_id, change({ reps: 8 }), new Date(at(1)));
+  await editSet(db, item.client_id, change({ reps: 6 }), new Date(at(2)));
+  server.pushes = [];
+
+  server.mode = { kind: 'up' };
+  expect(await engine.run('network')).toBe('done');
+
+  expect(server.pushes).toHaveLength(1);
+  expect(server.pushes[0]).toHaveLength(1);
+  expect(server.sets.size).toBe(1);
+  expect(server.sets.get(item.client_id)?.reps).toBe(6);
+});
+
+test('deleting a synced set sends the tombstone and the pull brings it back deleted', async () => {
+  const [item] = await logOffline(1);
+  await engine.run('saved');
+
+  await deleteSet(db, item.client_id, new Date(at(5)));
+  expect(await engine.run('saved')).toBe('done');
+
+  expect(server.sets.get(item.client_id)?.deleted_at).toBe(at(5));
+  expect(await getSet(db, item.client_id)).toMatchObject({
+    deleted_at: at(5),
+    sync_state: 'synced',
+  });
+  expect(await daySets(db, new Date(at(-60)), new Date(at(24 * 60)))).toEqual([]);
+});
+
+test('deleted before its first push: the server gets one set, already deleted', async () => {
+  server.mode = { kind: 'down' };
+  const [item] = await logOffline(1);
+  await deleteSet(db, item.client_id, new Date(at(5)));
+
+  server.mode = { kind: 'up' };
+  await engine.run('network');
+
+  expect(server.sets.size).toBe(1);
+  expect(server.sets.get(item.client_id)?.deleted_at).toBe(at(5));
+});
+
+test('a refused set fixed by an edit syncs, and the errors go back to 0', async () => {
+  const bad = payload({ exercise_id: PULL_UP.id, weight_kg: -80 });
+  await recordSet(db, bad, PULL_UP);
+  await engine.run('saved');
+  expect(await pendingSummary(db)).toEqual({ pending: 0, errors: 1 });
+
+  await editSet(db, bad.client_id, change({ weight_kg: -20 }, PULL_UP), new Date(at(5)));
+  expect(await engine.run('saved')).toBe('done');
+
+  expect(await getSet(db, bad.client_id)).toMatchObject({ sync_state: 'synced', weight_kg: -20 });
+  expect(await pendingSummary(db)).toEqual({ pending: 0, errors: 0 });
+});
+
+test('a refused edit of a synced set cannot be discarded, but can be deleted (D5)', async () => {
+  const item = payload({ exercise_id: PULL_UP.id, weight_kg: -20 });
+  await recordSet(db, item, PULL_UP);
+  await engine.run('saved');
+
+  await editSet(db, item.client_id, change({ weight_kg: -85 }, PULL_UP), new Date(at(5)));
+  await engine.run('saved');
+  expect(await getSet(db, item.client_id)).toMatchObject({
+    sync_state: 'error',
+    error_code: 'assistance_exceeds_body_weight',
+    pushed: true,
+  });
+  expect(await discardRejected(db, item.client_id)).toBe(false);
+
+  await deleteSet(db, item.client_id, new Date(at(6)));
+  expect(await engine.run('saved')).toBe('done');
+
+  expect(server.sets.get(item.client_id)?.deleted_at).toBe(at(6));
+  expect(await getSet(db, item.client_id)).toMatchObject({
+    sync_state: 'synced',
+    deleted_at: at(6),
+  });
+  expect(await pendingSummary(db)).toEqual({ pending: 0, errors: 0 });
+});
+
+test('a pull with an older server version keeps the pending edit and delete', async () => {
+  const [edited, deleted] = await logOffline(2);
+  await engine.run('saved');
+  await editSet(db, edited.client_id, change({ reps: 3 }), new Date(at(5)));
+  await deleteSet(db, deleted.client_id, new Date(at(5)));
+  server.mode = { kind: 'down' };
+  expect(await engine.run('saved')).toBe('retry');
+
+  // The server still has the first versions: a day read (no cursor) brings them.
+  await mergeServerSets(db, [...server.sets.values()]);
+
+  expect(await getSet(db, edited.client_id)).toMatchObject({
+    reps: 3,
+    sync_state: 'pending',
+    server_id: server.sets.get(edited.client_id)?.id,
+  });
+  expect((await getSet(db, deleted.client_id))?.deleted_at).toBe(at(5));
+  expect(await nextBatch(db)).toHaveLength(2);
+});
+
+test('a delete during the push stays queued and reaches the server', async () => {
+  const [item] = await logOffline(1);
+  const realPush = server.push.bind(server);
+  server.push = async (batch) => {
+    const answer = await realPush(batch);
+    await deleteSet(db, item.client_id, new Date(at(9)));
+    server.push = realPush;
+    return answer;
+  };
+
+  await engine.run('saved');
+
+  expect(await outboxEntry(db, item.client_id)).toBeNull();
+  expect(server.sets.get(item.client_id)?.deleted_at).toBe(at(9));
 });

@@ -7,6 +7,11 @@ export interface LocalSet {
   client_id: string;
   /** Server id; null until the set comes back in a pull or a day read. */
   server_id: number | null;
+  /**
+   * Some version of the set reached the server (a push applied or ignored, or a read from it).
+   * "Descartar" only removes sets where this is false (slice 005, plan P3).
+   */
+  pushed: boolean;
   exercise_id: number;
   exercise_name: string;
   load_type: LoadType;

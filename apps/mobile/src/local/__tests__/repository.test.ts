@@ -38,6 +38,7 @@ describe('recordSet', () => {
 
     const set = await getSet(db, item.client_id);
     expect(set).toMatchObject({
+      pushed: false,
       exercise_name: BENCH.name,
       load_type: 'external',
       sync_state: 'pending',
@@ -123,7 +124,7 @@ describe('outbox', () => {
     await markSynced(db, [sent]);
 
     expect((await outboxEntry(db, item.client_id))?.updated_at).toBe(at(1));
-    expect((await getSet(db, item.client_id))?.sync_state).toBe('pending');
+    expect(await getSet(db, item.client_id)).toMatchObject({ sync_state: 'pending', pushed: true });
   });
 
   test('markSynced empties the queue and marks the set', async () => {
@@ -133,7 +134,7 @@ describe('outbox', () => {
     await markSynced(db, await nextBatch(db));
 
     expect(await nextBatch(db)).toEqual([]);
-    expect((await getSet(db, item.client_id))?.sync_state).toBe('synced');
+    expect(await getSet(db, item.client_id)).toMatchObject({ sync_state: 'synced', pushed: true });
     expect(await pendingSummary(db)).toEqual({ pending: 0, errors: 0 });
   });
 
@@ -172,6 +173,25 @@ describe('discardRejected', () => {
     expect(await getSet(db, pending.client_id)).not.toBeNull();
     expect(await getSet(db, synced.client_id)).not.toBeNull();
   });
+
+  test('refuses a refused set whose earlier version reached the server (plan P3)', async () => {
+    const item = payload();
+    await recordSet(db, item, BENCH);
+    await markSynced(db, await nextBatch(db));
+    const edit = { ...item, weight_kg: -5, updated_at: at(1) };
+    await upsertOutbox(db, edit);
+    await markRejected(db, { client_id: item.client_id, updated_at: at(1) }, 'x');
+    expect(await getSet(db, item.client_id)).toMatchObject({
+      server_id: null,
+      pushed: true,
+      sync_state: 'error',
+    });
+
+    expect(await discardRejected(db, item.client_id)).toBe(false);
+
+    expect(await getSet(db, item.client_id)).not.toBeNull();
+    expect(await outboxEntry(db, item.client_id)).not.toBeNull();
+  });
 });
 
 describe('mergeServerSets', () => {
@@ -182,6 +202,7 @@ describe('mergeServerSets', () => {
 
     expect(await getSet(db, item.client_id)).toMatchObject({
       server_id: 100,
+      pushed: true,
       load_type: 'bodyweight',
       effective_load_kg: 60,
       sync_state: 'synced',
@@ -224,6 +245,7 @@ describe('mergeServerSets', () => {
 
     expect(await getSet(db, item.client_id)).toMatchObject({
       server_id: 100,
+      pushed: true,
       weight_kg: 70,
       sync_state: 'pending',
     });

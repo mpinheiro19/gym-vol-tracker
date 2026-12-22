@@ -102,9 +102,13 @@ def _validate(
                     index, "exercise_id", UNKNOWN_EXERCISE, "exercise not found", item.exercise_id
                 )
             )
-        else:
+        elif item.deleted_at is None:
             # Inactive exercises are accepted: a set logged offline must not be lost because
             # the exercise was deactivated in the meantime.
+            # A tombstone skips the load rule (slice 005, D5): a deleted set counts in no metric
+            # (RF-D4), so its load need not be valid for the current profile, and a set whose
+            # edit was refused can still be deleted. A newer version without deleted_at
+            # (a restore) goes through every rule again.
             code = load_error(exercise.load_type, item.weight_kg, user.weight_kg)  # type: ignore[arg-type]
             if code is not None:
                 errors.append(
@@ -130,7 +134,9 @@ def sync_sets(session: Session, user: User, items: Sequence[SetItem]) -> list[Sy
     Idempotent by client_id. A set that does not exist yet is created; an existing one is
     replaced only if the item's updated_at is newer ("applied"), otherwise it is left as it is
     ("ignored"). deleted_at travels like any other field: a newer version with it is a
-    tombstone, and a newer version without it restores the set.
+    tombstone, and a newer version without it restores the set. A tombstone is validated like
+    any other item except for the load rule (slice 005, D5): the exercise must exist and the
+    dates must be in range, but its weight need not be valid for the profile.
     Raises RequestValidationError (422) if any item is invalid and HTTPException (409) if a
     client_id belongs to another user; nothing is written in either case.
     """

@@ -11,7 +11,7 @@ type Mode =
   | { kind: 'loseAnswer' }
   | { kind: 'unauthorized' };
 
-/** An in-memory API with the push rules of the backend (LWW, atomic 422, 409). */
+/** An in-memory API with the push rules of the backend (LWW, atomic 422, 409, D5 of slice 005). */
 export class FakeServer implements SyncApi {
   sets = new Map<string, WorkoutSet>();
   pushes: SetIn[][] = [];
@@ -27,12 +27,20 @@ export class FakeServer implements SyncApi {
     this.pushes.push(batch);
     if (this.mode.kind === 'down') return { kind: 'failed', message: 'network' };
     if (this.mode.kind === 'unauthorized') return { kind: 'unauthorized' };
+    // A tombstone skips the load rule, as on the backend (slice 005, D5).
     const detail = batch.flatMap((item, index) =>
-      item.exercise_id === BENCH.id && item.weight_kg < 0
-        ? [{ type: 'negative_external_load', loc: ['body', 'sets', index, 'weight_kg'] }]
-        : item.exercise_id === PULL_UP.id && item.weight_kg <= -80
-          ? [{ type: 'assistance_exceeds_body_weight', loc: ['body', 'sets', index, 'weight_kg'] }]
-          : [],
+      item.deleted_at
+        ? []
+        : item.exercise_id === BENCH.id && item.weight_kg < 0
+          ? [{ type: 'negative_external_load', loc: ['body', 'sets', index, 'weight_kg'] }]
+          : item.exercise_id === PULL_UP.id && item.weight_kg <= -80
+            ? [
+                {
+                  type: 'assistance_exceeds_body_weight',
+                  loc: ['body', 'sets', index, 'weight_kg'],
+                },
+              ]
+            : [],
     );
     if (detail.length) return { kind: 'invalid', body: { detail } };
     if (batch.some((item) => this.foreign.has(item.client_id))) return { kind: 'conflict' };

@@ -2,15 +2,15 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 21/12/2026, slice 004 concluído depois de 2 rodadas de QA ([PR #7](https://github.com/mpinheiro19/gym-vol-tracker/pull/7), aguardando merge do dono)
+**Última atualização:** 21/12/2026, slice 005 aprovado com ressalvas na rodada 1 de QA; aguardando o CI (PR) e a verificação do dono no aparelho. SPIKE-01 com relatório e ADR-0018 proposto
 
 ## Agora
 
 - **Fase:** 1 — MVP Android pessoal. A Fase 0 está entregue, exceto o SPIKE-01, que corre em paralelo e só bloqueia o slice 009
   - Regra: a fase aqui é a do slice em andamento ou do próximo slice (PRD, seção 13). Itens que restam de uma fase anterior ficam listados nesta seção até serem concluídos
-- **Slice em andamento:** nenhum
-- **Próximo slice:** 005 — Repetir série, editar e excluir + histórico por exercício (spec ainda não escrita; ler o [handoff do 004](slices/004-outbox-sync-offline/handoff.md))
-- **Em paralelo:** SPIKE-01 (infra e cloud), ainda não iniciado
+- **Slice em andamento:** 005 — Repetir série, editar e excluir + histórico por exercício, em QA ([spec](slices/005-repetir-editar-excluir-historico/spec.md) · [plan](slices/005-repetir-editar-excluir-historico/plan.md) · [handoff (rascunho)](slices/005-repetir-editar-excluir-historico/handoff.md))
+- **Próximo slice:** 006 — Métricas semanais + visão "Semana" (planejado)
+- **Em paralelo:** SPIKE-01 (infra e cloud), em andamento: [relatório](spikes/spike-01-infra-cloud.md) e [ADR-0018](adr/0018-infraestrutura-e-hospedagem.md) com status Proposto (recomenda Oracle Cloud Always Free em São Paulo com Docker Compose; plano B: VPS paga de US$ 6–7/mês). Aguardando a decisão do dono; a iteração continua nesta branch
 
 ## Mapa de slices
 
@@ -32,7 +32,7 @@ Status possíveis:
 | 002 | [Catálogo de exercícios (13 grupos, seed, seletor)](slices/002-catalogo-exercicios/spec.md) | US-1.1, US-1.2 | concluído |
 | 003 | [Registro de série online (aquecimento, peso corporal, assistido)](slices/003-registro-serie-online/spec.md) | US-2.1, US-2.3, US-2.5 | concluído |
 | 004 | [Outbox offline + sync + pull + cache do catálogo no SQLite (decisão D2 do slice 002)](slices/004-outbox-sync-offline/spec.md) | US-3.1, US-3.2, US-3.3 | concluído |
-| 005 | Repetir série, editar e excluir + histórico por exercício (RF-B4; decisão D5 do slice 003) | US-2.2, US-2.4 | planejado |
+| 005 | [Repetir série, editar e excluir + histórico por exercício (RF-B4; decisão D5 do slice 003)](slices/005-repetir-editar-excluir-historico/spec.md) | US-2.2, US-2.4 | qa |
 | 006 | Métricas semanais + visão "Semana" | US-4.1, US-5.1 | planejado |
 | 007 | Deload + tendência + lista "Atenção" | US-4.2, US-4.3, US-5.3 | planejado |
 | 008 | Gráficos por músculo e exercício | US-5.2 | planejado |
@@ -42,6 +42,7 @@ Status possíveis:
 
 | Origem | Dívida |
 |---|---|
+| Slice 005 | Um tombstone recusado pela API (na prática, `updated_at_in_future` com o relógio do aparelho mais de 1 h adiantado) some de "Hoje" e do histórico, mas deixa o indicador em "1 com erro" sem tela para resolver: a entrada recusada não volta à fila, e com `pushed = 1` o "Descartar" não a apaga. Corrigir mostrando as exclusões recusadas com uma ação ("Tentar de novo" ou "Descartar"), ou tratando a exclusão de uma série recusada com `pushed = 0` como "Descartar" (QA do slice 005, rodada 1, achado 1) |
 | Slice 004 | Um `ROLLBACK` que falha esconde o erro original da transação nos drivers do SQLite do app (`src/db/expoDriver.ts`, `src/db/__tests__/nodeDriver.ts`). Só afeta o diagnóstico. Corrigir com `try/catch` no `ROLLBACK` relançando o erro original (QA rodada 2, achado 4) |
 | Slice 003 | O `eslint` direto em `apps/mobile/src` acusa `react-hooks/set-state-in-effect` em `src/app/profile.tsx` e `src/useHealth.ts` (código anterior ao slice), mas o `expo lint` chamado pela raiz (`make lint`, CI) não reporta. Investigar a diferença e corrigir os dois pontos |
 | Slice 000 | `openapi-typescript` declara peer `typescript@^5`, e o projeto usa a 6 (liberado via `pnpm.peerDependencyRules`). Revisar quando houver suporte oficial |
@@ -50,7 +51,7 @@ Status possíveis:
 
 | Tema | Necessária até |
 |---|---|
-| Infra e cloud (SPIKE-01) | Slice 009 |
+| Infra e cloud (SPIKE-01): aceitar ou trocar o [ADR-0018](adr/0018-infraestrutura-e-hospedagem.md) (proposto) e as 5 decisões do relatório | Slice 009 |
 | Confirmar os limiares de tendência (±5%, janela 3 + 3, mínimo 4) | Slice 007 |
 | Stack da web (T5) | Fase 2 |
 | Design system e biblioteca de UI (T9), decidido junto com o T5 | Fase 2 |

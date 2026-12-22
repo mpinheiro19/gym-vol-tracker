@@ -16,7 +16,7 @@ O app registra cada série pelo celular, inclusive offline, e calcula por semana
   - catálogo de exercícios (002): 61 exercícios mantidos por um seed versionado, e uma tela "Exercícios" no app com busca e detalhe;
   - registro de série online (003): a tela "Hoje" e o registro de séries (carga ou sobrecarga, repetições, aquecimento e nota);
   - modo offline (004): as séries ficam no aparelho e são enviadas sozinhas quando há rede, com o indicador de pendências em "Hoje" e o catálogo disponível offline.
-- Próximo: repetir série, editar e excluir, e o histórico por exercício (005).
+- Em andamento (QA): repetir série, editar e excluir, e o histórico por exercício (005).
 
 O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/STATUS.md`](specs/STATUS.md).
 
@@ -25,7 +25,7 @@ O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/S
 | Parte | Tecnologia | Status |
 |---|---|---|
 | Backend | Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 17 ([ADR-0008](specs/adr/0008-stack-do-backend.md)) | `/health`, auth (login, refresh, logout), perfil, catálogo de exercícios (`GET /exercises`) e séries (`POST /sets/sync` com last-write-wins, `GET /sets/day`, `GET /sets/changes`) |
-| Mobile (Android) | Expo SDK 58 / React Native; expo-sqlite para o modo offline ([ADR-0010](specs/adr/0010-armazenamento-local-no-mobile.md)) | login, "Hoje" com as séries do dia e o indicador de sincronização, registro de série offline (outbox + sync), perfil, exercícios (lista com busca e detalhe, também offline) e status da API (Expo Router) |
+| Mobile (Android) | Expo SDK 58 / React Native; expo-sqlite para o modo offline ([ADR-0010](specs/adr/0010-armazenamento-local-no-mobile.md)) | login, "Hoje" com as séries do dia e o indicador de sincronização, registro de série offline (outbox + sync) com "Repetir" e pré-preenchimento, edição e exclusão de séries, perfil, exercícios (lista com busca e detalhe com o histórico, também offline) e status da API (Expo Router) |
 | Contrato | OpenAPI → cliente TypeScript gerado ([ADR-0009](specs/adr/0009-contrato-openapi-e-cliente-gerado.md)) | ativo, verificado no CI |
 | Web | Dashboard (Fase 2, stack a definir) | futuro |
 | Design / UI | Fase 1: UI funcional, foco em usabilidade. Fase 2: overhaul com design system compartilhado com a web | futuro |
@@ -37,8 +37,9 @@ Definida em [ADR-0007](specs/adr/0007-estrutura-do-repositorio.md):
 
 ```text
 backend/               # API Python (uv): src/gymvol (api/, catalog/, sets/, models, cli), alembic/, tests/
-apps/mobile/           # App Expo (Android): src/app/ (telas, Expo Router), src/db/ (SQLite), src/local/ (dados do aparelho),
-                       #   src/sync/ (outbox e sync), src/session/, src/catalog/, src/sets/, src/api/
+apps/mobile/           # App Expo (Android): src/app/ (telas, Expo Router; sets/new e sets/[clientId]), src/db/ (SQLite),
+                       #   src/local/ (dados do aparelho), src/sync/ (outbox e sync), src/session/, src/catalog/,
+                       #   src/sets/ (formulário, formatos, pré-preenchimento, histórico), src/components/, src/api/
 packages/api-client/   # openapi.json + cliente TS gerado (commitados)
 specs/                 # PRD, ADRs, status, slices e parking lot de ideias
 docker-compose.yml     # Postgres local
@@ -89,11 +90,17 @@ Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo
 - Cada série é gravada primeiro no SQLite do aparelho, junto com uma entrada numa fila de envio (a *outbox*). "Hoje" lê sempre do aparelho, então funciona em modo avião.
 - O app envia a fila sozinho: ao abrir, ao voltar para o primeiro plano, quando a rede volta, logo depois de salvar e ao tocar no indicador. Sem resposta, ele tenta de novo com uma espera que cresce de 2 s até 5 min. Reenvios nunca duplicam séries (o `client_id` de cada série é o mesmo em todas as tentativas).
 - O indicador abaixo de "Registrar série" mostra "N pendentes", "Tudo sincronizado" ou "N com erro". Uma série pendente aparece marcada como "Pendente" e sem a carga efetiva, que só a API calcula ([ADR-0004](specs/adr/0004-metricas-de-volume-calculadas-no-backend.md)).
-- Uma série recusada pela API (por exemplo, assistência maior que o peso do perfil) fica em "Hoje" como "Não enviada", com o motivo, e não trava as outras. **"Descartar"** a apaga do aparelho.
+- Uma série recusada pela API (por exemplo, assistência maior que o peso do perfil) fica em "Hoje" como "Não enviada", com o motivo, e não trava as outras. Toque nela para corrigir ou excluir. **"Descartar"** só aparece quando nenhuma versão da série chegou ao servidor, e a apaga do aparelho.
 - Depois de cada envio, o app baixa do servidor as séries novas ou alteradas (`GET /sets/changes`). Num aparelho novo, ou depois de limpar os dados do Expo Go, isso repõe o histórico.
 - O catálogo de exercícios fica guardado no aparelho depois do primeiro carregamento com rede.
 - Os dados do aparelho sobrevivem ao "Sair". Se houver séries não enviadas, "Sair" pede confirmação, e elas são enviadas quando o mesmo usuário entrar de novo. Se outro usuário entrar no mesmo aparelho, o app avisa e não envia nem mistura as séries.
-- Depois de atualizar o repositório, rode `make install` e reinicie o `make mobile`: o slice 004 acrescentou `expo-sqlite` e `expo-network`.
+- Depois de atualizar o repositório, rode `make install` e reinicie o `make mobile`: o slice 004 acrescentou `expo-sqlite` e `expo-network`, e o slice 005 o `@react-native-community/datetimepicker`.
+
+**Repetir, editar, excluir e histórico** (slice 005):
+- **"Repetir"**, em cada série de "Hoje", abre "Registrar série" preenchido com o exercício, a carga, as repetições e o aquecimento dela. Ajuste o que quiser e toque em "Salvar": nada é gravado antes disso.
+- Ao escolher um exercício em "Registrar série", carga e repetições vêm da última série de trabalho dele (ou do último aquecimento, se não houver), com a linha "Última: …".
+- Tocar numa série (em "Hoje" ou no histórico) abre **"Editar série"**: carga, repetições, aquecimento, nota, exercício, data e hora. **"Excluir"** fica na mesma tela, com confirmação. Edições e exclusões são gravadas primeiro no aparelho e enviadas pela fila, como os registros.
+- O detalhe de cada exercício ("Exercícios" → exercício, ou "Ver histórico" nos formulários) lista as séries dele, da mais recente para a mais antiga, agrupadas por dia, com a carga como registrada.
 
 **URL da API no app** (`apps/mobile/.env`):
 - no emulador Android, use `http://10.0.2.2:8000` (o padrão), que aponta para a sua máquina;

@@ -31,11 +31,12 @@ Um ADR aceito não é editado para mudar a decisão. Para isso, cria-se um novo 
 | [0015](0015-navegacao-no-app-com-expo-router.md) | Navegação no app com Expo Router | Aceito |
 | [0016](0016-decimais-como-number-no-contrato.md) | Decimais como `number` no contrato JSON | Aceito |
 | [0017](0017-catalogo-de-exercicios-mantido-por-seed.md) | Catálogo de exercícios mantido por seed (complementa 0008) | Aceito |
+| [0018](0018-infraestrutura-e-hospedagem.md) | Infraestrutura e hospedagem (API, Postgres e backups) | Proposto |
 
 ## Pendentes
 
 | Tema | Onde será decidido |
 |---|---|
-| Infraestrutura e cloud | **SPIKE-01** (PRD, seção 14). O resultado vira um ADR |
+| Infraestrutura e cloud | **SPIKE-01** (PRD, seção 14). Recomendação no [ADR-0018](0018-infraestrutura-e-hospedagem.md), Proposto, aguardando o dono |
 | Stack da web (React separado vs Expo for Web) | Início da Fase 2 |
 | Design system e biblioteca de UI compartilhados por app e web (T9) | Início da Fase 2, junto com a stack da web |
