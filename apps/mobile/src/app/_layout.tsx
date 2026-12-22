@@ -6,6 +6,7 @@ import { CatalogProvider } from '../catalog/CatalogProvider';
 import { MissingApiUrl } from '../components/MissingApiUrl';
 import { API_URL } from '../config';
 import { DatabaseProvider } from '../db/DatabaseProvider';
+import { MetricsQueryProvider } from '../metrics/MetricsQueryProvider';
 import { SessionProvider, useSession } from '../session/SessionProvider';
 import { SyncProvider } from '../sync/SyncProvider';
 
@@ -35,27 +36,31 @@ function Routes() {
   }
   const signedIn = status === 'signedIn';
   // Screens behind a false guard leave the stack: "back" never reopens them after sign-out.
-  // The catalog state is dropped with the session (key) and fetched again after a new sign-in.
+  // The catalog and metrics states are dropped with the session (key) and read again after a new
+  // sign-in.
   return (
     <CatalogProvider key={signedIn ? 'signedIn' : 'signedOut'}>
-      <SyncProvider>
-        <Stack>
-          <Stack.Protected guard={signedIn}>
-            <Stack.Screen
-              name="index"
-              options={{ title: 'Hoje', headerRight: () => <HeaderLinks /> }}
-            />
-            <Stack.Screen name="sets/new" options={{ title: 'Registrar série' }} />
-            <Stack.Screen name="sets/[clientId]" options={{ title: 'Editar série' }} />
-            <Stack.Screen name="profile" options={{ title: 'Perfil' }} />
-            <Stack.Screen name="exercises/index" options={{ title: 'Exercícios' }} />
-            <Stack.Screen name="exercises/[id]" options={{ title: 'Exercício' }} />
-          </Stack.Protected>
-          <Stack.Protected guard={!signedIn}>
-            <Stack.Screen name="login" options={{ title: 'Entrar' }} />
-          </Stack.Protected>
-        </Stack>
-      </SyncProvider>
+      <MetricsQueryProvider>
+        <SyncProvider>
+          <Stack>
+            <Stack.Protected guard={signedIn}>
+              <Stack.Screen
+                name="index"
+                options={{ title: 'Hoje', headerRight: () => <HeaderLinks /> }}
+              />
+              <Stack.Screen name="sets/new" options={{ title: 'Registrar série' }} />
+              <Stack.Screen name="sets/[clientId]" options={{ title: 'Editar série' }} />
+              <Stack.Screen name="week" options={{ title: 'Semana' }} />
+              <Stack.Screen name="profile" options={{ title: 'Perfil' }} />
+              <Stack.Screen name="exercises/index" options={{ title: 'Exercícios' }} />
+              <Stack.Screen name="exercises/[id]" options={{ title: 'Exercício' }} />
+            </Stack.Protected>
+            <Stack.Protected guard={!signedIn}>
+              <Stack.Screen name="login" options={{ title: 'Entrar' }} />
+            </Stack.Protected>
+          </Stack>
+        </SyncProvider>
+      </MetricsQueryProvider>
     </CatalogProvider>
   );
 }
