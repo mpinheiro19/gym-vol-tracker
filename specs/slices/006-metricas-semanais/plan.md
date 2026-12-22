@@ -141,12 +141,12 @@ Lógica pura em `src/metrics/weekView.ts`:
 
 ## Tarefas
 
-1. [ ] **Backend, métricas:** `JsonDecimal`, `metrics/service.py`, `api/metrics.py`, router, erro de data compartilhado e testes. Commit.
-2. [ ] **Contrato:** `make gen-client`, tipos exportados em `packages/api-client/src/index.ts` (`WeekMetrics`, `MuscleWeeks`, `ExerciseWeeks`). `make check-client` depois do commit.
-3. [ ] **App, base:** migration v3, `local/weekMetrics.ts`, `tokenUser.ts` e `userId` na sessão, `subscribeCycles` e `completedCycles`, com testes. Commit.
-4. [ ] **App, busca e lógica pura:** `pnpm expo install @tanstack/react-query` em `apps/mobile` (`EXPO_OFFLINE=1` se não houver acesso ao `api.expo.dev`), `weekQuery.ts`, `weekView.ts`, com testes. Commit.
-5. [ ] **App, tela:** `week.tsx`, `_layout.tsx`, botão em "Hoje". `pnpm expo export --platform android` sem erros. Commit.
-6. [ ] **Documentação e entrega ao QA:** PRD, README, rascunho do `handoff.md`, `STATUS.md` em `qa`. `make lint`, `make test` e `make check-client` passando. Commit.
+1. [x] **Backend, métricas:** `JsonDecimal`, `metrics/service.py`, `api/metrics.py`, router, erro de data compartilhado e testes. Commit.
+2. [x] **Contrato:** `make gen-client`, tipos exportados em `packages/api-client/src/index.ts` (`WeekMetrics`, `MuscleWeeks`, `ExerciseWeeks`). `make check-client` depois do commit.
+3. [x] **App, base:** migration v3, `local/weekMetrics.ts`, `tokenUser.ts` e `userId` na sessão, `subscribeCycles` e `completedCycles`, com testes. Commit.
+4. [x] **App, busca e lógica pura:** `pnpm expo install @tanstack/react-query` em `apps/mobile` (`EXPO_OFFLINE=1` se não houver acesso ao `api.expo.dev`), `weekQuery.ts`, `weekView.ts`, com testes. Commit.
+5. [x] **App, tela:** `week.tsx`, `_layout.tsx`, botão em "Hoje". `pnpm expo export --platform android` sem erros. Commit.
+6. [x] **Documentação e entrega ao QA:** PRD, README, rascunho do `handoff.md`, `STATUS.md` em `qa`. `make lint`, `make test` e `make check-client` passando. Commit.
 
 ## Arquivos afetados
 

@@ -1,6 +1,6 @@
 # PRD — Workout Volume Tracker
 
-**Status:** Finalizado — discovery de produto (v1.9)
+**Status:** Finalizado — discovery de produto (v1.10)
 **Data:** 20/12/2026
 **Substitui:** [`draft_de_produto_e_arquitetura_workout_volume_tracker.md`](draft_de_produto_e_arquitetura_workout_volume_tracker.md) (v0.1)
 **Escopo deste documento:** produto, regras de negócio, MVP, roadmap e backlog das Fases 0 e 1. As decisões técnicas estão em [`specs/adr/`](../adr/README.md) (seção 11). Infraestrutura e cloud serão decididas na atividade técnica **SPIKE-01**.
@@ -146,6 +146,7 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
 
 **RF-E — Visualização de progresso**
 - RF-E1: Visão "Semana": por músculo, séries fracionadas e tonelagem da semana corrente e da anterior, com status de tendência.
+  - Sempre os 13 músculos, na ordem do ADR-0001, com zero nos não treinados; abaixo, uma seção com os exercícios que têm série válida em pelo menos uma das duas semanas (número de séries válidas e tonelagem). As semanas ficam lado a lado, sem variação nem seta, com a corrente marcada como "em andamento". O status de tendência entra no slice 007.
 - RF-E2: Visão "Músculo": gráfico de séries/semana e tonelagem/semana nas últimas 12+ semanas, com deloads destacados.
 - RF-E3: Visão "Exercício": tonelagem/semana e melhor série (carga × reps) ao longo do tempo, com status de tendência.
 - RF-E4: Lista "Atenção", com músculos e exercícios em "regredindo".
@@ -374,6 +375,7 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 - **US-2.4 (M):** Como usuário, quero editar e excluir séries, para corrigir erros.
   - Quando excluo, então a série some da UI e é enviada ao backend com `deleted_at` preenchido; as métricas da semana são recalculadas.
   - Nota (slice 005): a exclusão e o envio com `deleted_at` foram entregues no slice 005. As métricas só existem a partir do slice 006, que verifica o recálculo (RF-D4). Uma série excluída não passa pela regra da carga na API, para que uma série cuja edição foi recusada possa ser excluída (decisão D5 do slice 005).
+  - Nota (slice 006): as métricas são calculadas a cada leitura, então a exclusão já vale na leitura seguinte ao envio.
 - **US-2.5 (S):** Como usuário, quero registrar exercícios de peso corporal informando só a sobrecarga, para não ter que somar meu peso à mão.
   - Dado o perfil com 80 kg e "Barra fixa" com sobrecarga `+10`, então a carga efetiva é 90 kg.
   - Com `0`, a carga efetiva é 80 kg. Com `−20` (assistido), é 60 kg.
@@ -398,6 +400,7 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 - **US-4.1 (M):** Como usuário, quero ver as séries fracionadas e a tonelagem semanal por músculo e por exercício, para medir meu volume.
   - Dado um treino domingo às 23h30 em `America/Sao_Paulo`, então ele conta na semana ISO que termina naquele domingo.
   - Séries de aquecimento e excluídas não contam.
+  - Dadas 3 séries de supino `60 × 10` na semana, então peito tem 3 séries e 1.800 kg, e tríceps tem 1,5 séries e 900 kg. Por exercício, as séries são o número de séries válidas (3), sem fração.
 - **US-4.2 (S):** Como usuário, quero marcar uma semana como deload, para que ela não seja tratada como regressão.
   - Dada uma semana marcada como deload, então ela aparece destacada nos gráficos e fica fora da janela de tendência.
 - **US-4.3 (M):** Como usuário, quero um status de tendência (progredindo, estável, regredindo, dados insuficientes) por músculo e por exercício, para saber onde agir.
@@ -409,6 +412,9 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 **Objetivo:** mostrar o valor do produto.
 
 - **US-5.1 (M):** Como usuário, quero uma visão da semana com cada músculo, suas séries, tonelagem e status, para ter o retrato rápido.
+  - Dado que abro "Semana" a partir de "Hoje", então vejo os 13 músculos e os exercícios treinados, com séries e tonelagem da semana corrente e da anterior.
+  - Sem rede, a visão mostra o último resultado da API com a data da atualização, e avisa quando há séries pendentes ou com erro no aparelho.
+  - O status de tendência depende da US-4.3 e entra no slice 007.
 - **US-5.2 (M):** Como usuário, quero gráficos por músculo e por exercício nas últimas 12 semanas, com deloads destacados, para ver a evolução.
 - **US-5.3 (S):** Como usuário, quero uma lista "Atenção" com o que está regredindo, para priorizar ajustes.
   - Dado pelo menos 1 músculo ou exercício em "regredindo", então ele aparece na lista com a variação percentual.
@@ -472,4 +478,5 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 | v1.6 | 20/12/2026 | Seção 10: `exercises` ganha o `slug`, chave estável do seed do catálogo (decisão D3 do slice 002, ADR-0017); seção 15: seed inicial do catálogo feito |
 | v1.8 | 20/12/2026 | Slice 004: critério de aceite da US-3.3 (indicador de pendências, com as séries recusadas à parte; decisão D1 do slice); nota no critério da US-2.1 (o "mesmo offline" entregue no 004) |
 | v1.9 | 21/12/2026 | Slice 005: RF-B2 com as regras do "Repetir" (preenche o formulário, D1) e do pré-preenchimento (D2); RF-B3 com os campos da edição; RF-B4 com o histórico por exercício entregue; detalhe no critério da US-2.2 e nota na US-2.4 sobre as métricas (slice 006) e o tombstone sem a regra da carga (D5) |
+| v1.10 | 22/12/2026 | Slice 006: RF-E1 com os 13 músculos em ordem fixa, a seção de exercícios e a comparação lado a lado (D1–D3, D6); critérios de aceite da US-4.1 e da US-5.1, inclusive o comportamento offline (D5); nota na US-2.4 sobre o recálculo |
 | v1.7 | 20/12/2026 | Slice 003: seção 10 com `server_updated_at`, `reps >= 1` e a FK `RESTRICT` de `workout_sets`; seção 9 troca o `server_received_at` pelo `server_updated_at` (P8 do plan); RF-B4 dividido entre a lista do dia (003) e o histórico por exercício (005, decisão D5) |
