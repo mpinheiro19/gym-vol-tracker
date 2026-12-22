@@ -1,6 +1,6 @@
 # Slice 006 — Métricas semanais + visão "Semana"
 
-- **Status:** plan
+- **Status:** em andamento
 - **Aprovação da spec:** aprovada em 22/12/2026, com as recomendações de D1 a D7
 - **Histórias do PRD:** US-4.1, US-5.1 sem o status de tendência (RF-D1 a RF-D4, RF-D7, RF-E1; o recálculo após excluir da US-2.4)
 - **Depende de:** slice 005; ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0009, ADR-0010, ADR-0014, ADR-0015, ADR-0016

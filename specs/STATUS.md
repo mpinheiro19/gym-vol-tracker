@@ -2,14 +2,14 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 22/12/2026, plan do slice 006 escrito, aguardando aprovação do dono
+**Última atualização:** 22/12/2026, plan do slice 006 aprovado; implementação em curso
 
 ## Agora
 
 - **Fase:** 1 — MVP Android pessoal. A Fase 0 está entregue, exceto o SPIKE-01, que corre em paralelo e só bloqueia o slice 009
   - Regra: a fase aqui é a do slice em andamento ou do próximo slice (PRD, seção 13). Itens que restam de uma fase anterior ficam listados nesta seção até serem concluídos
-- **Slice em andamento:** nenhum
-- **Próximo slice:** 006 — Métricas semanais + visão "Semana" ([spec](slices/006-metricas-semanais/spec.md) aprovada em 22/12/2026, com as recomendações de D1 a D7; [plan](slices/006-metricas-semanais/plan.md) escrito, aguardando aprovação do dono)
+- **Slice em andamento:** 006 — Métricas semanais + visão "Semana" ([spec](slices/006-metricas-semanais/spec.md) e [plan](slices/006-metricas-semanais/plan.md) aprovados em 22/12/2026)
+- **Próximo slice:** 007 — Deload + tendência + lista "Atenção" (spec ainda não escrita)
 - **Em paralelo:** SPIKE-01 (infra e cloud), em andamento: [relatório](spikes/spike-01-infra-cloud.md) e [ADR-0018](adr/0018-infraestrutura-e-hospedagem.md) com status Proposto (recomenda Oracle Cloud Always Free em São Paulo com Docker Compose; plano B: VPS paga de US$ 6–7/mês). Aguardando a decisão do dono; já na `main` (PR #8)
 
 ## Mapa de slices
@@ -33,7 +33,7 @@ Status possíveis:
 | 003 | [Registro de série online (aquecimento, peso corporal, assistido)](slices/003-registro-serie-online/spec.md) | US-2.1, US-2.3, US-2.5 | concluído |
 | 004 | [Outbox offline + sync + pull + cache do catálogo no SQLite (decisão D2 do slice 002)](slices/004-outbox-sync-offline/spec.md) | US-3.1, US-3.2, US-3.3 | concluído |
 | 005 | [Repetir série, editar e excluir + histórico por exercício (RF-B4; decisão D5 do slice 003)](slices/005-repetir-editar-excluir-historico/spec.md) | US-2.2, US-2.4 | concluído |
-| 006 | [Métricas semanais + visão "Semana"](slices/006-metricas-semanais/spec.md) | US-4.1, US-5.1 | plan |
+| 006 | [Métricas semanais + visão "Semana"](slices/006-metricas-semanais/spec.md) | US-4.1, US-5.1 | em andamento |
 | 007 | Deload + tendência + lista "Atenção" | US-4.2, US-4.3, US-5.3 | planejado |
 | 008 | Gráficos por músculo e exercício | US-5.2 | planejado |
 | 009 | Deploy, backup/restore e APK (depende do SPIKE-01) | US-6.2, US-6.3 | planejado |

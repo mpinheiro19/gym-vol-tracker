@@ -1,7 +1,7 @@
 # Plano — Slice 006 — Métricas semanais + visão "Semana"
 
 - **Spec:** [spec.md](spec.md) (aprovada em 22/12/2026, com as recomendações de D1 a D7)
-- **Aprovação do plano:** aguardando. Uma decisão aberta para o dono: **O1** (TanStack Query, no fim do documento)
+- **Aprovação do plano:** aprovado em 22/12/2026, com a **O1** na opção (a): TanStack Query adotado neste slice
 
 ## Abordagem
 
@@ -241,7 +241,7 @@ Se o Expo Go precisar da rede para servir o bundle, troque o modo avião por par
 - **P4 — "Não foi possível atualizar"** junto da data quando a última busca falha. A spec só pede a data; sem isso, um erro persistente da API ficaria invisível atrás do cache.
 - **P5 — Sem ADR novo**, com a O1 na opção (a): a decisão já está nos ADRs 0004, 0010 e 0016.
 
-### Decisão aberta (precisa do dono)
+### Decisão do dono (22/12/2026: opção a)
 
 - **O1 — Usar o TanStack Query agora?** O ADR-0010 (Aceito) diz que ele guarda os dados derivados do servidor, "como métricas e tendências". Os slices anteriores o adiaram até haver métricas, e a spec não o menciona.
   - **(a) Recomendação:** adotar agora, com a cópia offline no SQLite. Cumpre o ADR e serve aos slices 007 e 008, que terão mais leituras desse tipo. Custo: uma dependência só de JavaScript, que funciona no Expo Go.
