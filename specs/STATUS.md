@@ -2,7 +2,7 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 22/12/2026, slice 006 implementado e entregue ao QA
+**Última atualização:** 22/12/2026, slice 006 aprovado com ressalvas na rodada 1 de QA, sem bloqueantes; faltam a verificação do dono no Android e o CI
 
 ## Agora
 

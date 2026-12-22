@@ -97,7 +97,7 @@ Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo
 - Depois de cada envio, o app baixa do servidor as séries novas ou alteradas (`GET /sets/changes`). Num aparelho novo, ou depois de limpar os dados do Expo Go, isso repõe o histórico.
 - O catálogo de exercícios fica guardado no aparelho depois do primeiro carregamento com rede.
 - Os dados do aparelho sobrevivem ao "Sair". Se houver séries não enviadas, "Sair" pede confirmação, e elas são enviadas quando o mesmo usuário entrar de novo. Se outro usuário entrar no mesmo aparelho, o app avisa e não envia nem mistura as séries.
-- Depois de atualizar o repositório, rode `make install` e reinicie o `make mobile`: o slice 004 acrescentou `expo-sqlite` e `expo-network`, e o slice 005 o `@react-native-community/datetimepicker`, e o slice 006 o `@tanstack/react-query`.
+- Depois de atualizar o repositório, rode `make install` e reinicie o `make mobile`: o slice 004 acrescentou `expo-sqlite` e `expo-network`; o slice 005, o `@react-native-community/datetimepicker`; e o slice 006, o `@tanstack/react-query`.
 
 **Repetir, editar, excluir e histórico** (slice 005):
 - **"Repetir"**, em cada série de "Hoje", abre "Registrar série" preenchido com o exercício, a carga, as repetições e o aquecimento dela. Ajuste o que quiser e toque em "Salvar": nada é gravado antes disso.

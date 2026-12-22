@@ -223,6 +223,8 @@ Esboço lógico. Nomes em inglês, porque viram código.
 
 ### Agregação semanal por músculo (PostgreSQL, referência)
 
+> Consulta ilustrativa. A implementação (slice 006, `gymvol/metrics/service.py`) calcula os limites das semanas no Python e os passa como parâmetros, porque o PostgreSQL pode não conhecer alguns fusos que o perfil aceita (ex.: `America/Buenos_Aires`), e o `AT TIME ZONE` abaixo falharia com eles.
+
 ```sql
 WITH valid_sets AS (
   SELECT
