@@ -1,7 +1,7 @@
 # Handoff — Slice 006 — Métricas semanais + visão "Semana"
 
 - **Concluído em:** rascunho. QA aprovado com ressalvas na rodada 1, sem bloqueantes ([qa.md](qa.md), 22/12/2026); faltam o roteiro do dono e o CI
-- **Commits/PR:** branch `slice/006-metricas-semanais`; PR ainda não aberto
+- **Commits/PR:** [#10](https://github.com/mpinheiro19/gym-vol-tracker/pull/10) (branch `slice/006-metricas-semanais`)
 
 ## Entregue
 
@@ -44,7 +44,7 @@ Evidência do dev. O QA e o dono completam.
 
 **Qualidade e processo**
 - [x] `make lint`, `make test` e `make check-client` passando localmente.
-- [ ] CI: os workflows só rodam com um PR aberto ou na `main`.
+- [ ] CI: rodando no PR #10.
 
 ## Roteiro de verificação
 
@@ -94,7 +94,7 @@ Se o Expo Go precisar da rede para servir o bundle, troque o modo avião por par
 
 - [x] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md))
 - [ ] Critérios de aceite verificados (falta o roteiro do dono)
-- [ ] Testes e lint passando (local: ok; CI: falta o PR)
+- [ ] Testes e lint passando (local: ok; CI: em andamento no PR #10)
 - [ ] `specs/STATUS.md` atualizado (no fechamento)
 - [x] `README.md` atualizado
 - [x] ADRs novos para decisões de arquitetura (se houver): nenhum (P5)
