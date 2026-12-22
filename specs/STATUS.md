@@ -2,14 +2,14 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 22/12/2026, spec do slice 006 aprovada; plan a escrever
+**Última atualização:** 22/12/2026, plan do slice 006 escrito, aguardando aprovação do dono
 
 ## Agora
 
 - **Fase:** 1 — MVP Android pessoal. A Fase 0 está entregue, exceto o SPIKE-01, que corre em paralelo e só bloqueia o slice 009
   - Regra: a fase aqui é a do slice em andamento ou do próximo slice (PRD, seção 13). Itens que restam de uma fase anterior ficam listados nesta seção até serem concluídos
 - **Slice em andamento:** nenhum
-- **Próximo slice:** 006 — Métricas semanais + visão "Semana" ([spec](slices/006-metricas-semanais/spec.md) aprovada em 22/12/2026, com as recomendações de D1 a D7; plan a escrever)
+- **Próximo slice:** 006 — Métricas semanais + visão "Semana" ([spec](slices/006-metricas-semanais/spec.md) aprovada em 22/12/2026, com as recomendações de D1 a D7; [plan](slices/006-metricas-semanais/plan.md) escrito, aguardando aprovação do dono)
 - **Em paralelo:** SPIKE-01 (infra e cloud), em andamento: [relatório](spikes/spike-01-infra-cloud.md) e [ADR-0018](adr/0018-infraestrutura-e-hospedagem.md) com status Proposto (recomenda Oracle Cloud Always Free em São Paulo com Docker Compose; plano B: VPS paga de US$ 6–7/mês). Aguardando a decisão do dono; já na `main` (PR #8)
 
 ## Mapa de slices
