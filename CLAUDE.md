@@ -12,6 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Processo por slices (ADR-0012), obrigatório
 
 - Todo código novo pertence a um slice em `specs/slices/NNN-nome/`, com `spec.md`, `plan.md` e `handoff.md` criados a partir de `specs/slices/_templates/`.
+- **Branch do slice:** `slice/NNN-nome`, com o mesmo `NNN-nome` do diretório em `specs/slices/` (ex.: `slice/004-outbox-sync-offline`), criada a partir da `main` antes da spec. Todo o slice, da spec ao fechamento, fica nela. Não use nomes gerados pela ferramenta (`claude/...`) para slices, mesmo que a sessão comece numa branch assim: crie a do padrão.
 - Fluxo (ADR-0013 define quem executa cada etapa):
   1. spec, escrita por um **agente em sessão nova** → aprovação do dono;
   2. plan, escrito por um **agente em sessão nova** → aprovação do dono;
