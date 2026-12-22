@@ -18,7 +18,7 @@
 - **App, tela "Semana"** (`src/app/week.tsx`, botão em "Hoje"): colunas "Esta semana" e "Semana anterior", seções "Músculos" e "Exercícios", "Atualizado em …", aviso de pendências, carregamento, e erro com "Tentar novamente". A busca está em `src/metrics/weekQuery.ts`, e os textos e estados em `src/metrics/weekView.ts`.
 - **Dependência nova:** `@tanstack/react-query` 5.108 (O1, opção a; ADR-0010), só JavaScript.
 - **Documentos:** PRD v1.10 (RF-E1, US-2.4, US-4.1, US-5.1), README, `STATUS.md`. Convenção de nome da branch de slice no `CLAUDE.md`, a pedido do dono.
-- **Testes:** 344 no backend (21 novos) e 241 no JS (31 novos).
+- **Testes:** 345 no backend (22 novos) e 241 no JS (31 novos).
 
 ## Critérios de aceite
 
