@@ -1,7 +1,7 @@
 # Slice 006 — Métricas semanais + visão "Semana"
 
-- **Status:** spec
-- **Aprovação da spec:** aguardando
+- **Status:** plan
+- **Aprovação da spec:** aprovada em 22/12/2026, com as recomendações de D1 a D7
 - **Histórias do PRD:** US-4.1, US-5.1 sem o status de tendência (RF-D1 a RF-D4, RF-D7, RF-E1; o recálculo após excluir da US-2.4)
 - **Depende de:** slice 005; ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0009, ADR-0010, ADR-0014, ADR-0015, ADR-0016
 
@@ -110,7 +110,7 @@ Do `specs/STATUS.md` e do [handoff do slice 005](../005-repetir-editar-excluir-h
 
 ## Decisões e premissas do slice
 
-### Decisões que precisam do dono na aprovação desta spec
+### Decisões do dono (aprovadas em 22/12/2026: vale a recomendação em todas)
 
 - **D1 — Onde aparecem os números por exercício.**
   - **Recomendação:** numa seção "Exercícios" na própria tela "Semana", abaixo dos músculos, com os exercícios que têm série válida em pelo menos uma das duas semanas, em ordem alfabética. Cumpre a US-4.1 na tela e permite conferir de onde vem o número de cada músculo.
