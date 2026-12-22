@@ -42,6 +42,7 @@ Status possíveis:
 
 | Origem | Dívida |
 |---|---|
+| Slice 005 | O `@react-native-community/datetimepicker` 9.2.1 avisa no `make mobile`: "`onChange` is deprecated. Use `onValueChange`, `onDismiss`, and `onNeutralButtonPress` instead." Trocar o `onChange` por `onValueChange` nos dois usos de `src/app/sets/[clientId].tsx` (o `DateTimePickerAndroid.open` e o fallback fora do Android). Só um aviso; o seletor funciona (relato do dono, 22/12/2026) |
 | Slice 005 | Um tombstone recusado pela API (na prática, `updated_at_in_future` com o relógio do aparelho mais de 1 h adiantado) some de "Hoje" e do histórico, mas deixa o indicador em "1 com erro" sem tela para resolver: a entrada recusada não volta à fila, e com `pushed = 1` o "Descartar" não a apaga. Corrigir mostrando as exclusões recusadas com uma ação ("Tentar de novo" ou "Descartar"), ou tratando a exclusão de uma série recusada com `pushed = 0` como "Descartar" (QA do slice 005, rodada 1, achado 1) |
 | Slice 003 | O `eslint` direto em `apps/mobile/src` acusa `react-hooks/set-state-in-effect` em `src/app/profile.tsx` e `src/useHealth.ts` (código anterior ao slice), mas o `expo lint` chamado pela raiz (`make lint`, CI) não reporta. Investigar a diferença e corrigir os dois pontos |
 | Slice 000 | `openapi-typescript` declara peer `typescript@^5`, e o projeto usa a 6 (liberado via `pnpm.peerDependencyRules`). Revisar quando houver suporte oficial |

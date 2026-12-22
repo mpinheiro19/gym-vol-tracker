@@ -81,6 +81,7 @@ Antes: `make install` (dependência nova; reinicie o `make mobile` depois), `mak
 ## Dívidas técnicas criadas
 
 - Um tombstone recusado pela API (na prática, `updated_at_in_future` com o relógio do aparelho mais de 1 h adiantado) some de "Hoje" e do histórico, mas deixa o indicador em "1 com erro" sem tela para resolver: a entrada recusada não volta à fila, e com `pushed = 1` o "Descartar" não a apaga. Corrigir mostrando as exclusões recusadas com uma ação ("Tentar de novo" ou "Descartar"), ou tratando a exclusão de uma série recusada com `pushed = 0` como "Descartar" (QA do slice 005, rodada 1, achado 1). Também no `STATUS.md`. Resposta do dev ao achado 1 do QA: o caso depende do relógio adiantado, risco já aceito no plan ("`updated_at` anterior muito no futuro"), e a correção pede uma tela nova; fica como dívida, sem mudança de código nesta rodada.
+- O `@react-native-community/datetimepicker` 9.2.1 avisa no `make mobile`: "`onChange` is deprecated. Use `onValueChange`, `onDismiss`, and `onNeutralButtonPress` instead." Trocar o `onChange` por `onValueChange` nos dois usos de `src/app/sets/[clientId].tsx` (o `DateTimePickerAndroid.open` e o fallback fora do Android). Só um aviso; o seletor funciona (relato do dono, 22/12/2026). Também no `STATUS.md`.
 - Resolvida: a dívida do `ROLLBACK` do slice 004 (sai da tabela do `STATUS.md` no fechamento).
 
 ## Para o próximo slice (006 — métricas semanais)
