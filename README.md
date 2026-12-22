@@ -15,8 +15,9 @@ O app registra cada série pelo celular, inclusive offline, e calcula por semana
   - auth de usuário único + perfil (001): o usuário é criado por CLI, faz login no app e edita o próprio perfil;
   - catálogo de exercícios (002): 61 exercícios mantidos por um seed versionado, e uma tela "Exercícios" no app com busca e detalhe;
   - registro de série online (003): a tela "Hoje" e o registro de séries (carga ou sobrecarga, repetições, aquecimento e nota);
-  - modo offline (004): as séries ficam no aparelho e são enviadas sozinhas quando há rede, com o indicador de pendências em "Hoje" e o catálogo disponível offline.
-- Em andamento (QA): repetir série, editar e excluir, e o histórico por exercício (005).
+  - modo offline (004): as séries ficam no aparelho e são enviadas sozinhas quando há rede, com o indicador de pendências em "Hoje" e o catálogo disponível offline;
+  - repetir, editar e excluir (005): "Repetir" preenche o formulário com a série, edição de todos os campos (inclusive data e hora), exclusão e o histórico por exercício.
+- Próximo: métricas semanais e a visão "Semana" (006).
 
 O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/STATUS.md`](specs/STATUS.md).
 
