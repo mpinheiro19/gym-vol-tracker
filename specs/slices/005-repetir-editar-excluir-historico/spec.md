@@ -1,6 +1,6 @@
 # Slice 005 — Repetir série, editar e excluir + histórico por exercício
 
-- **Status:** qa
+- **Status:** concluído
 - **Aprovação da spec:** aprovada em 21/12/2026, com a D1 trocada pela alternativa A (o "Repetir" só preenche o formulário; ver D1). D2–D7 aprovadas como recomendadas
 - **Histórias do PRD:** US-2.2, US-2.4 (RF-B2, RF-B3, RF-B4; a parte "aparece no histórico" da US-2.3)
 - **Depende de:** slice 004; ADR-0002, ADR-0003, ADR-0004, ADR-0006, ADR-0010, ADR-0015
@@ -67,30 +67,30 @@ Do `specs/STATUS.md` e do [handoff do slice 004](../004-outbox-sync-offline/hand
 ## Critérios de aceite
 
 **API (backend)**
-- [ ] Se aprovada a D5: dado o perfil com 80 kg e uma barra fixa sincronizada com `−20`, um tombstone (`deleted_at` e `updated_at` maior) com `weight_kg` `−85` é `applied`, e a série sai do `GET /sets/day`. A mesma versão **sem** `deleted_at` continua `422 assistance_exceeds_body_weight`, sem gravar nada. Um tombstone com `exercise_id` inexistente ou datas fora da faixa continua `422`. Coberto por teste.
-- [ ] Os testes de LWW, tombstone e pull do slice 004 continuam passando, e `make check-client` passa sem mudança em `packages/api-client/`.
+- [x] Se aprovada a D5: dado o perfil com 80 kg e uma barra fixa sincronizada com `−20`, um tombstone (`deleted_at` e `updated_at` maior) com `weight_kg` `−85` é `applied`, e a série sai do `GET /sets/day`. A mesma versão **sem** `deleted_at` continua `422 assistance_exceeds_body_weight`, sem gravar nada. Um tombstone com `exercise_id` inexistente ou datas fora da faixa continua `422`. Coberto por teste.
+- [x] Os testes de LWW, tombstone e pull do slice 004 continuam passando, e `make check-client` passa sem mudança em `packages/api-client/`.
 
 **App (Android)**
-- [ ] **Repetir (US-2.2):** com uma série de supino em "Hoje", toco em "Repetir" → abre o formulário de registro com o exercício, a carga e as repetições da linha (e as demais regras da D1), sem gravar nada (voltar sem salvar não cria série). Altero as repetições de `8` para `10` e toco em "Salvar" → a série nova, com `10`, aparece no fim da lista, marcada "Pendente", e sincroniza. Sem alterar nada, do app aberto em "Hoje" até a série salva: 2 toques ("Repetir" e "Salvar"), medido pelo dono em ≤ 10 s (H1).
-- [ ] **Repetir offline:** em modo avião, "Repetir" e "Salvar" gravam a série, que aparece "Pendente" e é enviada quando a rede volta, sem duplicar (conferido no `psql`).
-- [ ] **Pré-preenchimento (RF-B2):** com uma série de rosca de `12` × `10` em outro dia, "Registrar série" → rosca → os campos vêm com `12` e `10`, com a linha "Última: …" (regras da D2). Um exercício nunca registrado vem com os campos vazios, como antes.
-- [ ] **Editar:** toco numa série de "Hoje", mudo carga, repetições, aquecimento e nota e salvo → volto a "Hoje" com os valores novos na hora, marcada "Pendente"; depois do sync, o `psql` mostra a mesma linha (mesmo `client_id`, nenhuma nova) com os valores novos, e numa barra fixa a carga efetiva volta a aparecer.
-- [ ] **Editar data e hora (se aprovada a D3):** mudo a série para ontem às 19h → ela sai de "Hoje" e aparece no histórico do exercício no dia de ontem; o `performed_at` no banco corresponde. Uma data no futuro é bloqueada no formulário com mensagem.
-- [ ] **Trocar o exercício na edição:** troco de supino para barra fixa com `−20` → a série passa a "Sobrecarga (kg)" e é aceita; com `−85` (perfil 80), a API recusa e a série fica em "Hoje" com o erro (D1 do slice 004).
-- [ ] **Excluir (US-2.4):** na edição, "Excluir" pede confirmação; confirmo → a série some de "Hoje" e do histórico na hora; depois do sync, o `psql` mostra `deleted_at` preenchido na mesma linha e o `GET /sets/day` não a devolve. "Cancelar" não muda nada.
-- [ ] **Excluir offline:** em modo avião, excluo uma série já sincronizada → ela some; com rede, o tombstone chega ao banco. Uma série excluída antes de ser enviada vira, no banco, uma linha só, já excluída.
-- [ ] **Editar antes do sync:** com a API parada, registro uma série e a edito duas vezes → ao subir a API, o banco tem uma linha só, com a última versão.
-- [ ] **Corrigir uma série recusada:** offline, registro uma barra fixa com `−80` (perfil 80) → com rede, ela fica "Não enviada"; edito para `−20` e salvo → ela sincroniza e o indicador volta a "Tudo sincronizado".
-- [ ] **Edição recusada de série já sincronizada (D5):** edito uma barra fixa sincronizada para `−85` → ela fica "Não enviada"; consigo editá-la de novo para um valor válido (sincroniza) ou excluí-la (o tombstone é aceito e a série some do banco e do app). Ela não oferece "Descartar".
-- [ ] **Histórico (RF-B4):** "Exercícios" → um exercício → vejo as séries de todos os dias, da mais recente para a mais antiga, agrupadas por dia, com horário, carga como registrada (D7), repetições, "Aquecimento" (US-2.3) e nota; as pendentes e recusadas aparecem marcadas; as excluídas não aparecem. Funciona em modo avião. Um exercício sem séries mostra uma mensagem de lista vazia. O histórico de um exercício desativado abre pelo atalho "Ver histórico" na edição de uma série dele (D6), porque a lista de "Exercícios" só mostra os ativos.
-- [ ] **Reinstalação:** depois de editar e excluir séries, limpo os dados do Expo Go e entro de novo → "Hoje" e o histórico mostram as versões editadas, sem as excluídas (pull com tombstones do slice 004).
-- [ ] Testes Jest (SQL real sobre `node:sqlite`) cobrem: edição e exclusão na mesma transação da outbox (falha na outbox não deixa a série alterada sozinha), edição de série pendente substituindo a entrada na mesma posição, edição de série recusada limpando a recusa, `updated_at` da nova versão sempre maior que o anterior, cópia do "Repetir" (D1), escolha da série do pré-preenchimento (D2), histórico (ordem, agrupamento por dia, sem excluídas, com pendentes), e o `ROLLBACK` que falha relançando o erro original.
-- [ ] O merge do pull e do `GET /sets/day` mantém uma edição ou exclusão local pendente diante de uma versão mais antiga do servidor (teste do motor com a API falsa).
-- [ ] Os itens acima foram verificados pelo dono num aparelho Android físico com Expo Go, com um roteiro no handoff.
+- [x] **Repetir (US-2.2):** com uma série de supino em "Hoje", toco em "Repetir" → abre o formulário de registro com o exercício, a carga e as repetições da linha (e as demais regras da D1), sem gravar nada (voltar sem salvar não cria série). Altero as repetições de `8` para `10` e toco em "Salvar" → a série nova, com `10`, aparece no fim da lista, marcada "Pendente", e sincroniza. Sem alterar nada, do app aberto em "Hoje" até a série salva: 2 toques ("Repetir" e "Salvar"), medido pelo dono em ≤ 10 s (H1).
+- [x] **Repetir offline:** em modo avião, "Repetir" e "Salvar" gravam a série, que aparece "Pendente" e é enviada quando a rede volta, sem duplicar (conferido no `psql`).
+- [x] **Pré-preenchimento (RF-B2):** com uma série de rosca de `12` × `10` em outro dia, "Registrar série" → rosca → os campos vêm com `12` e `10`, com a linha "Última: …" (regras da D2). Um exercício nunca registrado vem com os campos vazios, como antes.
+- [x] **Editar:** toco numa série de "Hoje", mudo carga, repetições, aquecimento e nota e salvo → volto a "Hoje" com os valores novos na hora, marcada "Pendente"; depois do sync, o `psql` mostra a mesma linha (mesmo `client_id`, nenhuma nova) com os valores novos, e numa barra fixa a carga efetiva volta a aparecer.
+- [x] **Editar data e hora (se aprovada a D3):** mudo a série para ontem às 19h → ela sai de "Hoje" e aparece no histórico do exercício no dia de ontem; o `performed_at` no banco corresponde. Uma data no futuro é bloqueada no formulário com mensagem.
+- [x] **Trocar o exercício na edição:** troco de supino para barra fixa com `−20` → a série passa a "Sobrecarga (kg)" e é aceita; com `−85` (perfil 80), a API recusa e a série fica em "Hoje" com o erro (D1 do slice 004).
+- [x] **Excluir (US-2.4):** na edição, "Excluir" pede confirmação; confirmo → a série some de "Hoje" e do histórico na hora; depois do sync, o `psql` mostra `deleted_at` preenchido na mesma linha e o `GET /sets/day` não a devolve. "Cancelar" não muda nada.
+- [x] **Excluir offline:** em modo avião, excluo uma série já sincronizada → ela some; com rede, o tombstone chega ao banco. Uma série excluída antes de ser enviada vira, no banco, uma linha só, já excluída.
+- [x] **Editar antes do sync:** com a API parada, registro uma série e a edito duas vezes → ao subir a API, o banco tem uma linha só, com a última versão.
+- [x] **Corrigir uma série recusada:** offline, registro uma barra fixa com `−80` (perfil 80) → com rede, ela fica "Não enviada"; edito para `−20` e salvo → ela sincroniza e o indicador volta a "Tudo sincronizado".
+- [x] **Edição recusada de série já sincronizada (D5):** edito uma barra fixa sincronizada para `−85` → ela fica "Não enviada"; consigo editá-la de novo para um valor válido (sincroniza) ou excluí-la (o tombstone é aceito e a série some do banco e do app). Ela não oferece "Descartar".
+- [x] **Histórico (RF-B4):** "Exercícios" → um exercício → vejo as séries de todos os dias, da mais recente para a mais antiga, agrupadas por dia, com horário, carga como registrada (D7), repetições, "Aquecimento" (US-2.3) e nota; as pendentes e recusadas aparecem marcadas; as excluídas não aparecem. Funciona em modo avião. Um exercício sem séries mostra uma mensagem de lista vazia. O histórico de um exercício desativado abre pelo atalho "Ver histórico" na edição de uma série dele (D6), porque a lista de "Exercícios" só mostra os ativos.
+- [x] **Reinstalação:** depois de editar e excluir séries, limpo os dados do Expo Go e entro de novo → "Hoje" e o histórico mostram as versões editadas, sem as excluídas (pull com tombstones do slice 004).
+- [x] Testes Jest (SQL real sobre `node:sqlite`) cobrem: edição e exclusão na mesma transação da outbox (falha na outbox não deixa a série alterada sozinha), edição de série pendente substituindo a entrada na mesma posição, edição de série recusada limpando a recusa, `updated_at` da nova versão sempre maior que o anterior, cópia do "Repetir" (D1), escolha da série do pré-preenchimento (D2), histórico (ordem, agrupamento por dia, sem excluídas, com pendentes), e o `ROLLBACK` que falha relançando o erro original.
+- [x] O merge do pull e do `GET /sets/day` mantém uma edição ou exclusão local pendente diante de uma versão mais antiga do servidor (teste do motor com a API falsa).
+- [x] Os itens acima foram verificados pelo dono num aparelho Android físico com Expo Go, com um roteiro no handoff.
 
 **Qualidade e processo**
-- [ ] `make lint`, `make test` e `make check-client` passam localmente e no CI.
-- [ ] DoD do ADR-0012/0013: README, `STATUS.md` (a dívida do `ROLLBACK` sai da tabela), PRD, ADR novo se houver decisão de arquitetura, e `handoff.md` com as instruções para o slice 006 (séries excluídas e aquecimentos no espelho; o que o histórico já mostra; o cache da carga efetiva).
+- [x] `make lint`, `make test` e `make check-client` passam localmente e no CI.
+- [x] DoD do ADR-0012/0013: README, `STATUS.md` (a dívida do `ROLLBACK` sai da tabela), PRD, ADR novo se houver decisão de arquitetura, e `handoff.md` com as instruções para o slice 006 (séries excluídas e aquecimentos no espelho; o que o histórico já mostra; o cache da carga efetiva).
 
 ## Decisões e premissas do slice
 

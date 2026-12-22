@@ -1,7 +1,7 @@
 # Handoff — Slice 005 — Repetir série, editar e excluir + histórico por exercício
 
-- **Concluído em:** — (rascunho antes do QA; status `qa`)
-- **Commits/PR:** branch `claude/modest-lamport-d6lcex` (sem PR aberto; QA rodada 1: "aprovado com ressalvas", [qa.md](qa.md))
+- **Concluído em:** 22/12/2026, depois de 1 rodada de QA ([qa.md](qa.md)), "aprovado com ressalvas" e sem bloqueantes
+- **Commits/PR:** [#8](https://github.com/mpinheiro19/gym-vol-tracker/pull/8) (branch `claude/modest-lamport-d6lcex`), CI verde (`check` e `test`), merge na `main` em 22/12/2026
 
 ## Entregue
 
@@ -29,20 +29,20 @@
 
 ## Critérios de aceite
 
-Evidência do dev. Os itens do app marcados "pendente do dono" dependem do roteiro abaixo num Android físico.
+Evidência do dev, do QA e do dono.
 
 **API**
 - [x] D5: tombstone com `−85` sobre barra fixa com `−20` (perfil 80) → `applied`, sai do `GET /sets/day`; sem `deleted_at` → `422 assistance_exceeds_body_weight`, nada gravado; `exercise_id` inexistente e datas fora da faixa → `422`. Testes em `backend/tests/test_sets_lww.py` e roteiro de API abaixo executado com `curl` pelo dev.
 - [x] Testes de LWW, tombstone e pull do 004 passando; `make check-client` sem diferença.
 
 **App**
-- [ ] Repetir, Repetir offline, pré-preenchimento, editar, data e hora, trocar exercício, excluir, excluir offline, editar antes do sync, corrigir recusada, edição recusada (D5), histórico e reinstalação: **pendente do dono** (roteiro abaixo). A lógica por trás de cada um está coberta pelos testes Jest listados abaixo.
+- [x] Repetir, Repetir offline, pré-preenchimento, editar, data e hora, trocar exercício, excluir, excluir offline, editar antes do sync, corrigir recusada, edição recusada (D5), histórico e reinstalação: verificados pelo dono num Android físico com o roteiro abaixo ("Validado", 22/12/2026). A lógica por trás de cada um também está coberta pelos testes Jest listados abaixo.
 - [x] Testes Jest com SQL real: transação da edição/exclusão com a outbox (`local/__tests__/edits.test.ts`), entrada na mesma posição, recusa limpa, `nextVersionAt`, `repeatForm` (D1), `lastSetForPrefill` (D2), histórico (ordem, sem excluídas, com pendentes, paginação com empate), `groupByDay`, `ROLLBACK` relançando o erro original (`db/__tests__/transaction.test.ts`), migration v2.
 - [x] Merge mantém edição e exclusão locais pendentes diante de versão mais antiga do servidor (`sync/__tests__/engine.test.ts`).
-- [ ] Verificação do dono num Android físico: **pendente**.
+- [x] Verificação do dono num Android físico: ok (22/12/2026), inclusive o seletor de data e hora no Expo Go (risco da D3).
 
 **Qualidade**
-- [x] `make lint`, `make test` e `make check-client` passando localmente. CI: a conferir no PR.
+- [x] `make lint`, `make test` e `make check-client` passando localmente, num clone limpo (QA) e no CI do PR #8.
 
 ## Roteiro de verificação
 
@@ -93,10 +93,10 @@ Antes: `make install` (dependência nova; reinicie o `make mobile` depois), `mak
 
 ## Checklist do DoD (ADR-0012 + ADR-0013)
 
-- [ ] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md))
-- [ ] Critérios de aceite verificados
-- [ ] Testes e lint passando (local + CI)
-- [ ] `specs/STATUS.md` atualizado
+- [x] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md))
+- [x] Critérios de aceite verificados
+- [x] Testes e lint passando (local + CI)
+- [x] `specs/STATUS.md` atualizado
 - [x] `README.md` atualizado
 - [x] ADRs novos para decisões de arquitetura (se houver): nenhum (P10)
 - [x] PRD atualizado (v1.9)
