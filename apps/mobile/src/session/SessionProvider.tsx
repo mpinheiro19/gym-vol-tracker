@@ -14,6 +14,7 @@ import { classifyError, HttpStatusError, rejectNonJsonResponses } from '../api/e
 import { failureFromResponse, type RequestFailure } from '../api/messages';
 import { createAuthedFetch, type RefreshResult } from './authFetch';
 import { createTokenStore } from './tokenStore';
+import { tokenUserId } from './tokenUser';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 const LOGOUT_TIMEOUT_MS = 3_000;
@@ -22,6 +23,8 @@ export type SessionStatus = 'loading' | 'signedIn' | 'signedOut';
 
 interface Session {
   status: SessionStatus;
+  /** Signed-in user, read from the stored token, so it is known offline. Null when signed out. */
+  userId: string | null;
   /** Set when the session ended because it could not be renewed. */
   notice: 'expired' | null;
   /** Client for protected routes: sends the access token and renews it on 401. */
@@ -52,6 +55,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | undefined>
 
 export function SessionProvider({ apiUrl, children }: { apiUrl: string; children: ReactNode }) {
   const [status, setStatus] = useState<SessionStatus>('loading');
+  const [userId, setUserId] = useState<string | null>(null);
   const [notice, setNotice] = useState<'expired' | null>(null);
 
   const { store, publicClient, client } = useMemo(() => {
@@ -81,6 +85,7 @@ export function SessionProvider({ apiUrl, children }: { apiUrl: string; children
       refresh,
       onSessionExpired: () => {
         setStatus('signedOut');
+        setUserId(null);
         setNotice('expired');
       },
       timeoutMs: REQUEST_TIMEOUT_MS,
@@ -96,7 +101,10 @@ export function SessionProvider({ apiUrl, children }: { apiUrl: string; children
     // No network call here: an invalid session is detected by the first request.
     store
       .load()
-      .then((tokens) => setStatus(tokens ? 'signedIn' : 'signedOut'))
+      .then((tokens) => {
+        setUserId(tokens && tokenUserId(tokens.accessToken));
+        setStatus(tokens ? 'signedIn' : 'signedOut');
+      })
       .catch(() => setStatus('signedOut'));
   }, [store]);
 
@@ -110,6 +118,7 @@ export function SessionProvider({ apiUrl, children }: { apiUrl: string; children
         if (!data) return failureFromResponse(response);
         await store.save({ accessToken: data.access_token, refreshToken: data.refresh_token });
         setNotice(null);
+        setUserId(tokenUserId(data.access_token));
         setStatus('signedIn');
         return null;
       } catch (err) {
@@ -132,12 +141,13 @@ export function SessionProvider({ apiUrl, children }: { apiUrl: string; children
     }
     await store.clear();
     setNotice(null);
+    setUserId(null);
     setStatus('signedOut');
   }, [client, store]);
 
   const value = useMemo(
-    () => ({ status, notice, client, apiUrl, signIn, signOut }),
-    [status, notice, client, apiUrl, signIn, signOut],
+    () => ({ status, userId, notice, client, apiUrl, signIn, signOut }),
+    [status, userId, notice, client, apiUrl, signIn, signOut],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

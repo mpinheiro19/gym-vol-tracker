@@ -27,6 +27,8 @@ interface Sync {
   summary: PendingSummary;
   /** Changes whenever the local data may have changed: screens reload on it. */
   version: number;
+  /** Grows once per finished sync cycle (push and pull done): the server has the latest data. */
+  completedCycles: number;
   /** True when the signed-in user owns the device data: the API may update them. */
   ready: boolean;
   /** The device holds another user's sets: nothing is sent or mixed (D6). */
@@ -66,6 +68,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const [owner, setOwner] = useState<Owner>('unknown');
   const [summary, setSummary] = useState<PendingSummary>({ pending: 0, errors: 0 });
   const [version, setVersion] = useState(0);
+  const [completedCycles, setCompletedCycles] = useState(0);
 
   const engine = useMemo(() => {
     function settle(value: Owner) {
@@ -108,9 +111,13 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const unsubscribe = engine.subscribe(changed);
+    const unsubscribeCycles = engine.subscribeCycles((result) => {
+      if (result === 'done') setCompletedCycles((n) => n + 1);
+    });
     changed();
     return () => {
       unsubscribe();
+      unsubscribeCycles();
       engine.dispose();
     };
   }, [engine, changed]);
@@ -146,8 +153,8 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const ready = signedIn && owner === 'owner';
   const foreignData = signedIn && owner === 'foreign';
   const value = useMemo(
-    () => ({ summary, version, ready, foreignData, request, changed }),
-    [summary, version, ready, foreignData, request, changed],
+    () => ({ summary, version, completedCycles, ready, foreignData, request, changed }),
+    [summary, version, completedCycles, ready, foreignData, request, changed],
   );
   return <SyncContext.Provider value={value}>{children}</SyncContext.Provider>;
 }

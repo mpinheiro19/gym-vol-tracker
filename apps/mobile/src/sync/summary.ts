@@ -10,6 +10,10 @@ export function summaryText({ pending, errors }: PendingSummary): string {
   return parts.join(' · ');
 }
 
+/** The device holds another user's sets (D6 of slice 004). */
+export const FOREIGN_DATA_TEXT =
+  'Este aparelho tem séries de outro usuário. Elas não serão enviadas nem misturadas.';
+
 /**
  * Warning before "Sair" when sets are still on the device only (D6), or null. Refused sets are
  * counted apart: they leave the queue and are never sent (QA round 1, finding 3).

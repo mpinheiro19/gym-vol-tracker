@@ -36,6 +36,8 @@ export interface SyncEngine {
   run(reason: SyncReason): Promise<CycleResult>;
   /** Called whenever the local data may have changed. Returns the unsubscribe function. */
   subscribe(listener: () => void): () => void;
+  /** Called once at the end of each cycle, with its result. Returns the unsubscribe function. */
+  subscribeCycles(listener: (result: CycleResult) => void): () => void;
   /** Cancels the scheduled retry; later runs do nothing. */
   dispose(): void;
 }
@@ -56,6 +58,7 @@ export function createSyncEngine({
   schedule = defaultSchedule,
 }: SyncEngineOptions): SyncEngine {
   const listeners = new Set<() => void>();
+  const cycleListeners = new Set<(result: CycleResult) => void>();
   let running: Promise<CycleResult> | null = null;
   let again = false;
   let failures = 0;
@@ -159,6 +162,7 @@ export function createSyncEngine({
       failures = 0;
     }
     notify();
+    for (const listener of cycleListeners) listener(result);
   }
 
   function run(reason: SyncReason): Promise<CycleResult> {
@@ -189,11 +193,16 @@ export function createSyncEngine({
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    subscribeCycles(listener) {
+      cycleListeners.add(listener);
+      return () => cycleListeners.delete(listener);
+    },
     dispose() {
       disposed = true;
       cancelRetry?.();
       cancelRetry = null;
       listeners.clear();
+      cycleListeners.clear();
     },
   };
 }
