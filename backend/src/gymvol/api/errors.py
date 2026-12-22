@@ -1,6 +1,8 @@
+import datetime as dt
 from typing import Any
 
 from fastapi import HTTPException, status
+from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel
 
 INVALID_CREDENTIALS = "invalid_credentials"
@@ -23,4 +25,18 @@ def invalid_token() -> HTTPException:
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail=INVALID_TOKEN,
         headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def date_out_of_range(day: dt.date) -> RequestValidationError:
+    """422 for a `date` at the edge of the calendar (e.g. 9999-12-31), too far to compute with."""
+    return RequestValidationError(
+        [
+            {
+                "type": "date_out_of_range",
+                "loc": ("query", "date"),
+                "msg": "date is out of the supported range",
+                "input": day.isoformat(),
+            }
+        ]
     )

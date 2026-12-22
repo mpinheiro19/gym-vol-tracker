@@ -10,7 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from gymvol.api.deps import CurrentUser, DbSession
-from gymvol.api.errors import error_responses
+from gymvol.api.errors import date_out_of_range, error_responses
 from gymvol.catalog.rules import LoadType
 from gymvol.models import WorkoutSet as WorkoutSetRow
 from gymvol.sets import service
@@ -169,16 +169,7 @@ def list_day_sets(
         rows = service.list_day_sets(session, user, day)
     except OverflowError:
         # Days at the edge of the calendar (e.g. 9999-12-31) do not fit a UTC datetime.
-        raise RequestValidationError(
-            [
-                {
-                    "type": "date_out_of_range",
-                    "loc": ("query", "date"),
-                    "msg": "date is out of the supported range",
-                    "input": day.isoformat(),
-                }
-            ]
-        ) from None
+        raise date_out_of_range(day) from None
     return DaySets(
         date=day,
         timezone=user.timezone,
