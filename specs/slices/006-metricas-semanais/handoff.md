@@ -1,6 +1,6 @@
 # Handoff — Slice 006 — Métricas semanais + visão "Semana"
 
-- **Concluído em:** rascunho. QA aprovado com ressalvas nas rodadas 1 e 2, sem bloqueantes ([qa.md](qa.md)), e CI verde; falta o roteiro do dono
+- **Concluído em:** rascunho. QA aprovado com ressalvas nas rodadas 1 e 2, sem bloqueantes ([qa.md](qa.md)), e CI verde. O dono verificou o roteiro no Android em 25/12/2026, já com a correção do `skipToken` (commit `471d816`); falta a rodada 3 de QA, por causa dessa mudança de código
 - **Commits/PR:** [#10](https://github.com/mpinheiro19/gym-vol-tracker/pull/10) (branch `slice/006-metricas-semanais`)
 
 ## Entregue
@@ -38,13 +38,13 @@ Evidência do dev. O QA e o dono completam.
 - [x] `number` no contrato e soma exata: `test_contract_uses_plain_numbers`, `test_sums_are_exact`.
 
 **App**
-- [ ] Visão da semana, registrar e voltar, excluir, mudar de semana, peso do perfil, offline e offline sem dados guardados: **pendentes do dono**, com o roteiro abaixo.
+- [x] Visão da semana, registrar e voltar, excluir, mudar de semana, peso do perfil, offline e offline sem dados guardados: verificados pelo dono num Android físico com Expo Go em 25/12/2026, com o roteiro abaixo, no commit `471d816`.
 - [x] Virada da semana offline: `metrics/__tests__/weekView.test.ts` (`weekTitles`).
 - [x] Outro usuário no aparelho: `metrics/__tests__/weekQuery.test.ts` e `local/__tests__/weekMetrics.test.ts`.
 
 **Qualidade e processo**
 - [x] `make lint`, `make test` e `make check-client` passando localmente.
-- [x] CI verde no PR #10 (`check` e `test`, commit `8349068`).
+- [x] CI verde no PR #10 (`check` e `test`, commit `471d816`).
 
 ## Roteiro de verificação
 
@@ -98,8 +98,8 @@ Todas também no `STATUS.md`. Nenhuma altera os números da tela.
 
 ## Checklist do DoD (ADR-0012 + ADR-0013)
 
-- [x] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md))
-- [ ] Critérios de aceite verificados (falta o roteiro do dono)
+- [ ] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md)): rodadas 1 e 2 aprovadas; falta a rodada 3, pela mudança de código do `skipToken`
+- [x] Critérios de aceite verificados (roteiro do dono em 25/12/2026)
 - [x] Testes e lint passando (local + CI)
 - [ ] `specs/STATUS.md` atualizado (no fechamento)
 - [x] `README.md` atualizado

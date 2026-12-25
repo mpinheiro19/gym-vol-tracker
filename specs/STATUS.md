@@ -2,7 +2,7 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 25/12/2026, slice 006 aprovado com ressalvas nas rodadas 1 e 2 de QA, sem bloqueantes, e CI verde no [PR #10](https://github.com/mpinheiro19/gym-vol-tracker/pull/10); falta a verificação do dono no Android
+**Última atualização:** 25/12/2026, slice 006 aprovado com ressalvas nas rodadas 1 e 2 de QA, sem bloqueantes, e CI verde no [PR #10](https://github.com/mpinheiro19/gym-vol-tracker/pull/10); verificado pelo dono no Android em 25/12/2026; falta a rodada 3 de QA, por causa da correção do `skipToken` (commit `471d816`)
 
 ## Agora
 
