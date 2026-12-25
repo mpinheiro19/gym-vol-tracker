@@ -2,7 +2,7 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 22/12/2026, slice 006 aprovado com ressalvas na rodada 1 de QA, sem bloqueantes; faltam a verificação do dono no Android e o CI
+**Última atualização:** 25/12/2026, slice 006 aprovado com ressalvas nas rodadas 1 e 2 de QA, sem bloqueantes, e CI verde no [PR #10](https://github.com/mpinheiro19/gym-vol-tracker/pull/10); falta a verificação do dono no Android
 
 ## Agora
 
@@ -42,6 +42,9 @@ Status possíveis:
 
 | Origem | Dívida |
 |---|---|
+| Slice 004 | **Prioritária.** Trocar de conta no aparelho durante o download do histórico mistura séries de dois usuários no SQLite: o `pull` de `src/sync/engine.ts` só confere a sessão no início do ciclo, e a página seguinte vai com o token do novo usuário. O cursor também avança, e o primeiro usuário deixa de baixar parte das próprias séries. O servidor não perde nada, e a "Semana" continua certa. Corrigir parando o ciclo quando a sessão termina ou o motor é descartado (conferir antes de cada página e antes de gravar), com teste (QA do slice 006, rodada 2, achado 1) |
+| Slice 004 | O app aberto sem rede pode demorar até 5 min para sincronizar quando ela volta: o `SyncProvider.tsx` só reage a "online" depois de ter recebido um "offline". Corrigir lendo o estado inicial da rede (QA do slice 006, rodada 2, achado 2) |
+| Slice 006 | A "Semana" espera a gravação da cópia local antes de mostrar a resposta da API (`src/metrics/weekQuery.ts`), e essa gravação fica na fila atrás do sync. No primeiro download de um histórico grande, os números podem demorar alguns segundos a mais. Corrigir gravando sem segurar a exibição e sem deixar uma resposta antiga sobrescrever a nova (QA do slice 006, rodada 2, achado 3) |
 | Slice 005 | O `@react-native-community/datetimepicker` 9.2.1 avisa no `make mobile`: "`onChange` is deprecated. Use `onValueChange`, `onDismiss`, and `onNeutralButtonPress` instead." Trocar o `onChange` por `onValueChange` nos dois usos de `src/app/sets/[clientId].tsx` (o `DateTimePickerAndroid.open` e o fallback fora do Android). Só um aviso; o seletor funciona (relato do dono, 22/12/2026) |
 | Slice 005 | Um tombstone recusado pela API (na prática, `updated_at_in_future` com o relógio do aparelho mais de 1 h adiantado) some de "Hoje" e do histórico, mas deixa o indicador em "1 com erro" sem tela para resolver: a entrada recusada não volta à fila, e com `pushed = 1` o "Descartar" não a apaga. Corrigir mostrando as exclusões recusadas com uma ação ("Tentar de novo" ou "Descartar"), ou tratando a exclusão de uma série recusada com `pushed = 0` como "Descartar" (QA do slice 005, rodada 1, achado 1) |
 | Slice 003 | O `eslint` direto em `apps/mobile/src` acusa `react-hooks/set-state-in-effect` em `src/app/profile.tsx` e `src/useHealth.ts` (código anterior ao slice), mas o `expo lint` chamado pela raiz (`make lint`, CI) não reporta. Investigar a diferença e corrigir os dois pontos |
