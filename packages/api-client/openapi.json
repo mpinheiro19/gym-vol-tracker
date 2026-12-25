@@ -538,6 +538,74 @@
           }
         }
       }
+    },
+    "/metrics/week": {
+      "get": {
+        "tags": [
+          "metrics"
+        ],
+        "summary": "Get Week Metrics",
+        "description": "Sets and tonnage of an ISO week and of the week before it, by muscle and by exercise.\n\nWarm-up and deleted sets do not count. The server decides which week is the current one.",
+        "operationId": "getWeekMetrics",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Any day of the week, in the profile time zone; defaults to today.",
+              "title": "Date"
+            },
+            "description": "Any day of the week, in the profile time zone; defaults to today."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeekMetrics"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -662,6 +730,50 @@
         ],
         "title": "ExerciseMuscle"
       },
+      "ExerciseTotals": {
+        "properties": {
+          "sets": {
+            "type": "integer",
+            "title": "Sets"
+          },
+          "tonnage_kg": {
+            "type": "number",
+            "title": "Tonnage Kg"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sets",
+          "tonnage_kg"
+        ],
+        "title": "ExerciseTotals"
+      },
+      "ExerciseWeeks": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "current": {
+            "$ref": "#/components/schemas/ExerciseTotals"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/ExerciseTotals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "current",
+          "previous"
+        ],
+        "title": "ExerciseWeeks"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -720,6 +832,50 @@
           "password"
         ],
         "title": "LoginRequest"
+      },
+      "MuscleTotals": {
+        "properties": {
+          "sets": {
+            "type": "number",
+            "title": "Sets"
+          },
+          "tonnage_kg": {
+            "type": "number",
+            "title": "Tonnage Kg"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sets",
+          "tonnage_kg"
+        ],
+        "title": "MuscleTotals"
+      },
+      "MuscleWeeks": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "current": {
+            "$ref": "#/components/schemas/MuscleTotals"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/MuscleTotals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "current",
+          "previous"
+        ],
+        "title": "MuscleWeeks"
       },
       "Profile": {
         "properties": {
@@ -1141,6 +1297,63 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Week": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "Week"
+      },
+      "WeekMetrics": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "current_week": {
+            "$ref": "#/components/schemas/Week"
+          },
+          "previous_week": {
+            "$ref": "#/components/schemas/Week"
+          },
+          "muscles": {
+            "items": {
+              "$ref": "#/components/schemas/MuscleWeeks"
+            },
+            "type": "array",
+            "title": "Muscles"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseWeeks"
+            },
+            "type": "array",
+            "title": "Exercises"
+          }
+        },
+        "type": "object",
+        "required": [
+          "timezone",
+          "current_week",
+          "previous_week",
+          "muscles",
+          "exercises"
+        ],
+        "title": "WeekMetrics"
       },
       "WorkoutSet": {
         "properties": {

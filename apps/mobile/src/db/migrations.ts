@@ -73,6 +73,17 @@ export const MIGRATIONS: Migration[] = [
       CREATE INDEX ix_sets_exercise_performed ON sets (exercise_id, performed_at);
     `,
   },
+  {
+    version: 3,
+    sql: `
+      -- Last GET /metrics/week per user, as one JSON document (slice 006, D5).
+      CREATE TABLE week_metrics (
+        user_id TEXT PRIMARY KEY,
+        metrics TEXT NOT NULL,
+        fetched_at TEXT NOT NULL
+      );
+    `,
+  },
 ];
 
 /** Applies the steps newer than PRAGMA user_version, each in its own transaction. */

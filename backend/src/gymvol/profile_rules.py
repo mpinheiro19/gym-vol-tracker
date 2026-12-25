@@ -31,6 +31,13 @@ def decimal_number(minimum: int, maximum: int, places: int, max_digits: int):
     )
 
 
+# Output only: a computed decimal, a plain JSON number in the contract (ADR-0016).
+JsonDecimal = Annotated[
+    Decimal,
+    PlainSerializer(float, return_type=float, when_used="json"),
+    WithJsonSchema({"type": "number"}),
+]
+
 WeightKg = Annotated[Decimal, *decimal_number(20, 400, places=2, max_digits=5)]
 HeightCm = Annotated[Decimal, *decimal_number(50, 272, places=1, max_digits=4)]
 

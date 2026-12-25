@@ -274,6 +274,44 @@ test('listeners hear about changes', async () => {
   expect(listener).toHaveBeenCalled();
 });
 
+test('a cycle is announced once, whatever the number of pushes and pages', async () => {
+  const cycles = jest.fn();
+  engine.subscribeCycles(cycles);
+  for (let i = 0; i < 5; i += 1) server.write(payload({ updated_at: at(i) }));
+  server.pageSize = 2;
+  await logOffline(150);
+
+  await engine.run('open');
+
+  expect(server.pushes.length).toBeGreaterThan(1);
+  expect(server.pulls.length).toBeGreaterThan(1);
+  expect(cycles.mock.calls).toEqual([['done']]);
+});
+
+test('a run asked for during a cycle is part of the same announcement', async () => {
+  const cycles = jest.fn();
+  engine.subscribeCycles(cycles);
+  await logOffline(1);
+
+  const first = engine.run('open');
+  await Promise.all([first, engine.run('saved')]);
+
+  expect(server.pulls).toHaveLength(2);
+  expect(cycles.mock.calls).toEqual([['done']]);
+});
+
+test('a failed cycle is announced as retry, and nothing after unsubscribing', async () => {
+  const cycles = jest.fn();
+  const unsubscribe = engine.subscribeCycles(cycles);
+  server.mode = { kind: 'down' };
+  await engine.run('open');
+  expect(cycles.mock.calls).toEqual([['retry']]);
+
+  unsubscribe();
+  await engine.run('manual');
+  expect(cycles).toHaveBeenCalledTimes(1);
+});
+
 // Slice 005: edits and deletes are new versions in the outbox.
 
 function change(fields: Partial<SetEdit['input']> = {}, exercise = BENCH): SetEdit {

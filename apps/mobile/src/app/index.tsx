@@ -14,7 +14,7 @@ import {
   localIsoDate,
 } from '../sets/format';
 import { setErrorMessage } from '../sets/setErrors';
-import { summaryText } from '../sync/summary';
+import { FOREIGN_DATA_TEXT, summaryText } from '../sync/summary';
 import { useSync } from '../sync/SyncProvider';
 
 /**
@@ -88,13 +88,12 @@ export default function TodayScreen() {
     <View style={styles.screen}>
       <Stack.Screen options={{ title: formatDayTitle(day) }} />
       <View style={styles.action}>
-        <Button title="Registrar série" onPress={() => router.push('/sets/new')} />
+        <View style={styles.mainAction}>
+          <Button title="Registrar série" onPress={() => router.push('/sets/new')} />
+        </View>
+        <Button title="Semana" onPress={() => router.push('/week')} />
       </View>
-      {sync.foreignData && (
-        <Text style={styles.foreign}>
-          Este aparelho tem séries de outro usuário. Elas não serão enviadas nem misturadas.
-        </Text>
-      )}
+      {sync.foreignData && <Text style={styles.foreign}>{FOREIGN_DATA_TEXT}</Text>}
       <Pressable
         onPress={() => sync.request('manual')}
         accessibilityRole="button"
@@ -190,7 +189,14 @@ function SetRow({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#fff' },
-  action: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
+  action: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  mainAction: { flex: 1 },
   indicator: { paddingHorizontal: 16, paddingVertical: 8 },
   pressed: { backgroundColor: '#eee' },
   indicatorText: { fontSize: 14, color: '#2e7d32', textAlign: 'center' },

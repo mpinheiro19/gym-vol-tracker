@@ -2,14 +2,14 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 22/12/2026, slice 005 concluído depois de 1 rodada de QA ([PR #8](https://github.com/mpinheiro19/gym-vol-tracker/pull/8), mergeado). SPIKE-01 com relatório e ADR-0018 proposto
+**Última atualização:** 25/12/2026, slice 006 concluído depois de 3 rodadas de QA e da verificação do dono no Android ([PR #10](https://github.com/mpinheiro19/gym-vol-tracker/pull/10), aguardando merge)
 
 ## Agora
 
 - **Fase:** 1 — MVP Android pessoal. A Fase 0 está entregue, exceto o SPIKE-01, que corre em paralelo e só bloqueia o slice 009
   - Regra: a fase aqui é a do slice em andamento ou do próximo slice (PRD, seção 13). Itens que restam de uma fase anterior ficam listados nesta seção até serem concluídos
 - **Slice em andamento:** nenhum
-- **Próximo slice:** 006 — Métricas semanais + visão "Semana" (spec ainda não escrita; ler o [handoff do 005](slices/005-repetir-editar-excluir-historico/handoff.md))
+- **Próximo slice:** 007 — Deload + tendência + lista "Atenção" (spec ainda não escrita; ler o [handoff do 006](slices/006-metricas-semanais/handoff.md))
 - **Em paralelo:** SPIKE-01 (infra e cloud), em andamento: [relatório](spikes/spike-01-infra-cloud.md) e [ADR-0018](adr/0018-infraestrutura-e-hospedagem.md) com status Proposto (recomenda Oracle Cloud Always Free em São Paulo com Docker Compose; plano B: VPS paga de US$ 6–7/mês). Aguardando a decisão do dono; já na `main` (PR #8)
 
 ## Mapa de slices
@@ -33,7 +33,7 @@ Status possíveis:
 | 003 | [Registro de série online (aquecimento, peso corporal, assistido)](slices/003-registro-serie-online/spec.md) | US-2.1, US-2.3, US-2.5 | concluído |
 | 004 | [Outbox offline + sync + pull + cache do catálogo no SQLite (decisão D2 do slice 002)](slices/004-outbox-sync-offline/spec.md) | US-3.1, US-3.2, US-3.3 | concluído |
 | 005 | [Repetir série, editar e excluir + histórico por exercício (RF-B4; decisão D5 do slice 003)](slices/005-repetir-editar-excluir-historico/spec.md) | US-2.2, US-2.4 | concluído |
-| 006 | Métricas semanais + visão "Semana" | US-4.1, US-5.1 | planejado |
+| 006 | [Métricas semanais + visão "Semana"](slices/006-metricas-semanais/spec.md) | US-4.1, US-5.1 | concluído |
 | 007 | Deload + tendência + lista "Atenção" | US-4.2, US-4.3, US-5.3 | planejado |
 | 008 | Gráficos por músculo e exercício | US-5.2 | planejado |
 | 009 | Deploy, backup/restore e APK (depende do SPIKE-01) | US-6.2, US-6.3 | planejado |
@@ -42,6 +42,10 @@ Status possíveis:
 
 | Origem | Dívida |
 |---|---|
+| Slice 004 | **Prioritária.** Trocar de conta no aparelho durante o download do histórico mistura séries de dois usuários no SQLite: o `pull` de `src/sync/engine.ts` só confere a sessão no início do ciclo, e a página seguinte vai com o token do novo usuário. O cursor também avança, e o primeiro usuário deixa de baixar parte das próprias séries. O servidor não perde nada, e a "Semana" continua certa. Corrigir parando o ciclo quando a sessão termina ou o motor é descartado (conferir antes de cada página e antes de gravar), com teste (QA do slice 006, rodada 2, achado 1) |
+| Slice 004 | O app aberto sem rede pode demorar até 5 min para sincronizar quando ela volta: o `SyncProvider.tsx` só reage a "online" depois de ter recebido um "offline". Corrigir lendo o estado inicial da rede (QA do slice 006, rodada 2, achado 2) |
+| Slice 006 | A "Semana" espera a gravação da cópia local antes de mostrar a resposta da API (`src/metrics/weekQuery.ts`), e essa gravação fica na fila atrás do sync. No primeiro download de um histórico grande, os números podem demorar alguns segundos a mais. Corrigir gravando sem segurar a exibição e sem deixar uma resposta antiga sobrescrever a nova (QA do slice 006, rodada 2, achado 3) |
+| Slice 006 | O teste do observador da "Semana" (`apps/mobile/src/metrics/__tests__/weekQuery.test.ts`) não garante que ele fique desabilitado: com uma `queryFn` de verdade no lugar do `skipToken`, nenhum teste falha. O código está certo. Corrigir trocando `toBeDefined()` por `toBe(skipToken)` (QA do slice 006, rodada 3, achado 1) |
 | Slice 005 | O `@react-native-community/datetimepicker` 9.2.1 avisa no `make mobile`: "`onChange` is deprecated. Use `onValueChange`, `onDismiss`, and `onNeutralButtonPress` instead." Trocar o `onChange` por `onValueChange` nos dois usos de `src/app/sets/[clientId].tsx` (o `DateTimePickerAndroid.open` e o fallback fora do Android). Só um aviso; o seletor funciona (relato do dono, 22/12/2026) |
 | Slice 005 | Um tombstone recusado pela API (na prática, `updated_at_in_future` com o relógio do aparelho mais de 1 h adiantado) some de "Hoje" e do histórico, mas deixa o indicador em "1 com erro" sem tela para resolver: a entrada recusada não volta à fila, e com `pushed = 1` o "Descartar" não a apaga. Corrigir mostrando as exclusões recusadas com uma ação ("Tentar de novo" ou "Descartar"), ou tratando a exclusão de uma série recusada com `pushed = 0` como "Descartar" (QA do slice 005, rodada 1, achado 1) |
 | Slice 003 | O `eslint` direto em `apps/mobile/src` acusa `react-hooks/set-state-in-effect` em `src/app/profile.tsx` e `src/useHealth.ts` (código anterior ao slice), mas o `expo lint` chamado pela raiz (`make lint`, CI) não reporta. Investigar a diferença e corrigir os dois pontos |
@@ -66,3 +70,4 @@ Status possíveis:
 | 20/12/2026 | 003 — Registro de série online | `workout_sets` com as colunas de sync (ADR-0006); `POST /sets/sync` em lote, idempotente por `client_id`, com `422` atômico; `GET /sets/day` no fuso do perfil com a carga efetiva calculada no backend; seed recusa trocar `load_type` com séries; app com a tela \"Hoje\" inicial e o registro de série (sobrecarga com \"±\", aquecimento, nota); verificado num Android físico; QA em 2 rodadas | [handoff](slices/003-registro-serie-online/handoff.md) · [qa](slices/003-registro-serie-online/qa.md) |
 | 21/12/2026 | 004 — Outbox offline, sync, pull e cache do catálogo | Push com last-write-wins e tombstone (`deleted_at`), faixa de datas com `422` (dívida do 003 resolvida); `GET /sets/changes` com cursor opaco `(server_updated_at, id)`; `id` no perfil; app com SQLite (espelho, outbox, catálogo), motor de sync em lotes com recusas isoladas e espera crescente, \"Hoje\" lida do aparelho com indicador de pendências, registro local-first, catálogo offline, dados ligados ao usuário; verificado num Android físico; QA em 2 rodadas | [handoff](slices/004-outbox-sync-offline/handoff.md) · [qa](slices/004-outbox-sync-offline/qa.md) |
 | 22/12/2026 | 005 — Repetir, editar, excluir e histórico | Tombstone sem a regra da carga no push (D5); app com "Repetir" que só preenche o formulário (D1), pré-preenchimento pela última série de trabalho (D2), tela "Editar série" com exercício, data e hora e "Excluir" (tombstone), histórico por dia no detalhe do exercício com a carga como registrada; migration local v2 (`pushed`, "Descartar" só para séries que o servidor nunca viu); dívida do `ROLLBACK` do 004 resolvida; verificado num Android físico; QA em 1 rodada | [handoff](slices/005-repetir-editar-excluir-historico/handoff.md) · [qa](slices/005-repetir-editar-excluir-historico/qa.md) |
+| 25/12/2026 | 006 — Métricas semanais + visão "Semana" | `GET /metrics/week` com séries fracionadas e tonelagem da semana ISO corrente e da anterior, no fuso do perfil, somadas em SQL a cada leitura; app com a tela "Semana" (TanStack Query), último resultado no SQLite por usuário (migration local v3) e atualização a cada ciclo de sync; correção do erro de console da query observada (`skipToken`); verificado num Android físico; QA em 3 rodadas | [handoff](slices/006-metricas-semanais/handoff.md) · [qa](slices/006-metricas-semanais/qa.md) |

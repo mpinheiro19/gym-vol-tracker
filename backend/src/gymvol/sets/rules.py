@@ -7,11 +7,10 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import AfterValidator, Field, PlainSerializer, StringConstraints
-from pydantic.json_schema import WithJsonSchema
+from pydantic import AfterValidator, Field, StringConstraints
 
 from gymvol.catalog.rules import LoadType
-from gymvol.profile_rules import decimal_number
+from gymvol.profile_rules import JsonDecimal, decimal_number
 
 # -400 is the heaviest profile weight accepted (WeightKg): the finer rule, "assistance below
 # the body weight", depends on the profile and is checked by load_error. 1000 covers leg press.
@@ -46,12 +45,7 @@ Notes = Annotated[
     AfterValidator(_blank_to_none),
 ]
 
-# Output only: a computed decimal, a plain JSON number in the contract (ADR-0016).
-LoadKg = Annotated[
-    Decimal,
-    PlainSerializer(float, return_type=float, when_used="json"),
-    WithJsonSchema({"type": "number"}),
-]
+LoadKg = JsonDecimal
 
 
 def effective_load_kg(load_type: LoadType, weight_kg: Decimal, body_weight_kg: Decimal) -> Decimal:
@@ -59,6 +53,7 @@ def effective_load_kg(load_type: LoadType, weight_kg: Decimal, body_weight_kg: D
 
     external: weight_kg as logged (one side for dumbbells and unilateral work, ADR-0002).
     bodyweight: current profile weight plus the overload, never below zero (ADR-0002, ADR-0003).
+    The weekly metrics have the same rule in SQL (gymvol.metrics.service): change both.
     """
     if load_type == "external":
         return weight_kg
