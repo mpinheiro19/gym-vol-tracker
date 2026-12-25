@@ -1,6 +1,6 @@
 # Handoff — Slice 006 — Métricas semanais + visão "Semana"
 
-- **Concluído em:** rascunho. QA aprovado com ressalvas nas rodadas 1 e 2, sem bloqueantes ([qa.md](qa.md)), e CI verde. O dono verificou o roteiro no Android em 25/12/2026, já com a correção do `skipToken` (commit `471d816`); falta a rodada 3 de QA, por causa dessa mudança de código
+- **Concluído em:** 25/12/2026, depois de 3 rodadas de QA ([qa.md](qa.md)): as duas primeiras aprovadas com ressalvas, a terceira aprovada, todas sem bloqueantes. Roteiro verificado pelo dono no Android em 25/12/2026
 - **Commits/PR:** [#10](https://github.com/mpinheiro19/gym-vol-tracker/pull/10) (branch `slice/006-metricas-semanais`)
 
 ## Entregue
@@ -81,6 +81,7 @@ Se o Expo Go precisar da rede para servir o bundle, troque o modo avião por par
 
 Todas também no `STATUS.md`. Nenhuma altera os números da tela.
 
+- Deste slice: O teste do observador da "Semana" (`apps/mobile/src/metrics/__tests__/weekQuery.test.ts`) não garante que ele fique desabilitado: com uma `queryFn` de verdade no lugar do `skipToken`, nenhum teste falha. O código está certo. Corrigir trocando `toBeDefined()` por `toBe(skipToken)` (QA do slice 006, rodada 3, achado 1).
 - Deste slice: A "Semana" espera a gravação da cópia local antes de mostrar a resposta da API (`src/metrics/weekQuery.ts`), e essa gravação fica na fila atrás do sync. No primeiro download de um histórico grande, os números podem demorar alguns segundos a mais. Corrigir gravando sem segurar a exibição e sem deixar uma resposta antiga sobrescrever a nova (QA do slice 006, rodada 2, achado 3).
 - Já existente (slice 004), encontrada no QA: **Prioritária.** Trocar de conta no aparelho durante o download do histórico mistura séries de dois usuários no SQLite: o `pull` de `src/sync/engine.ts` só confere a sessão no início do ciclo, e a página seguinte vai com o token do novo usuário. O cursor também avança, e o primeiro usuário deixa de baixar parte das próprias séries. O servidor não perde nada, e a "Semana" continua certa. Corrigir parando o ciclo quando a sessão termina ou o motor é descartado (conferir antes de cada página e antes de gravar), com teste (QA do slice 006, rodada 2, achado 1).
 - Já existente (slice 004), encontrada no QA: O app aberto sem rede pode demorar até 5 min para sincronizar quando ela volta: o `SyncProvider.tsx` só reage a "online" depois de ter recebido um "offline". Corrigir lendo o estado inicial da rede (QA do slice 006, rodada 2, achado 2). No passo 6 do roteiro, se os números não mudarem logo que a rede voltar, a causa provável é esta.
@@ -98,10 +99,10 @@ Todas também no `STATUS.md`. Nenhuma altera os números da tela.
 
 ## Checklist do DoD (ADR-0012 + ADR-0013)
 
-- [ ] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md)): rodadas 1 e 2 aprovadas; falta a rodada 3, pela mudança de código do `skipToken`
+- [x] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md))
 - [x] Critérios de aceite verificados (roteiro do dono em 25/12/2026)
 - [x] Testes e lint passando (local + CI)
-- [ ] `specs/STATUS.md` atualizado (no fechamento)
+- [x] `specs/STATUS.md` atualizado
 - [x] `README.md` atualizado
 - [x] ADRs novos para decisões de arquitetura (se houver): nenhum (P5)
 - [x] PRD atualizado (v1.10)

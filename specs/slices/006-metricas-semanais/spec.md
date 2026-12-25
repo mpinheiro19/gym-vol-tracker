@@ -1,6 +1,6 @@
 # Slice 006 — Métricas semanais + visão "Semana"
 
-- **Status:** qa
+- **Status:** concluído
 - **Aprovação da spec:** aprovada em 22/12/2026, com as recomendações de D1 a D7
 - **Histórias do PRD:** US-4.1, US-5.1 sem o status de tendência (RF-D1 a RF-D4, RF-D7, RF-E1; o recálculo após excluir da US-2.4)
 - **Depende de:** slice 005; ADR-0001, ADR-0002, ADR-0003, ADR-0004, ADR-0009, ADR-0010, ADR-0014, ADR-0015, ADR-0016
@@ -69,7 +69,7 @@ Do `specs/STATUS.md` e do [handoff do slice 005](../005-repetir-editar-excluir-h
 
 **API (backend)**, com testes automatizados
 
-- [ ] **Exemplo base (US-4.1):** dado o perfil com 80 kg e, na mesma semana, 3 séries de "Supino reto com barra" `60 × 10`, 1 aquecimento de supino `40 × 10` e 1 série de "Barra fixa pronada" `+10 × 8`, então:
+- [x] **Exemplo base (US-4.1):** dado o perfil com 80 kg e, na mesma semana, 3 séries de "Supino reto com barra" `60 × 10`, 1 aquecimento de supino `40 × 10` e 1 série de "Barra fixa pronada" `+10 × 8`, então:
 
   | Item | Séries | Tonelagem (kg) |
   |---|---|---|
@@ -81,32 +81,32 @@ Do `specs/STATUS.md` e do [handoff do slice 005](../005-repetir-editar-excluir-h
   | Exercício: Supino reto com barra | 3 | 1800 |
   | Exercício: Barra fixa pronada | 1 | 720 |
 
-- [ ] **Fronteira de semana (US-4.1):** em `America/Sao_Paulo`, uma série de domingo 20/12/2026 às 23h30 (21/12 02h30 UTC) conta na semana de 14 a 20/12, e uma de segunda 21/12 às 00h00 conta na de 21 a 27/12. Com o perfil em `UTC`, a primeira passa para a semana de 21 a 27/12.
-- [ ] **Virada do ano e horário de verão:** a semana de 28/12/2026 a 03/01/2027 é uma só. Num fuso com horário de verão, uma série no domingo à noite da semana da mudança conta nessa semana.
-- [ ] **Séries não válidas:** aquecimentos e excluídas não contam em nenhum número, nem um tombstone com carga inválida para o perfil. Um exercício só com aquecimentos não aparece.
-- [ ] **Peso corporal (ADR-0002):** com o perfil em 80 kg, barra fixa `−20 × 10` soma 600 kg. Se o peso do perfil cair para 20 kg ou menos, a tonelagem dessa série é 0, nunca negativa, e a série continua contando.
-- [ ] **Recálculo:** depois de editar (carga, repetições, aquecimento, exercício ou data), excluir ou restaurar uma série pelo `POST /sets/sync`, a leitura seguinte traz os números novos. Mudar a data de uma série de uma semana para a outra a tira da primeira e a soma na segunda.
-- [ ] **Perfil:** mudar o peso muda a tonelagem de peso corporal das duas semanas e não muda a contagem de séries (RF-F2). Mudar o fuso muda o corte das semanas.
-- [ ] **Exercícios desativados** com séries válidas continuam contando.
-- [ ] **Sem séries:** os 13 músculos vêm com zero nas duas semanas, e a lista de exercícios vem vazia.
-- [ ] **Acesso:** sem token, `401`. As séries de outro usuário não entram nos números.
-- [ ] Os valores são `number` no `openapi.json` (ADR-0016), e a soma é feita sem erro de ponto flutuante (ex.: 3 séries de `0,1 × 1` somam `0,3`).
+- [x] **Fronteira de semana (US-4.1):** em `America/Sao_Paulo`, uma série de domingo 20/12/2026 às 23h30 (21/12 02h30 UTC) conta na semana de 14 a 20/12, e uma de segunda 21/12 às 00h00 conta na de 21 a 27/12. Com o perfil em `UTC`, a primeira passa para a semana de 21 a 27/12.
+- [x] **Virada do ano e horário de verão:** a semana de 28/12/2026 a 03/01/2027 é uma só. Num fuso com horário de verão, uma série no domingo à noite da semana da mudança conta nessa semana.
+- [x] **Séries não válidas:** aquecimentos e excluídas não contam em nenhum número, nem um tombstone com carga inválida para o perfil. Um exercício só com aquecimentos não aparece.
+- [x] **Peso corporal (ADR-0002):** com o perfil em 80 kg, barra fixa `−20 × 10` soma 600 kg. Se o peso do perfil cair para 20 kg ou menos, a tonelagem dessa série é 0, nunca negativa, e a série continua contando.
+- [x] **Recálculo:** depois de editar (carga, repetições, aquecimento, exercício ou data), excluir ou restaurar uma série pelo `POST /sets/sync`, a leitura seguinte traz os números novos. Mudar a data de uma série de uma semana para a outra a tira da primeira e a soma na segunda.
+- [x] **Perfil:** mudar o peso muda a tonelagem de peso corporal das duas semanas e não muda a contagem de séries (RF-F2). Mudar o fuso muda o corte das semanas.
+- [x] **Exercícios desativados** com séries válidas continuam contando.
+- [x] **Sem séries:** os 13 músculos vêm com zero nas duas semanas, e a lista de exercícios vem vazia.
+- [x] **Acesso:** sem token, `401`. As séries de outro usuário não entram nos números.
+- [x] Os valores são `number` no `openapi.json` (ADR-0016), e a soma é feita sem erro de ponto flutuante (ex.: 3 séries de `0,1 × 1` somam `0,3`).
 
 **App (Android)**, verificados pelo dono com um roteiro no handoff
 
-- [ ] **Visão da semana (US-5.1):** a partir de "Hoje", abro "Semana" e vejo as datas da semana corrente e da anterior, e os 13 músculos e os exercícios treinados com séries e tonelagem de cada uma. Com os dados do exemplo base, os números são os da tabela.
-- [ ] **Registrar e voltar:** registro uma série de trabalho de supino com rede e, depois do envio, "Semana" mostra 1 série a mais em peito e 0,5 a mais em tríceps e em deltoide anterior + lateral. Um aquecimento não muda nada.
-- [ ] **Excluir (US-2.4):** excluo essa série e, depois do envio, os números voltam aos anteriores.
-- [ ] **Mudar de semana:** edito a data de uma série desta semana para o domingo passado às 23h30 → ela sai da semana corrente e entra na anterior.
-- [ ] **Peso do perfil:** mudo o peso no "Perfil" e volto a "Semana" → a tonelagem da barra fixa muda e o número de séries não.
-- [ ] **Offline (D5):** em modo avião, "Semana" mostra o último resultado com "Atualizado em …", inclusive depois de fechar e reabrir o app. Registro uma série → os números não mudam e a tela avisa que há 1 pendente. Com a rede de volta e a tela aberta, os números se atualizam sozinhos e o aviso some.
-- [ ] **Offline sem dados guardados:** depois de limpar os dados do Expo Go e entrar, derrubo a rede antes de abrir "Semana" → vejo uma mensagem de erro e "Tentar novamente", sem travar.
-- [ ] **Virada da semana offline:** com um resultado guardado de uma semana que já terminou, a tela mostra as datas dele e não o chama de "Esta semana". Coberto por teste Jest; não precisa de roteiro no aparelho.
-- [ ] **Outro usuário no aparelho:** os números guardados de um usuário nunca aparecem para outro. Coberto por teste Jest.
+- [x] **Visão da semana (US-5.1):** a partir de "Hoje", abro "Semana" e vejo as datas da semana corrente e da anterior, e os 13 músculos e os exercícios treinados com séries e tonelagem de cada uma. Com os dados do exemplo base, os números são os da tabela.
+- [x] **Registrar e voltar:** registro uma série de trabalho de supino com rede e, depois do envio, "Semana" mostra 1 série a mais em peito e 0,5 a mais em tríceps e em deltoide anterior + lateral. Um aquecimento não muda nada.
+- [x] **Excluir (US-2.4):** excluo essa série e, depois do envio, os números voltam aos anteriores.
+- [x] **Mudar de semana:** edito a data de uma série desta semana para o domingo passado às 23h30 → ela sai da semana corrente e entra na anterior.
+- [x] **Peso do perfil:** mudo o peso no "Perfil" e volto a "Semana" → a tonelagem da barra fixa muda e o número de séries não.
+- [x] **Offline (D5):** em modo avião, "Semana" mostra o último resultado com "Atualizado em …", inclusive depois de fechar e reabrir o app. Registro uma série → os números não mudam e a tela avisa que há 1 pendente. Com a rede de volta e a tela aberta, os números se atualizam sozinhos e o aviso some.
+- [x] **Offline sem dados guardados:** depois de limpar os dados do Expo Go e entrar, derrubo a rede antes de abrir "Semana" → vejo uma mensagem de erro e "Tentar novamente", sem travar.
+- [x] **Virada da semana offline:** com um resultado guardado de uma semana que já terminou, a tela mostra as datas dele e não o chama de "Esta semana". Coberto por teste Jest; não precisa de roteiro no aparelho.
+- [x] **Outro usuário no aparelho:** os números guardados de um usuário nunca aparecem para outro. Coberto por teste Jest.
 
 **Qualidade e processo**
-- [ ] `make lint`, `make test` e `make check-client` passam localmente e no CI.
-- [ ] DoD do ADR-0012/0013: README, `STATUS.md`, PRD, ADR novo se houver decisão de arquitetura, e `handoff.md` com o que o slice 007 precisa para a tendência (reuso da agregação para 6 ou mais semanas, semanas com zero).
+- [x] `make lint`, `make test` e `make check-client` passam localmente e no CI.
+- [x] DoD do ADR-0012/0013: README, `STATUS.md`, PRD, ADR novo se houver decisão de arquitetura, e `handoff.md` com o que o slice 007 precisa para a tendência (reuso da agregação para 6 ou mais semanas, semanas com zero).
 
 ## Decisões e premissas do slice
 

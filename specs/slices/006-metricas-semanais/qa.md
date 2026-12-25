@@ -186,3 +186,72 @@ QA completo a pedido do dono, com o banco já povoado antes de o slice ser usado
 | 3 | registrado como dívida | Confirmado no código (`weekQuery.ts`). Atraso de poucos segundos, só no primeiro download de um histórico grande |
 
 CI atualizado no handoff e no `STATUS.md`. Sem mudança de código: não há nova rodada de QA (`CLAUDE.md`).
+
+## Rodada 3 — 25/12/2026
+
+Reverificação da correção do `skipToken` (commit `471d816`), feita depois da rodada 2 por causa de um erro de console relatado pelo dono no Android.
+
+- **Commit avaliado:** `fc3a8ca` (branch `slice/006-metricas-semanais`, [PR #10](https://github.com/mpinheiro19/gym-vol-tracker/pull/10)), comparado com a `main` (`6a2dbe6`) e com o commit da rodada 2 (`8349068`)
+- **Veredito:** aprovado. Não há bloqueantes. O erro de console foi reproduzido com o código anterior e não ocorre com o atual, sem mudança nos números nem nas buscas. Há dois achados menores, um de teste e um de documentação.
+
+### Ambiente e alcance
+
+- Desde a rodada 2, o código mudou só em `src/app/week.tsx`, `src/metrics/weekQuery.ts` e no teste `weekQuery.test.ts`. O backend, o contrato, as dependências, o setup e a seção "Como rodar" não mudaram, então o clone limpo não era obrigatório. Lint e testes rodaram no próprio repositório.
+- Um clone temporário serviu para as mutações, o contrato, o bundle e o teste da tela. O banco foi um Postgres 17.12 próprio (porta 5544), com APIs nas portas 8767 e 8766.
+- O daemon do Docker estava parado; o QA o iniciou e o parou no fim. O container de dev já estava parado e não foi iniciado nem alterado.
+- Os testes amplos da rodada 2 (cálculo independente, fusos, volume, sync, telas no Chrome) não foram repetidos, porque o código que eles exercitam não mudou, fora a observação da query na tela.
+
+### Verificações executadas
+
+| Verificação | Comando / método | Resultado |
+|---|---|---|
+| Lint | `make lint` | ok |
+| Testes | `make test-backend` (com `DATABASE_URL` no Postgres do QA) e `make test-js` | ok: backend 345 passed; JS 30 suítes, 241 testes |
+| Contrato | `make check-client` (no clone) | ok, sem diff |
+| Bundle Android | `EXPO_OFFLINE=1 pnpm expo export --platform android` | ok (`.hbc` de 3 MB) |
+| CI do commit avaliado | `gh api` (check runs de `fc3a8ca`) | `test` e `check` com `success` |
+| API | `curl` em `/metrics/week` | `200`; `?date=9999-12-31` → `422`; sem token → `401`; banco inalcançável → `500` |
+| Erro de console, antes e depois | teste temporário: `WeekScreen` real com React 19.3, `useQuery` real, SQLite de teste e a API do QA, contando `console.error` e `console.warn`. React Native, navegação, sessão e sync foram simulados | com o código de `8349068`: 19 mensagens, todas "No queryFn was passed as an option…", o texto do relato. Com o de `fc3a8ca`: nenhuma |
+| Comportamento da tela | mesmo teste: sem cópia e API fora; "Tentar novamente" com `500`; "Tentar novamente" com a API de volta; ciclo de sync concluído; série excluída e novo foco; reabrir offline com 1 pendente; rede de volta | todos com a mensagem e os números esperados. Uma requisição por gatilho (7 no total), e nenhuma ao só renderizar de novo |
+| Biblioteca | leitura do `@tanstack/query-core` 5.108.9 instalado | `skipToken` vira `enabled: false`, igual à opção anterior. A busca do `refreshWeek` usa a própria `queryFn`, lida ao iniciar, e o observador não a substitui |
+| Força do teste novo | 3 mutações em `weekObserverOptions` | sem `queryFn` e com a chave errada: detectadas. Com uma `queryFn` de verdade no lugar do `skipToken`: não detectada (achado 1) |
+
+### Critérios de aceite
+
+| Critério (spec) | Status | Evidência |
+|---|---|---|
+| API: os 11 critérios | ok | código igual ao da rodada 2; `test_metrics_week.py` e `test_route_protection.py` passando |
+| App: visão da semana (US-5.1) | ok (verificado pelo dono) | handoff, 25/12/2026, no `471d816`; o `fc3a8ca` só muda documentos |
+| App: registrar e voltar | ok (verificado pelo dono) | idem; ciclo de sync no teste da tela |
+| App: excluir (US-2.4) | ok (verificado pelo dono) | idem; exclusão no teste da tela |
+| App: mudar de semana | ok (verificado pelo dono) | idem |
+| App: peso do perfil | ok (verificado pelo dono) | idem |
+| App: offline (D5) | ok (verificado pelo dono) | idem; reabrir offline e volta da rede no teste da tela |
+| App: offline sem dados guardados | ok (verificado pelo dono) | idem; erro e "Tentar novamente" no teste da tela |
+| App: virada da semana offline | ok | `weekView.test.ts` |
+| App: outro usuário no aparelho | ok | `weekQuery.test.ts`, `weekMetrics.test.ts` |
+| `make lint`, `make test` e `make check-client`, local e no CI | ok | verificações acima |
+| DoD do ADR-0012/0013 | pendente (fechamento) | faltam o handoff final e o `STATUS.md` |
+
+### Achados
+
+| # | Severidade | Achado | Evidência | Sugestão |
+|---|---|---|---|---|
+| 1 | menor | O teste "the observer of the screen … never fetches" não garante que o observador fique desabilitado. Ele confere que há uma `queryFn` e conta as requisições do cliente da API. Uma `queryFn` que não use esse cliente rodaria ao abrir a tela sem o teste falhar. O código atual está certo | `apps/mobile/src/metrics/__tests__/weekQuery.test.ts:87-91`; com `queryFn: async () => { throw … }` em `weekObserverOptions`, os 20 testes de `src/metrics` passam | Trocar `toBeDefined()` por `toBe(skipToken)`. Não precisa segurar o fechamento: pode entrar no slice 007 |
+| 2 | menor | A descrição do PR ainda diz "QA em 2 rodadas" e traz o roteiro do dono como pendente | PR #10 | Atualizar no fechamento |
+
+### Conformidade
+
+- **ADRs:** a correção segue o ADR-0004 (o app só exibe) e o ADR-0010 (TanStack Query para dados derivados). Sem ADR novo.
+- **DoD (ADR-0012):** testes, lint, CI, critérios de aceite, README e PRD ok. Faltam o handoff final e o `STATUS.md`.
+- **Documentação:** o desvio do plan (`skipToken` no lugar de `enabled: false`) está no handoff e confere com o código. As três dívidas da rodada 2 estão no `STATUS.md`.
+- **Não verificado pelo QA:** o console no Android. A ausência do erro no aparelho se apoia na verificação do dono, registrada no handoff.
+
+### Resposta do dev
+
+| # | Ação | Commit / justificativa |
+|---|---|---|
+| 1 | registrado como dívida | `STATUS.md` e handoff, para o slice 007. O código está certo, e a correção é só no teste |
+| 2 | corrigido | Descrição do PR #10 atualizada no fechamento |
+
+Sem mudança de código: não há nova rodada de QA (`CLAUDE.md`).

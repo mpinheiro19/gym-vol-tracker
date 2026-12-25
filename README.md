@@ -16,8 +16,8 @@ O app registra cada série pelo celular, inclusive offline, e calcula por semana
   - catálogo de exercícios (002): 61 exercícios mantidos por um seed versionado, e uma tela "Exercícios" no app com busca e detalhe;
   - registro de série online (003): a tela "Hoje" e o registro de séries (carga ou sobrecarga, repetições, aquecimento e nota);
   - modo offline (004): as séries ficam no aparelho e são enviadas sozinhas quando há rede, com o indicador de pendências em "Hoje" e o catálogo disponível offline;
-  - repetir, editar e excluir (005): "Repetir" preenche o formulário com a série, edição de todos os campos (inclusive data e hora), exclusão e o histórico por exercício.
-- Em QA: métricas semanais e a visão "Semana" (006).
+  - repetir, editar e excluir (005): "Repetir" preenche o formulário com a série, edição de todos os campos (inclusive data e hora), exclusão e o histórico por exercício;
+  - métricas semanais (006): a visão "Semana" mostra as séries fracionadas e a tonelagem da semana corrente e da anterior, por músculo e por exercício.
 - Próximo: deload, tendência e a lista "Atenção" (007).
 
 O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/STATUS.md`](specs/STATUS.md).
