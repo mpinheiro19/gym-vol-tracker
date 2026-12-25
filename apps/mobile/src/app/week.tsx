@@ -1,4 +1,4 @@
-import type { ExerciseWeeks, MuscleWeeks, WeekMetrics } from '@gymvol/api-client';
+import type { ExerciseWeeks, MuscleWeeks } from '@gymvol/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo } from 'react';
@@ -6,7 +6,7 @@ import { ActivityIndicator, Button, SectionList, StyleSheet, Text, View } from '
 
 import { requestFailureMessage } from '../api/messages';
 import { useDatabase } from '../db/DatabaseProvider';
-import { hydrateWeek, refreshWeek, weekFailure, weekKey } from '../metrics/weekQuery';
+import { hydrateWeek, refreshWeek, weekFailure, weekObserverOptions } from '../metrics/weekQuery';
 import {
   formatSets,
   formatTonnage,
@@ -35,10 +35,7 @@ export default function WeekScreen() {
 
   const source = useMemo(() => ({ queries, db, client, userId }), [queries, db, client, userId]);
   // Read only: the fetches are the ones below.
-  const { data, dataUpdatedAt, isFetching, error } = useQuery<WeekMetrics>({
-    queryKey: weekKey(userId),
-    enabled: false,
-  });
+  const { data, dataUpdatedAt, isFetching, error } = useQuery(weekObserverOptions(userId));
 
   // On every focus and after every finished sync cycle, so the numbers follow what was sent.
   useFocusEffect(

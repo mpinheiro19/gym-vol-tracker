@@ -1,5 +1,5 @@
 import type { ApiClient, WeekMetrics } from '@gymvol/api-client';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, queryOptions, skipToken } from '@tanstack/react-query';
 
 import { classifyError } from '../api/errors';
 import { failureFromResponse, type RequestFailure } from '../api/messages';
@@ -30,6 +30,13 @@ export function createQueryClient(): QueryClient {
 }
 
 export const weekKey = (userId: string | null) => ['metrics', 'week', userId] as const;
+
+/**
+ * What the screen observes: it follows the query and never fetches, `refreshWeek` does.
+ * `skipToken` disables it explicitly; leaving `queryFn` out logs an error on every render.
+ */
+export const weekObserverOptions = (userId: string | null) =>
+  queryOptions<WeekMetrics>({ queryKey: weekKey(userId), queryFn: skipToken });
 
 export interface WeekSource {
   queries: QueryClient;

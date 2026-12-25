@@ -10,6 +10,7 @@ import {
   refreshWeek,
   weekFailure,
   weekKey,
+  weekObserverOptions,
   type WeekSource,
 } from '../weekQuery';
 import { weekMetrics } from './fixtures';
@@ -83,12 +84,11 @@ test('an answer goes to memory and to the device', async () => {
   expect((await readWeekMetrics(db, '1'))?.metrics).toEqual(weekMetrics(3));
 });
 
-test('a disabled observer, as in the screen, follows the refreshes and never fetches', async () => {
+test('the observer of the screen follows the refreshes and never fetches', async () => {
   const source = open();
-  const observer = new QueryObserver<WeekMetrics>(source.queries, {
-    queryKey: weekKey(source.userId),
-    enabled: false,
-  });
+  const observer = new QueryObserver(source.queries, weekObserverOptions(source.userId));
+  // Without a queryFn, useQuery logs an error on every render.
+  expect(observer.options.queryFn).toBeDefined();
   const unsubscribe = observer.subscribe(() => undefined);
   answers = [ok(1), offline, ok(2)];
   expect(requests).toHaveLength(0);

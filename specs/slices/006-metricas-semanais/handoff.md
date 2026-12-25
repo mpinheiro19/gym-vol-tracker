@@ -73,6 +73,7 @@ Se o Expo Go precisar da rede para servir o bundle, troque o modo avião por par
 - **`queryClient.query()` no lugar de `fetchQuery()`:** o TanStack Query 5.108 marca o `fetchQuery` como obsoleto e indica o `query`, com o mesmo comportamento.
 - **`invalidateQueries` antes de cada busca:** sem isso, um resultado guardado com data no futuro (relógio do aparelho atrasado depois) seria considerado novo, e a tela não buscaria de novo. Coberto por teste.
 - **`src/metrics/MetricsQueryProvider.tsx`:** o provider ficou num componente próprio, dentro do `CatalogProvider`, e segue a mesma `key`.
+- **`skipToken` no lugar de `enabled: false`:** a tela observava a query sem `queryFn`, e o TanStack Query registrava um erro no console a cada renderização (relato do dono no Android, depois da rodada 2 de QA). Os números não eram afetados. As opções ficam em `weekObserverOptions` (`src/metrics/weekQuery.ts`), usadas pela tela e pelo teste.
 - **Títulos das colunas fixos** acima da lista, para continuarem visíveis ao rolar os 13 músculos.
 - **Texto do aparelho com dados de outro usuário** extraído de "Hoje" para `src/sync/summary.ts` (`FOREIGN_DATA_TEXT`), usado nas duas telas.
 
