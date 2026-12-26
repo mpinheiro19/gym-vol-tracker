@@ -10,6 +10,7 @@ Descartável. O resultado está em [`../spike-02-app-local.md`](../spike-02-app-
 | `tools/export_server.py` | Migração: lê um usuário no Postgres (só leitura) e grava um arquivo de backup |
 | `tools/make_cases.py` | Históricos aleatórios num Postgres descartável, com as respostas do backend |
 | `tools/perf.ts` | Tempo e tamanho com 1, 5 e 10 anos |
+| `tools/DeviceCheck.tsx` | Tela para o dono testar o arquivo e o fuso no aparelho |
 | `test/` | Testes |
 
 O protótipo reusa do app a interface `SqlDriver`, a fila, a transação, o `migrate` e o `foldText`. O driver daqui é o `node:sqlite`; no aparelho seria o `expo-sqlite`.
@@ -43,11 +44,40 @@ cd apps/mobile && npx expo prebuild --platform android --no-install
 grep -o 'android:\(allowBackup\|fullBackupContent\|dataExtractionRules\)="[^"]*"' android/app/src/main/AndroidManifest.xml
 ```
 
-## Roteiro do dono no Android
+## Teste do arquivo e do fuso
 
-Não foi executado. Precisa de um computador com Android SDK, do celular com depuração USB e da API local no ar. Use uma cópia do repositório.
+**É o que decide se a ideia segue.** Cerca de 10 min, no Expo Go, sem Android SDK. A tela `tools/DeviceCheck.tsx` não abre o banco do app. Ela compila e empacota, mas ainda não rodou num aparelho.
 
-### 1. O Auto Backup devolve o banco? (cerca de 30 min)
+**Faça só depois do roteiro do slice 007:** esta cópia inclui a migration local v4, que o passo 1 daquele roteiro precisa ver acontecer.
+
+1. Na raiz do seu repositório, crie uma cópia à parte:
+   ```bash
+   git fetch origin claude/upbeat-knuth-tt36ym && git worktree add --detach ../gymvol-teste origin/claude/upbeat-knuth-tt36ym
+   ```
+2. Prepare a cópia:
+   ```bash
+   cp apps/mobile/.env ../gymvol-teste/apps/mobile/.env && cd ../gymvol-teste && pnpm install && cp specs/spikes/spike-02/tools/DeviceCheck.tsx apps/mobile/src/app/index.tsx && cp specs/spikes/spike-02/src/zone.ts apps/mobile/src/deviceCheckZone.ts
+   ```
+3. Instale os pacotes do teste e abra o app (pare antes o `make mobile`; a API fica no ar):
+   ```bash
+   cd apps/mobile && pnpm expo install expo-file-system expo-sharing expo-document-picker && pnpm expo start
+   ```
+4. Já com a sessão aberta, a tela inicial mostra três botões:
+   - **1. Criar e compartilhar:** gera 10 MB. Salve no **Google Drive**.
+   - **2. Escolher e conferir:** escolha o arquivo **no Drive**, e não na memória do celular. Esperado: "PASSOU: arquivo igual".
+   - **3. Conferir o fuso:** esperado "PASSOU".
+5. Volte ao repositório original e apague a cópia:
+   ```bash
+   git worktree remove --force ../gymvol-teste
+   ```
+
+**Se o 1 ou o 2 falhar, a ideia para aqui.** Se só o 3 falhar, a saída é usar o fuso do aparelho.
+
+## Roteiro do Auto Backup (slice 009)
+
+Não bloqueia o início: fica para o slice 009, com o APK real. Não foi executado. Precisa de um computador com Android SDK, do celular com depuração USB e da API local no ar. Use uma cópia do repositório.
+
+Cerca de 30 min:
 
 1. No `app.json` da cópia, troque `"expo-secure-store"` por `["expo-secure-store", { "configureAndroidBackup": false }]`.
 2. Em `apps/mobile`, rode `npx expo run:android --device` e entre no app.
@@ -68,28 +98,3 @@ Não foi executado. Precisa de um computador com Android SDK, do celular com dep
 **Passa se** o `gymvol.db` já estiver listado antes de abrir o app e a série pendente aparecer em "Hoje". Repita a partir do passo 4 instalando o `app.apk` pelo gerenciador de arquivos do celular, no lugar do `adb install`: é assim que um amigo instalaria.
 
 Com essa configuração, os tokens salvos também entram no backup, mas a chave que os decifra não sai do aparelho. Se o app não abrir a sessão depois de reinstalado, entre de novo. Isso só afeta este teste: sem login, o `expo-secure-store` sai do app.
-
-### 2. O fuso funciona no motor do celular? (5 min)
-
-Numa tela qualquer da cópia, no Expo Go, mostre `check()` num `<Text>`:
-
-```ts
-import { midnight } from '<cópia de src/zone.ts>';
-
-export function check(): string {
-  const cases: [string, string, string][] = [
-    ['2026-12-21', 'America/Sao_Paulo', '2026-12-21T03:00:00.000Z'],
-    ['2018-11-04', 'America/Sao_Paulo', '2018-11-04T03:00:00.000Z'], // midnight skipped
-    ['2026-03-09', 'America/New_York', '2026-03-09T04:00:00.000Z'],
-    ['2026-11-02', 'America/New_York', '2026-11-02T05:00:00.000Z'],
-    ['2026-01-05', 'Asia/Kathmandu', '2026-01-04T18:15:00.000Z'],
-  ];
-  const start = Date.now();
-  const wrong = cases.filter(
-    ([day, zone, utc]) => new Date(midnight(day, zone)).toISOString() !== utc,
-  );
-  return `${wrong.length} errados ${JSON.stringify(wrong)} em ${Date.now() - start} ms`;
-}
-```
-
-**Passa se** mostrar "0 errados". Se falhar, a saída é usar o fuso do próprio aparelho, como "Hoje" já faz.

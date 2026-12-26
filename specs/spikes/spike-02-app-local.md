@@ -5,6 +5,43 @@
 - **Origem:** ideia do dono ([parking lot](../parking-lot/2026-12-26-app-100-por-cento-local.md), com as respostas dele, medições e fontes). O dono pediu o spike, então aqui o parking lot é a entrada, e não um requisito
 - **Bloqueia:** slice 008 (gráficos) e, se a resposta for "local", o deploy do slice 009
 
+## Consolidação (spike + avaliação independente)
+
+> Dois agentes em sessão nova: um fez o spike (seção "Resultado"), e outro o avaliou sem ter participado (seção "Avaliação independente"). Esta seção reúne os dois e vale onde houver diferença.
+
+**Recomendação: seguir com o app 100% local, se o teste do arquivo passar no seu celular.** Os dois agentes concordam. O ganho é não operar um servidor e poder passar o app a amigos sem criar contas. O preço é perder, com o celular, o que foi registrado desde o último backup.
+
+**Onde discordaram, e o que fica:**
+
+| Tema | Spike | Avaliação | Fica |
+|---|---|---|---|
+| O que bloqueia o início | Auto Backup e fuso (35 min, com Android SDK) | O arquivo ir e voltar, que o roteiro não testava | **Arquivo e fuso**, no Expo Go: [roteiro](spike-02/README.md#teste-do-arquivo-e-do-fuso). O Auto Backup passa para o slice 009 |
+| Slices | 5 | 3 | **3** |
+| Fim do backend | Slice próprio | Final do 009 | Fim do 009, só **depois de 2 semanas de uso real** no APK e de um backup restaurado; antes, uma tag no git e um `pg_dump` |
+
+**Slices propostos:**
+
+| # | Conteúdo | Tamanho |
+|---|---|---|
+| 008 | App local: banco, catálogo embutido, primeiro acesso, perfil, deload e métricas; saem login e sync | L |
+| 009 | Exportar e importar, APK com nome e chave definitivos, Auto Backup, migração do histórico; no fim, aposentar o backend | M/L |
+| 010 | Gráficos (US-5.2) | M |
+
+Até o fim da migração, o uso diário continua na versão com servidor.
+
+**A spec precisa cobrir** (achados da avaliação):
+1. **Celular novo:** o Auto Backup só volta se a pessoa escolher o backup do aparelho antigo na configuração inicial. A proteção real é o arquivo guardado fora do celular, e o app deve lembrar de exportar.
+2. **"Exportar" pode gerar um arquivo que o "Importar" recusa**, se uma série for salva entre a cópia e a contagem (reproduzido; confirmado no código do protótipo). Contar na própria cópia e validar o arquivo logo após exportar.
+3. **Importar um backup antigo desfaz o catálogo** (reproduzido). O catálogo vem do app e é reaplicado depois de importar.
+4. **Primeiro acesso:** o peso é obrigatório e hoje é pedido pela linha de comando. Sem uma tela, um amigo não consegue começar.
+5. **Gabarito das métricas:** salvar algumas centenas de casos com as respostas do backend como teste do app, antes de remover o backend.
+6. **Detalhes:** outro nome para o arquivo do banco novo; cópias de segurança fora das pastas do Auto Backup, por causa dos 25 MB; não reusar a consulta do gráfico de 52 semanas para o histórico inteiro (1,6 s com 10 anos).
+7. **Chave de assinatura** do APK guardada em dois lugares antes da primeira instalação.
+
+**O que faria mudar de ideia:** o teste do arquivo falhar, a web ou um segundo aparelho voltarem a importar, ou você não aceitar perder o que registrou desde o último backup. Nesse caso, a avaliação sugere Cloud Run + Neon (finalista B do [SPIKE-01](spike-01-infra-cloud.md)), que não exige administrar uma VM.
+
+**Decisões do dono:** (1) rodar o teste do arquivo; (2) se passar, aceitar um ADR do app local, que substitui os citados no item 4 do "Resultado" e recusa o 0018.
+
 ## Pergunta
 
 Dá para guardar e calcular tudo no aparelho, sem API nem banco hospedado, sem perder a confiança nos dados nem nas métricas? O público é o dono e, no máximo, alguns amigos.
@@ -27,7 +64,7 @@ Dá para guardar e calcular tudo no aparelho, sem API nem banco hospedado, sem p
 
 **Recomendação: seguir com o app local, com três condições.** Nada no protótipo impede a mudança. O que falta só um Android responde.
 
-1. **Antes de começar:** o [roteiro no Android](spike-02/README.md#roteiro-do-dono-no-android) passa (cerca de 35 min, com o app atual).
+1. **Antes de começar:** o [roteiro no Android](spike-02/README.md) passa (cerca de 35 min, com o app atual).
 2. **O app tem "Exportar" e "Importar"** e avisa quando o último arquivo ficou velho. O Auto Backup é a segunda rede, não a primeira.
 3. **O servidor só é aposentado depois** de o histórico estar no APK, conferido, e de um backup ter sido restaurado no aparelho. Guarde um `pg_dump` final.
 
@@ -122,3 +159,32 @@ Tudo isso vale também se o servidor ficar.
 ### Como foi testado
 
 Num computador Linux, com Node 24 e Postgres 16. O container do projeto (Postgres 17) estava parado, então usei um servidor próprio, já removido. Instruções no [README do protótipo](spike-02/README.md).
+
+## Avaliação independente
+
+- **Commit avaliado:** `74aaf2c`
+- **Veredito:** relatório confiável; recomendação certa para este dono; plano a mudar (ver "Consolidação"). Nenhuma afirmação central foi refutada.
+
+**Confirmado por testes próprios** (Node 24, Postgres 17):
+- Métricas: 800 históricos novos e 2.400 semanas, zero diferenças. De 9 alterações próprias no código, 8 foram detectadas; a nona não muda o resultado.
+- Fusos: 1,2 milhão de meias-noites iguais, com exceção de Cuba.
+- Backup: os 7 testes passam. O SQLite sozinho deixa passar 86 de 200 arquivos danificados.
+- Tempo (26 ms com 10 anos), tamanho (16 MB) e contagem de linhas batem.
+
+**Confirmado na fonte:** as regras do `expo-secure-store` deixam o banco fora do Auto Backup; limite de 25 MB e só a última cópia; restauração com a mesma assinatura; conta limitada com 50 aparelhos, grátis e sem documento; a contradição entre as páginas do Google sobre instalar APK direto no Brasil.
+
+**Não verificado:** qualquer coisa num Android e a migração com o banco real do dono.
+
+**Achados:**
+
+| Gravidade | Achado |
+|---|---|
+| Alta | O critério de parada (arquivo no aparelho) não estava no roteiro |
+| Alta | O roteiro testa reinstalar no mesmo celular, e não perder o celular |
+| Média | Corrida entre a cópia e a contagem no "Exportar" |
+| Média | Backup antigo desfaz o catálogo |
+| Média | Falta a tela de primeiro acesso |
+| Média | A comparação com o backend acaba quando ele for removido |
+| Baixa | Nome do banco novo; cópias dentro do Auto Backup; gráfico do histórico inteiro lento |
+
+**Crítica ao spike:** sobrou rigor nos fusos do mundo todo e faltou nos cenários comuns: celular novo, amigo começando do zero e backup antigo num app atualizado.
