@@ -131,13 +131,15 @@ test('version 4 downloads the synced sets again and keeps what is only on the de
   await insert('synced-queued', 'synced', true);
   await db.run("INSERT INTO meta (key, value) VALUES ('owner_user_id', '1'), ('pull_cursor', 'c')");
   await db.run("INSERT INTO week_metrics (user_id, metrics, fetched_at) VALUES ('1', '{}', 't')");
-  const kept = await db.all('SELECT * FROM sets WHERE client_id IN (SELECT client_id FROM outbox)');
+  const kept = await db.all(
+    'SELECT * FROM sets WHERE client_id IN (SELECT client_id FROM outbox) ORDER BY client_id',
+  );
   const outbox = await db.all('SELECT * FROM outbox');
 
   expect(await migrate(db)).toBe(4);
 
   expect(kept).toHaveLength(4);
-  expect(await db.all('SELECT * FROM sets')).toEqual(kept);
+  expect(await db.all('SELECT * FROM sets ORDER BY client_id')).toEqual(kept);
   expect(await db.all('SELECT * FROM outbox')).toEqual(outbox);
   expect(await db.all('SELECT * FROM meta')).toEqual([{ key: 'owner_user_id', value: '1' }]);
   expect(await db.all('SELECT * FROM week_metrics')).toEqual([]);
