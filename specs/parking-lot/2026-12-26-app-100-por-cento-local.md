@@ -71,12 +71,17 @@ Medido com o esquema atual do SQLite do app e um histórico sintético de 5 trei
 - Guarda os dados numa pasta privada do Drive da pessoa, com limite de **25 MB por app** e só a cópia mais recente ([documentação](https://developer.android.com/identity/data/autobackup)). Dez anos de histórico cabem.
 - Roda mais ou menos uma vez por dia, com o aparelho ocioso e, por padrão, no Wi-Fi. Vem ligado por padrão nos apps Expo ([`android.allowBackup`](https://docs.expo.dev/versions/latest/config/app/)).
 - **Não basta sozinho:** não há histórico de versões, e o app não garante quando o backup roda. Por isso o app também precisa de "Exportar" e "Importar" um arquivo.
+- **Correção (SPIKE-02):** na configuração atual, as regras do `expo-secure-store` deixam o banco **fora** do backup.
 - **A testar:** a restauração com um APK instalado fora da loja, e se o `expo-secure-store` tira o banco do backup com as regras dele (relato de terceiros, não confirmado). Sem login, essa dependência sairia do app.
 
 ## Distribuir para amigos (vale também com servidor)
 
 Desde 30/09/2026, no Brasil, apps instalados em aparelhos Android certificados precisam ser registrados por um desenvolvedor verificado ([Google](https://android-developers.googleblog.com/2026/03/android-developer-verification-rolling-out-to-all-developers.html)). Há uma conta de [distribuição limitada](https://developer.android.com/developer-verification/guides) para uso pessoal, sem verificação de identidade, e a instalação por ADB continua possível. Falta confirmar quantos aparelhos essa conta permite. Afeta a US-6.3 e o slice 009 nos dois caminhos.
 
+> **Correção (SPIKE-02):** o FAQ do Google diz que instalar o APK direto continua igual até a expansão de 2027; outra página dele diz o contrário. A conta limitada permite 50 aparelhos.
+
 ## Recomendação atual
+
+**Substituída pelo [SPIKE-02](https://github.com/mpinheiro19/gym-vol-tracker/blob/claude/upbeat-knuth-tt36ym/specs/spikes/spike-02-app-local.md).** O texto abaixo é anterior a ele.
 
 **Opção 1 (só local), condicionada ao spike.** As respostas tiram os dois motivos para manter o servidor: a web é dispensável, e o backup pode ficar na conta de cada pessoa. A decisão final é do dono, num ADR, depois do spike.
