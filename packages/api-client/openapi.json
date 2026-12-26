@@ -545,7 +545,7 @@
           "metrics"
         ],
         "summary": "Get Week Metrics",
-        "description": "Sets and tonnage of an ISO week and of the week before it, by muscle and by exercise.\n\nWarm-up and deleted sets do not count. The server decides which week is the current one.",
+        "description": "Sets, tonnage and trend by muscle and by exercise, for an ISO week and the week before it.\n\nWarm-up and deleted sets do not count. The server decides which week is the current one. The\ntrends compare complete weeks only, so they never include the week of `date`.",
         "operationId": "getWeekMetrics",
         "security": [
           {
@@ -606,10 +606,174 @@
           }
         }
       }
+    },
+    "/deload-weeks": {
+      "get": {
+        "tags": [
+          "metrics"
+        ],
+        "summary": "List Deload Weeks",
+        "description": "The current week and the 12 before it, each with its mark.",
+        "operationId": "listDeloadWeeks",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeloadWeeks"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/deload-weeks/{week_start}": {
+      "put": {
+        "tags": [
+          "metrics"
+        ],
+        "summary": "Mark Deload Week",
+        "description": "Marks the week that starts on this Monday. Marking it again changes nothing.",
+        "operationId": "markDeloadWeek",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "week_start",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Week Start"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "metrics"
+        ],
+        "summary": "Unmark Deload Week",
+        "description": "Removes the mark. A week that is not marked stays that way.",
+        "operationId": "unmarkDeloadWeek",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "week_start",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Week Start"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Attention": {
+        "properties": {
+          "muscles": {
+            "items": {
+              "$ref": "#/components/schemas/MuscleAlert"
+            },
+            "type": "array",
+            "title": "Muscles"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseAlert"
+            },
+            "type": "array",
+            "title": "Exercises"
+          }
+        },
+        "type": "object",
+        "required": [
+          "muscles",
+          "exercises"
+        ],
+        "title": "Attention",
+        "description": "What is regressing, largest decrease first (RF-E4)."
+      },
       "DaySets": {
         "properties": {
           "date": {
@@ -636,6 +800,27 @@
           "sets"
         ],
         "title": "DaySets"
+      },
+      "DeloadWeeks": {
+        "properties": {
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/MarkableWeek"
+            },
+            "type": "array",
+            "title": "Weeks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "timezone",
+          "weeks"
+        ],
+        "title": "DeloadWeeks"
       },
       "ErrorResponse": {
         "properties": {
@@ -695,6 +880,28 @@
           "muscles"
         ],
         "title": "Exercise"
+      },
+      "ExerciseAlert": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "trend": {
+            "$ref": "#/components/schemas/Trend"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "trend"
+        ],
+        "title": "ExerciseAlert"
       },
       "ExerciseMuscle": {
         "properties": {
@@ -763,6 +970,9 @@
           },
           "previous": {
             "$ref": "#/components/schemas/ExerciseTotals"
+          },
+          "trend": {
+            "$ref": "#/components/schemas/Trend"
           }
         },
         "type": "object",
@@ -770,7 +980,8 @@
           "id",
           "name",
           "current",
-          "previous"
+          "previous",
+          "trend"
         ],
         "title": "ExerciseWeeks"
       },
@@ -833,6 +1044,53 @@
         ],
         "title": "LoginRequest"
       },
+      "MarkableWeek": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "is_deload": {
+            "type": "boolean",
+            "title": "Is Deload"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "is_deload"
+        ],
+        "title": "MarkableWeek"
+      },
+      "MuscleAlert": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "trend": {
+            "$ref": "#/components/schemas/Trend"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "trend"
+        ],
+        "title": "MuscleAlert"
+      },
       "MuscleTotals": {
         "properties": {
           "sets": {
@@ -866,6 +1124,9 @@
           },
           "previous": {
             "$ref": "#/components/schemas/MuscleTotals"
+          },
+          "trend": {
+            "$ref": "#/components/schemas/Trend"
           }
         },
         "type": "object",
@@ -873,7 +1134,8 @@
           "slug",
           "name",
           "current",
-          "previous"
+          "previous",
+          "trend"
         ],
         "title": "MuscleWeeks"
       },
@@ -925,6 +1187,12 @@
           "timezone": {
             "type": "string",
             "title": "Timezone"
+          },
+          "trend_threshold_percent": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 5.0,
+            "title": "Trend Threshold Percent"
           }
         },
         "type": "object",
@@ -935,7 +1203,8 @@
           "weight_kg",
           "height_cm",
           "birth_date",
-          "timezone"
+          "timezone",
+          "trend_threshold_percent"
         ],
         "title": "Profile"
       },
@@ -1002,6 +1271,19 @@
               }
             ],
             "title": "Timezone"
+          },
+          "trend_threshold_percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 5.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trend Threshold Percent"
           }
         },
         "additionalProperties": false,
@@ -1258,6 +1540,67 @@
         ],
         "title": "TokenPair"
       },
+      "Trend": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "progressing",
+              "stable",
+              "regressing",
+              "insufficient_data"
+            ],
+            "title": "Status"
+          },
+          "change_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Percent"
+          },
+          "previous_average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Average"
+          },
+          "recent_average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recent Average"
+          },
+          "no_recent_sets": {
+            "type": "boolean",
+            "title": "No Recent Sets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "change_percent",
+          "previous_average",
+          "recent_average",
+          "no_recent_sets"
+        ],
+        "title": "Trend",
+        "description": "Trend over the last complete, non-deload weeks (ADR-0019)."
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -1309,12 +1652,17 @@
             "type": "string",
             "format": "date",
             "title": "End"
+          },
+          "is_deload": {
+            "type": "boolean",
+            "title": "Is Deload"
           }
         },
         "type": "object",
         "required": [
           "start",
-          "end"
+          "end",
+          "is_deload"
         ],
         "title": "Week"
       },
@@ -1343,6 +1691,9 @@
             },
             "type": "array",
             "title": "Exercises"
+          },
+          "attention": {
+            "$ref": "#/components/schemas/Attention"
           }
         },
         "type": "object",
@@ -1351,7 +1702,8 @@
           "current_week",
           "previous_week",
           "muscles",
-          "exercises"
+          "exercises",
+          "attention"
         ],
         "title": "WeekMetrics"
       },
