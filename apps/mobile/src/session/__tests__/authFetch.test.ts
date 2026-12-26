@@ -1,4 +1,4 @@
-import { createAuthedFetch, type RefreshResult } from '../authFetch';
+import { createAuthedFetch, type RefreshResult, SessionEndedError } from '../authFetch';
 import { createTokenStore, type Tokens } from '../tokenStore';
 import { memoryStorage } from './memoryStorage';
 
@@ -184,5 +184,86 @@ describe('authedFetch', () => {
     await expect(authedFetch(api, ctx, 20)(new Request(URL))).rejects.toMatchObject({
       name: 'AbortError',
     });
+  });
+});
+
+describe('after the end of the session', () => {
+  function held() {
+    let release!: (response: Response) => void;
+    // Like some React Native fetch implementations, it ignores the abort signal.
+    const fetch = jest.fn(
+      (_request: Request) => new Promise<Response>((resolve) => (release = resolve)),
+    );
+    return { fetch, release: (response: Response) => release(response) };
+  }
+
+  async function ended(refresh: (token: string) => Promise<RefreshResult>) {
+    const ctx = await setup(OLD, refresh);
+    const end = new AbortController();
+    return { ctx, end };
+  }
+
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it.each([200, 401])('drops a late %s, without renewing or sending again', async (status) => {
+    const api = held();
+    const { ctx, end } = await ended(async () => ({ kind: 'ok', tokens: NEW }));
+    const fetchWithAuth = createAuthedFetch({
+      ...ctx,
+      fetch: api.fetch,
+      timeoutMs: 10_000,
+      signal: end.signal,
+    });
+
+    const late = fetchWithAuth(new Request(URL));
+    await tick();
+    end.abort();
+    api.release(Response.json({}, { status }));
+
+    await expect(late).rejects.toBeInstanceOf(SessionEndedError);
+    expect(api.fetch).toHaveBeenCalledTimes(1);
+    expect(ctx.refresh).not.toHaveBeenCalled();
+  });
+
+  it.each<RefreshResult>([{ kind: 'ok', tokens: NEW }, { kind: 'rejected' }])(
+    'a renewal that ends late ($kind) changes no token and reports nothing',
+    async (result) => {
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const api = fakeApi('a2');
+      const { ctx, end } = await ended(async () => {
+        await gate;
+        return result;
+      });
+      const late = createAuthedFetch({
+        ...ctx,
+        fetch: api.fetch,
+        timeoutMs: 10_000,
+        signal: end.signal,
+      })(new Request(URL));
+      await tick();
+      expect(ctx.refresh).toHaveBeenCalledTimes(1);
+
+      end.abort();
+      release();
+
+      await expect(late).rejects.toBeInstanceOf(SessionEndedError);
+      expect(await ctx.store.load()).toEqual(OLD);
+      expect(ctx.onSessionExpired).not.toHaveBeenCalled();
+      expect(api.seen).toHaveLength(1);
+    },
+  );
+
+  it('refuses a new request', async () => {
+    const api = fakeApi('a1');
+    const { ctx, end } = await ended(async () => ({ kind: 'rejected' }));
+    end.abort();
+
+    await expect(
+      createAuthedFetch({ ...ctx, fetch: api.fetch, timeoutMs: 10_000, signal: end.signal })(
+        new Request(URL),
+      ),
+    ).rejects.toBeInstanceOf(SessionEndedError);
+    expect(api.fetch).not.toHaveBeenCalled();
   });
 });

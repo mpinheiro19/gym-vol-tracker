@@ -25,7 +25,7 @@ export default function RootLayout() {
 }
 
 function Routes() {
-  const { status } = useSession();
+  const { status, sessionKey } = useSession();
 
   if (status === 'loading') {
     return (
@@ -36,10 +36,10 @@ function Routes() {
   }
   const signedIn = status === 'signedIn';
   // Screens behind a false guard leave the stack: "back" never reopens them after sign-out.
-  // The catalog and metrics states are dropped with the session (key) and read again after a new
-  // sign-in.
+  // The catalog, metrics and sync states are dropped with the session (key): nothing of a session
+  // is left for the next one (ADR-0020).
   return (
-    <CatalogProvider key={signedIn ? 'signedIn' : 'signedOut'}>
+    <CatalogProvider key={sessionKey ?? 'signedOut'}>
       <MetricsQueryProvider>
         <SyncProvider>
           <Stack>
