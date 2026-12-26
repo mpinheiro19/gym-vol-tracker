@@ -2,14 +2,14 @@
 
 > Fonte única do estado de implementação ([ADR-0012](adr/0012-processo-de-desenvolvimento-por-slices.md)). É atualizado a cada mudança de status de um slice, e obrigatoriamente no fechamento.
 
-**Última atualização:** 25/12/2026, slice 006 concluído depois de 3 rodadas de QA e da verificação do dono no Android ([PR #10](https://github.com/mpinheiro19/gym-vol-tracker/pull/10), na `main`); spec do slice 007 escrita, aguardando aprovação do dono
+**Última atualização:** 25/12/2026, slice 006 concluído depois de 3 rodadas de QA e da verificação do dono no Android ([PR #10](https://github.com/mpinheiro19/gym-vol-tracker/pull/10), na `main`); spec do slice 007 aprovada; plan ainda não escrito
 
 ## Agora
 
 - **Fase:** 1 — MVP Android pessoal. A Fase 0 está entregue, exceto o SPIKE-01, que corre em paralelo e só bloqueia o slice 009
   - Regra: a fase aqui é a do slice em andamento ou do próximo slice (PRD, seção 13). Itens que restam de uma fase anterior ficam listados nesta seção até serem concluídos
 - **Slice em andamento:** nenhum
-- **Próximo slice:** 007 — Deload + tendência + lista "Atenção" ([spec](slices/007-deload-tendencia-atencao/spec.md) escrita, aguardando aprovação do dono, com as decisões D1–D9; as decisões já tomadas estão em "Decisões do dono para o slice 007" abaixo). Branch: `slice/007-deload-tendencia-atencao`
+- **Próximo slice:** 007 — Deload + tendência + lista "Atenção" ([spec](slices/007-deload-tendencia-atencao/spec.md) aprovada em 25/12/2026, com as recomendações de D1 a D9; plan ainda não escrito; as decisões anteriores à spec estão em "Decisões do dono para o slice 007" abaixo). Branch: `slice/007-deload-tendencia-atencao`
 - **Em paralelo:** SPIKE-01 (infra e cloud), em andamento: [relatório](spikes/spike-01-infra-cloud.md) e [ADR-0018](adr/0018-infraestrutura-e-hospedagem.md) com status Proposto (recomenda Oracle Cloud Always Free em São Paulo com Docker Compose; plano B: VPS paga de US$ 6–7/mês). Aguardando a decisão do dono; já na `main` (PR #8)
 
 ## Mapa de slices
