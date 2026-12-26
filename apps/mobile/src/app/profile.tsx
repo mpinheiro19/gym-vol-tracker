@@ -179,6 +179,13 @@ export default function ProfileScreen() {
           keyboardType="numbers-and-punctuation"
           placeholder="DD/MM/AAAA"
         />
+        <Field
+          label="Limiar de tendência (%)"
+          value={form.trendThreshold}
+          onChangeText={(v) => update('trendThreshold', v)}
+          error={fieldErrors.trend_threshold_percent}
+          keyboardType="number-pad"
+        />
         <View style={styles.field}>
           <Text style={styles.label}>Fuso horário</Text>
           <Text style={styles.readOnly}>{profile.timezone}</Text>

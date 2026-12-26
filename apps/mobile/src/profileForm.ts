@@ -1,6 +1,6 @@
 import type { Profile, ProfileUpdate } from '@gymvol/api-client';
 
-import type { ProfileField } from './api/messages';
+import { PROFILE_FIELD_MESSAGES, type ProfileField } from './api/messages';
 
 /** What the user types. The app checks only the format; the API validates the ranges. */
 export interface ProfileFormValues {
@@ -8,6 +8,7 @@ export interface ProfileFormValues {
   weight: string;
   height: string;
   birthDate: string;
+  trendThreshold: string;
 }
 
 export type FieldErrors = Partial<Record<ProfileField, string>>;
@@ -15,6 +16,7 @@ export type FieldErrors = Partial<Record<ProfileField, string>>;
 export type ParsedForm = { ok: true; update: ProfileUpdate } | { ok: false; errors: FieldErrors };
 
 const DECIMAL = /^\d+([.,]\d+)?$/;
+const INTEGER = /^\d+$/;
 const BR_DATE = /^(\d{2})\/(\d{2})\/(\d{4})$/;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -53,6 +55,7 @@ export function profileToForm(profile: Profile): ProfileFormValues {
     weight: decimalToText(profile.weight_kg),
     height: decimalToText(profile.height_cm),
     birthDate: isoDateToBr(profile.birth_date),
+    trendThreshold: String(profile.trend_threshold_percent),
   };
 }
 
@@ -75,6 +78,11 @@ export function parseProfileForm(values: ProfileFormValues): ParsedForm {
       errors.birth_date = 'Use DD/MM/AAAA com uma data válida, ou deixe vazio.';
   }
 
+  const threshold = values.trendThreshold.trim();
+  if (!INTEGER.test(threshold)) {
+    errors.trend_threshold_percent = PROFILE_FIELD_MESSAGES.trend_threshold_percent;
+  }
+
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return {
     ok: true,
@@ -83,6 +91,7 @@ export function parseProfileForm(values: ProfileFormValues): ParsedForm {
       weight_kg: weight,
       height_cm: height,
       birth_date: birthDate,
+      trend_threshold_percent: Number(threshold),
     },
   };
 }

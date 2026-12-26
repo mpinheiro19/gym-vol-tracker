@@ -50,7 +50,11 @@ function Routes() {
               />
               <Stack.Screen name="sets/new" options={{ title: 'Registrar série' }} />
               <Stack.Screen name="sets/[clientId]" options={{ title: 'Editar série' }} />
-              <Stack.Screen name="week" options={{ title: 'Semana' }} />
+              <Stack.Screen
+                name="week"
+                options={{ title: 'Semana', headerRight: () => <DeloadsLink /> }}
+              />
+              <Stack.Screen name="deloads" options={{ title: 'Semanas de deload' }} />
               <Stack.Screen name="profile" options={{ title: 'Perfil' }} />
               <Stack.Screen name="exercises/index" options={{ title: 'Exercícios' }} />
               <Stack.Screen name="exercises/[id]" options={{ title: 'Exercício' }} />
@@ -79,6 +83,16 @@ function HeaderLinks() {
         </Pressable>
       </Link>
     </View>
+  );
+}
+
+function DeloadsLink() {
+  return (
+    <Link href="/deloads" asChild>
+      <Pressable accessibilityRole="button" hitSlop={8}>
+        <Text style={styles.headerLink}>Deloads</Text>
+      </Pressable>
+    </Link>
   );
 }
 

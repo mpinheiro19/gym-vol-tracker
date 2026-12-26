@@ -49,14 +49,21 @@ export function requestFailureMessage(failure: RequestFailure, apiUrl: string): 
   return `A API respondeu HTTP ${failure.status}. Tente de novo.`;
 }
 
-export const PROFILE_FIELDS = ['name', 'weight_kg', 'height_cm', 'birth_date'] as const;
+export const PROFILE_FIELDS = [
+  'name',
+  'weight_kg',
+  'height_cm',
+  'birth_date',
+  'trend_threshold_percent',
+] as const;
 export type ProfileField = (typeof PROFILE_FIELDS)[number];
 
-const PROFILE_FIELD_MESSAGES: Record<ProfileField, string> = {
+export const PROFILE_FIELD_MESSAGES: Record<ProfileField, string> = {
   name: 'Informe o nome (até 100 caracteres).',
   weight_kg: 'Peso deve estar entre 20 e 400 kg, com até 2 casas decimais.',
   height_cm: 'Altura deve estar entre 50 e 272 cm, com até 1 casa decimal.',
   birth_date: 'Data de nascimento não pode ser futura nem anterior a 1900.',
+  trend_threshold_percent: 'O limiar deve ser um número inteiro de 5 a 20.',
 };
 
 interface ValidationItem {
