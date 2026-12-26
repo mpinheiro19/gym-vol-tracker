@@ -8,8 +8,9 @@
 
 - **Fase:** 1 — MVP Android pessoal. A Fase 0 está entregue, exceto o SPIKE-01, que corre em paralelo e só bloqueia o slice 009
   - Regra: a fase aqui é a do slice em andamento ou do próximo slice (PRD, seção 13). Itens que restam de uma fase anterior ficam listados nesta seção até serem concluídos
-- **Slice em andamento:** 007 — Deload + tendência + lista "Atenção" ([spec](slices/007-deload-tendencia-atencao/spec.md) aprovada em 25/12/2026, com as recomendações de D1 a D9; [plan](slices/007-deload-tendencia-atencao/plan.md) aprovado em 25/12/2026; as decisões anteriores à spec estão em "Decisões do dono para o slice 007" abaixo). Implementado; [QA](slices/007-deload-tendencia-atencao/qa.md) aprovado com ressalvas em 2 rodadas. Faltam o CI e a verificação do dono no Android ([handoff](slices/007-deload-tendencia-atencao/handoff.md) em rascunho). Branch: `slice/007-deload-tendencia-atencao`
+- **Slice em andamento:** 007 — Deload + tendência + lista "Atenção" ([spec](slices/007-deload-tendencia-atencao/spec.md) aprovada em 25/12/2026, com as recomendações de D1 a D9; [plan](slices/007-deload-tendencia-atencao/plan.md) aprovado em 25/12/2026; as decisões anteriores à spec estão em "Decisões do dono para o slice 007" abaixo). Implementado; [QA](slices/007-deload-tendencia-atencao/qa.md) aprovado com ressalvas em 2 rodadas, e CI passando no [PR #11](https://github.com/mpinheiro19/gym-vol-tracker/pull/11). Falta a verificação do dono no Android ([handoff](slices/007-deload-tendencia-atencao/handoff.md) em rascunho). Branch: `slice/007-deload-tendencia-atencao`
 - **Em paralelo:** SPIKE-01 (infra e cloud), em andamento: [relatório](spikes/spike-01-infra-cloud.md) e [ADR-0018](adr/0018-infraestrutura-e-hospedagem.md) com status Proposto (recomenda Oracle Cloud Always Free em São Paulo com Docker Compose; plano B: VPS paga de US$ 6–7/mês). Aguardando a decisão do dono; já na `main` (PR #8)
+- **Em paralelo:** SPIKE-02 (app 100% local, sem servidor), em andamento, a pedido do dono em 26/12/2026. Valida backup, métricas em TypeScript e migração dos dados antes do slice 008. Ponto de partida: [parking lot](parking-lot/2026-12-26-app-100-por-cento-local.md). Fica na branch `claude/upbeat-knuth-tt36ym` até a decisão
 
 ## Mapa de slices
 
@@ -56,6 +57,7 @@ Status possíveis:
 | Tema | Necessária até |
 |---|---|
 | Infra e cloud (SPIKE-01): aceitar ou trocar o [ADR-0018](adr/0018-infraestrutura-e-hospedagem.md) (proposto) e as 5 decisões do relatório | Slice 009 |
+| App 100% local ou com servidor (SPIKE-02). Se for local, o ADR-0018 e o deploy do slice 009 deixam de ser necessários | Slice 008 |
 | Stack da web (T5) | Fase 2 |
 | Design system e biblioteca de UI (T9), decidido junto com o T5 | Fase 2 |
 

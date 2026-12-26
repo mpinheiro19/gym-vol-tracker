@@ -165,7 +165,7 @@ Só dívidas e documentação, sem mudança de código: não há nova rodada (`C
 | # | Ação | Commit / justificativa |
 |---|---|---|
 | A6 | virou dívida | `STATUS.md` |
-| B1 | pendente | O PR depende da autorização do dono |
+| B1 | resolvido depois da rodada | O dono autorizou o [PR #11](https://github.com/mpinheiro19/gym-vol-tracker/pull/11). CI passando em `8cef2a7` (o código avaliado, mais documentação) e em `f444c44`, com Node 24 |
 | B7 | virou dívida | `STATUS.md` |
 | B8 | virou dívida | `STATUS.md`, junto com o B7 |
 | B9 | corrigido | Texto do plan ajustado |

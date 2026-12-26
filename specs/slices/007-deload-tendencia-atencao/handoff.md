@@ -1,9 +1,9 @@
 # Handoff — Slice 007 — Deload + tendência + lista "Atenção"
 
-> **Rascunho.** QA aprovado com ressalvas em 2 rodadas. Faltam o CI e a verificação do dono no Android.
+> **Rascunho.** QA aprovado com ressalvas em 2 rodadas e CI passando no PR. Falta a verificação do dono no Android.
 
 - **Concluído em:** —
-- **Commits/PR:** branch `slice/007-deload-tendencia-atencao`
+- **Commits/PR:** branch `slice/007-deload-tendencia-atencao`, [PR #11](https://github.com/mpinheiro19/gym-vol-tracker/pull/11)
 
 ## Entregue
 
@@ -73,6 +73,7 @@ Se o Expo Go precisar da rede para servir o bundle, pare a API em vez de usar o 
 
 ## Para o próximo slice
 
+- **Antes do 008:** o SPIKE-02 (app 100% local) decide se as métricas continuam no backend. O que está abaixo vale se continuarem.
 - **008 (gráficos):** a janela, as semanas e a classificação estão em `gymvol.metrics` (`weeks.py`, `trend.py`, `service.py`). A tendência considera só as últimas 4 semanas válidas, e o gráfico de 12 semanas precisa de uma rota própria. Os deloads estão em `deload_weeks`.
 - Código novo do app chama a API com o `client` de `useSession()` e grava séries com o `userDb` de `useSync()`, nunca com `useDatabase()` (ADR-0020).
 - Uma tabela local nova com dados do usuário precisa de `userDb` ou de uma chave por usuário.
@@ -80,9 +81,9 @@ Se o Expo Go precisar da rede para servir o bundle, pare a API em vez de usar o 
 
 ## Checklist do DoD (ADR-0012 + ADR-0013)
 
-- [ ] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md))
+- [x] QA aprovado, sem bloqueantes abertos ([qa.md](qa.md))
 - [ ] Critérios de aceite verificados
-- [ ] Testes e lint passando (local + CI)
+- [x] Testes e lint passando (local + CI, com Node 24, em `f444c44`)
 - [ ] `specs/STATUS.md` atualizado
 - [x] `README.md` atualizado
 - [x] ADRs novos para decisões de arquitetura (0019 e 0020)
