@@ -1,4 +1,4 @@
-import type { WeekMetrics } from '@gymvol/api-client';
+import type { ExerciseWeeks, MuscleWeeks, Trend, WeekMetrics } from '@gymvol/api-client';
 
 import type { RequestFailure } from '../api/messages';
 import type { PendingSummary } from '../local/sets';
@@ -37,6 +37,8 @@ export function formatWeekRange(start: string, end: string): string {
 export interface WeekTitle {
   title: string;
   detail: string | null;
+  /** Marked by the user (RF-D6): the numbers are the same, but the trends leave it out. */
+  deload: boolean;
 }
 
 /**
@@ -51,13 +53,25 @@ export function weekTitles(
   const previous = formatWeekRange(previous_week.start, previous_week.end);
   if (todayIso < current_week.start || todayIso > current_week.end) {
     return {
-      current: { title: `Semana de ${current}`, detail: null },
-      previous: { title: `Semana de ${previous}`, detail: null },
+      current: {
+        title: `Semana de ${current}`,
+        detail: null,
+        deload: current_week.is_deload,
+      },
+      previous: {
+        title: `Semana de ${previous}`,
+        detail: null,
+        deload: previous_week.is_deload,
+      },
     };
   }
   return {
-    current: { title: 'Esta semana', detail: `${current} · em andamento` },
-    previous: { title: 'Semana anterior', detail: previous },
+    current: {
+      title: 'Esta semana',
+      detail: `${current} · em andamento`,
+      deload: current_week.is_deload,
+    },
+    previous: { title: 'Semana anterior', detail: previous, deload: previous_week.is_deload },
   };
 }
 
@@ -70,6 +84,94 @@ export function formatSets(sets: number): string {
 export function formatTonnage(kg: number): string {
   // No Intl: its support on the device depends on the JavaScript engine.
   return `${String(Math.round(kg)).replace(/\B(?=(\d{3})+$)/g, '.')} kg`;
+}
+
+/** "+7,5%", "−10%", "0%". The API already cut it to one decimal place (ADR-0019). */
+export function formatChange(percent: number): string {
+  return `${percent > 0 ? '+' : ''}${formatKg(percent)}%`;
+}
+
+const TREND_LABELS: Record<Trend['status'], { symbol: string; label: string }> = {
+  progressing: { symbol: '▲', label: 'Progredindo' },
+  stable: { symbol: '●', label: 'Estável' },
+  regressing: { symbol: '▼', label: 'Regredindo' },
+  insufficient_data: { symbol: '', label: 'Dados insuficientes' },
+};
+
+/** "Progredindo +7,5%", "Dados insuficientes": the status is always in words, never only color. */
+export function trendLabel({ status, change_percent }: Trend): string {
+  const { label } = TREND_LABELS[status];
+  return change_percent === null ? label : `${label} ${formatChange(change_percent)}`;
+}
+
+/** The label with its symbol, for the screen: "▲ Progredindo +7,5%". */
+export function trendText(trend: Trend): string {
+  return `${TREND_LABELS[trend.status].symbol} ${trendLabel(trend)}`.trim();
+}
+
+/** "de 12 para 9 séries por semana", "de 2.400 para 1.800 kg por semana". */
+function averagesText(kind: 'muscle' | 'exercise', trend: Trend): string {
+  const { previous_average: previous, recent_average: recent } = trend;
+  if (previous === null || recent === null) return '';
+  return kind === 'muscle'
+    ? `de ${formatKg(previous)} para ${formatKg(recent)} séries por semana`
+    : `de ${formatTonnage(previous).replace(' kg', '')} para ${formatTonnage(recent)} por semana`;
+}
+
+export type WeekRow =
+  | { kind: 'section'; key: string; title: string }
+  | { kind: 'alert'; key: string; title: string; details: string[] }
+  | { kind: 'note'; key: string; text: string }
+  | { kind: 'columns'; key: string }
+  | { kind: 'muscle'; key: string; item: MuscleWeeks }
+  | { kind: 'exercise'; key: string; item: ExerciseWeeks };
+
+function alertRow(
+  kind: 'muscle' | 'exercise',
+  id: string | number,
+  { name, trend }: { name: string; trend: Trend },
+): WeekRow {
+  const change = trend.change_percent === null ? '' : ` · ${formatChange(trend.change_percent)}`;
+  const details = [averagesText(kind, trend)];
+  // Complete weeks: there may already be sets in the current one (plan P5).
+  if (trend.no_recent_sets) details.push('sem séries nas últimas 2 semanas completas');
+  return { kind: 'alert', key: `alert-${kind}-${id}`, title: `${name}${change}`, details };
+}
+
+/**
+ * Every row of the screen, top to bottom, with the position of the column titles, which stay
+ * visible while the list scrolls. "Atenção" comes before them: it is not about "Esta semana"
+ * (plan P3). The API sends the lists already filtered and sorted.
+ */
+export function weekRows(metrics: Pick<WeekMetrics, 'muscles' | 'exercises' | 'attention'>): {
+  rows: WeekRow[];
+  columnsIndex: number;
+} {
+  const { muscles, exercises, attention } = metrics;
+  const alerts = [
+    ...attention.muscles.map((item) => alertRow('muscle', item.slug, item)),
+    ...attention.exercises.map((item) => alertRow('exercise', item.id, item)),
+  ];
+  if (alerts.length === 0) {
+    // An exercise with a trend always has a muscle with one, so the muscles are enough.
+    const noData = muscles.every((item) => item.trend.status === 'insufficient_data');
+    const text = noData ? 'Ainda faltam dados para a tendência.' : 'Nada regredindo.';
+    alerts.push({ kind: 'note', key: 'attention-empty', text });
+  }
+  const top: WeekRow[] = [{ kind: 'section', key: 'attention', title: 'Atenção' }, ...alerts];
+  const rows: WeekRow[] = [
+    ...top,
+    { kind: 'columns', key: 'columns' },
+    { kind: 'section', key: 'muscles', title: 'Músculos' },
+    ...muscles.map((item): WeekRow => ({ kind: 'muscle', key: `muscle-${item.slug}`, item })),
+    { kind: 'section', key: 'exercises', title: 'Exercícios' },
+    ...exercises.map((item): WeekRow => ({ kind: 'exercise', key: `exercise-${item.id}`, item })),
+  ];
+  if (exercises.length === 0) {
+    const text = 'Nenhuma série de trabalho nestas duas semanas.';
+    rows.push({ kind: 'note', key: 'exercises-empty', text });
+  }
+  return { rows, columnsIndex: top.length };
 }
 
 /** "Atualizado em 22/12 às 19:05", on the device clock. */
