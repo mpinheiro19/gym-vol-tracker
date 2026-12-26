@@ -180,12 +180,13 @@ test('a 401 of A that arrives after the sign-in of B is not repeated with the to
 
   await manager.signOut();
   await manager.signIn('2', 'x');
+  const before = api.requests.length;
   answer.release();
 
   expect(await late).toBe('SessionEndedError');
   await settle();
-  expect(api.requests.map((r) => r.path)).not.toContain('/auth/refresh');
-  expect(api.requests.filter((r) => r.path === '/profile')).toHaveLength(1);
+  // Neither a renewal nor a second attempt.
+  expect(api.requests).toHaveLength(before);
 });
 
 test('a token write of A still running at the sign-out does not replace the tokens of B', async () => {
@@ -204,14 +205,56 @@ test('a token write of A still running at the sign-out does not replace the toke
     .catch((err: Error) => err.name);
   await settle();
 
-  const leaving = manager.signOut();
-  await settle();
+  // B signs in as soon as the app lets it, with the write of A still running.
+  const switched = manager.signOut().then(() => manager.signIn('2', 'x'));
+  await new Promise((resolve) => setTimeout(resolve, 60));
   finishWrite();
-  await leaving;
-  await manager.signIn('2', 'x');
+  await switched;
   await late;
+  await settle();
 
   expect(storedUser()).toBe('2');
+});
+
+test('a renewal that ends while the sign-out clears the store writes nothing', async () => {
+  const manager = open();
+  await manager.restore();
+  await manager.signIn('1', 'x');
+  api.expireAccess('1');
+  const refresh = api.hold('/auth/refresh');
+  const late = current(manager)
+    .client.GET('/profile')
+    .catch((err: Error) => err.name);
+  await settle();
+  let finishDelete: () => void = () => undefined;
+  (storage.deleteItemAsync as jest.Mock).mockImplementationOnce(async (key: string) => {
+    storage.data.delete(key);
+    await new Promise<void>((resolve) => (finishDelete = resolve));
+  });
+
+  const leaving = manager.signOut();
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  refresh.release();
+  await settle();
+  finishDelete();
+  await leaving;
+
+  expect(await late).toBe('SessionEndedError');
+  await settle();
+  expect(storage.data.size).toBe(0);
+});
+
+test('signing out of a session already refused by the API shows no notice', async () => {
+  const manager = open();
+  await manager.restore();
+  await manager.signIn('1', 'x');
+  api.expireAccess('1');
+  api.revoke('1');
+
+  await manager.signOut();
+
+  expect(manager.getState()).toEqual({ status: 'signedOut', notice: null });
+  expect(storage.data.size).toBe(0);
 });
 
 test('a slow sign-out of A never ends the session that B started after A expired', async () => {
@@ -225,7 +268,8 @@ test('a slow sign-out of A never ends the session that B started after A expired
   api.expireAccess('1');
   api.revoke('1');
   await a.client.GET('/profile').catch(() => undefined);
-  expect(manager.getState()).toEqual({ status: 'signedOut', notice: 'expired' });
+  // The user asked to leave: no "session expired" notice.
+  expect(manager.getState()).toEqual({ status: 'signedOut', notice: null });
 
   await manager.signIn('2', 'x');
   logout.release();

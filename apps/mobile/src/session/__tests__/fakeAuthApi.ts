@@ -102,8 +102,8 @@ export class FakeAuthApi {
     const userId =
       [...this.serials].find(([id, serial]) => token === accessToken(id, serial))?.[0] ?? null;
     this.requests.push({ path, userId });
-    if (path === '/auth/logout') return new Response(null, { status: 204 });
     if (userId === null) return json({ detail: 'invalid_token' }, 401);
+    if (path === '/auth/logout') return new Response(null, { status: 204 });
     return this.routes(path, userId, request);
   }
 }

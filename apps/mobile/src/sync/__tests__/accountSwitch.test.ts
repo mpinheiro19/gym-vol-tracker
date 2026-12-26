@@ -184,6 +184,22 @@ test('B cannot record on the device of A, and nothing of B reaches the account o
   expect(await deviceSets()).toHaveLength(1);
 });
 
+test('the engine itself writes only for the owner of the device', async () => {
+  history('1', 5);
+  const page = api.hold('/sets/changes');
+  await manager.signIn('1', 'x');
+  await settle();
+  expect(page.arrived()).toBe(true);
+
+  // The session of A still runs: only the check inside the write can refuse the page.
+  await setMeta(db, 'owner_user_id', '2');
+  page.release();
+  await settle();
+
+  expect(await deviceSets()).toEqual([]);
+  expect(await getMeta(db, 'pull_cursor')).toBeNull();
+});
+
 test('a device without sets: B downloads from the start, not from the cursor of A', async () => {
   const ofB = history('2', 3);
   await manager.signIn('1', 'x');

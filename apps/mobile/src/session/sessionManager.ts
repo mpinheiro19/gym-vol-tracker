@@ -85,7 +85,13 @@ export function createSessionManager({
 }: SessionManagerOptions): SessionManager {
   const listeners = new Set<() => void>();
   let state: SessionState = { status: 'loading' };
-  let active: { session: ActiveSession; tokens: TokenStore; end: AbortController } | null = null;
+  let active: {
+    session: ActiveSession;
+    tokens: TokenStore;
+    end: AbortController;
+    /** The user asked to sign out: an expired session is no news. */
+    leaving: boolean;
+  } | null = null;
   let lastKey = 0;
 
   // Without the token wrapper: login and refresh must not trigger a renewal themselves.
@@ -121,7 +127,7 @@ export function createSessionManager({
         store: tokens,
         refresh,
         // Never called after the end of the session (see authFetch).
-        onSessionExpired: () => finish('expired'),
+        onSessionExpired: () => finish(active?.leaving ? null : 'expired'),
         timeoutMs: REQUEST_TIMEOUT_MS,
         signal: end.signal,
       }),
@@ -129,7 +135,7 @@ export function createSessionManager({
     });
     lastKey += 1;
     const session = { key: lastKey, userId, client };
-    active = { session, tokens, end };
+    active = { session, tokens, end, leaving: false };
     setState({ status: 'signedIn', session });
   }
 
@@ -173,6 +179,7 @@ export function createSessionManager({
     async signOut() {
       const leaving = active;
       if (!leaving) return;
+      leaving.leaving = true;
       const tokens = await leaving.tokens.load();
       if (tokens) {
         // Best effort: the local sign-out happens even if the API is unreachable.
