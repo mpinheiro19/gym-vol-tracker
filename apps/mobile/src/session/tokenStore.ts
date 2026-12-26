@@ -1,3 +1,5 @@
+import { createSerialQueue } from '../db/serial';
+
 export interface Tokens {
   accessToken: string;
   refreshToken: string;
@@ -41,25 +43,30 @@ function parse(raw: string | null): Tokens | null {
 
 /**
  * Both tokens live in one entry, written at once, so a crash never leaves a mismatched pair.
- * Reads are cached in memory after the first load.
+ * Reads are cached in memory after the first load. Reads and writes run one at a time, in the
+ * order they were asked for: a write of a session never lands after the sign-out that follows it.
  */
 export function createTokenStore(storage: SecureStorage): TokenStore {
+  const enqueue = createSerialQueue();
   let cache: Tokens | null | undefined;
 
   return {
-    async load() {
-      if (cache === undefined) {
-        cache = parse(await storage.getItemAsync(SESSION_KEY));
-      }
-      return cache;
-    },
-    async save(tokens) {
-      await storage.setItemAsync(SESSION_KEY, JSON.stringify(tokens));
-      cache = tokens;
-    },
-    async clear() {
-      cache = null;
-      await storage.deleteItemAsync(SESSION_KEY);
-    },
+    load: () =>
+      enqueue(async () => {
+        if (cache === undefined) {
+          cache = parse(await storage.getItemAsync(SESSION_KEY));
+        }
+        return cache;
+      }),
+    save: (tokens) =>
+      enqueue(async () => {
+        await storage.setItemAsync(SESSION_KEY, JSON.stringify(tokens));
+        cache = tokens;
+      }),
+    clear: () =>
+      enqueue(async () => {
+        cache = null;
+        await storage.deleteItemAsync(SESSION_KEY);
+      }),
   };
 }

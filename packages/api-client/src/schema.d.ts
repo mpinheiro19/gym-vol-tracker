@@ -186,9 +186,10 @@ export interface paths {
         };
         /**
          * Get Week Metrics
-         * @description Sets and tonnage of an ISO week and of the week before it, by muscle and by exercise.
+         * @description Sets, tonnage and trend by muscle and by exercise, for an ISO week and the week before it.
          *
-         *     Warm-up and deleted sets do not count. The server decides which week is the current one.
+         *     Warm-up and deleted sets do not count. The server decides which week is the current one. The
+         *     trends compare complete weeks only, so they never include the week of `date`.
          */
         get: operations["getWeekMetrics"];
         put?: never;
@@ -199,10 +200,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/deload-weeks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Deload Weeks
+         * @description The current week and the 12 before it, each with its mark.
+         */
+        get: operations["listDeloadWeeks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/deload-weeks/{week_start}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark Deload Week
+         * @description Marks the week that starts on this Monday. Marking it again changes nothing.
+         */
+        put: operations["markDeloadWeek"];
+        post?: never;
+        /**
+         * Unmark Deload Week
+         * @description Removes the mark. A week that is not marked stays that way.
+         */
+        delete: operations["unmarkDeloadWeek"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * Attention
+         * @description What is regressing, largest decrease first (RF-E4).
+         */
+        Attention: {
+            /** Muscles */
+            muscles: components["schemas"]["MuscleAlert"][];
+            /** Exercises */
+            exercises: components["schemas"]["ExerciseAlert"][];
+        };
         /** DaySets */
         DaySets: {
             /**
@@ -214,6 +269,13 @@ export interface components {
             timezone: string;
             /** Sets */
             sets: components["schemas"]["WorkoutSet"][];
+        };
+        /** DeloadWeeks */
+        DeloadWeeks: {
+            /** Timezone */
+            timezone: string;
+            /** Weeks */
+            weeks: components["schemas"]["MarkableWeek"][];
         };
         /**
          * ErrorResponse
@@ -240,6 +302,14 @@ export interface components {
             is_active: boolean;
             /** Muscles */
             muscles: components["schemas"]["ExerciseMuscle"][];
+        };
+        /** ExerciseAlert */
+        ExerciseAlert: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            trend: components["schemas"]["Trend"];
         };
         /** ExerciseMuscle */
         ExerciseMuscle: {
@@ -270,6 +340,7 @@ export interface components {
             name: string;
             current: components["schemas"]["ExerciseTotals"];
             previous: components["schemas"]["ExerciseTotals"];
+            trend: components["schemas"]["Trend"];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -296,6 +367,29 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** MarkableWeek */
+        MarkableWeek: {
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Is Deload */
+            is_deload: boolean;
+        };
+        /** MuscleAlert */
+        MuscleAlert: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            trend: components["schemas"]["Trend"];
+        };
         /** MuscleTotals */
         MuscleTotals: {
             /** Sets */
@@ -311,6 +405,7 @@ export interface components {
             name: string;
             current: components["schemas"]["MuscleTotals"];
             previous: components["schemas"]["MuscleTotals"];
+            trend: components["schemas"]["Trend"];
         };
         /** Profile */
         Profile: {
@@ -328,6 +423,8 @@ export interface components {
             birth_date: string | null;
             /** Timezone */
             timezone: string;
+            /** Trend Threshold Percent */
+            trend_threshold_percent: number;
         };
         /**
          * ProfileUpdate
@@ -344,6 +441,8 @@ export interface components {
             birth_date?: string | null;
             /** Timezone */
             timezone?: string | null;
+            /** Trend Threshold Percent */
+            trend_threshold_percent?: number | null;
         };
         /** RefreshRequest */
         RefreshRequest: {
@@ -455,6 +554,25 @@ export interface components {
              */
             refresh_expires_in: number;
         };
+        /**
+         * Trend
+         * @description Trend over the last complete, non-deload weeks (ADR-0019).
+         */
+        Trend: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "progressing" | "stable" | "regressing" | "insufficient_data";
+            /** Change Percent */
+            change_percent: number | null;
+            /** Previous Average */
+            previous_average: number | null;
+            /** Recent Average */
+            recent_average: number | null;
+            /** No Recent Sets */
+            no_recent_sets: boolean;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -480,6 +598,8 @@ export interface components {
              * Format: date
              */
             end: string;
+            /** Is Deload */
+            is_deload: boolean;
         };
         /** WeekMetrics */
         WeekMetrics: {
@@ -491,6 +611,7 @@ export interface components {
             muscles: components["schemas"]["MuscleWeeks"][];
             /** Exercises */
             exercises: components["schemas"]["ExerciseWeeks"][];
+            attention: components["schemas"]["Attention"];
         };
         /** WorkoutSet */
         WorkoutSet: {
@@ -955,6 +1076,111 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["WeekMetrics"];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listDeloadWeeks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeloadWeeks"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    markDeloadWeek: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unmarkDeloadWeek: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                week_start: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {

@@ -34,12 +34,14 @@ describe('profileFieldErrors', () => {
       detail: [
         { loc: ['body', 'weight_kg'], msg: 'x', type: 'less_than_equal' },
         { loc: ['body', 'birth_date'], msg: 'y', type: 'value_error' },
+        { loc: ['body', 'trend_threshold_percent'], msg: 'z', type: 'int_type' },
       ],
     };
 
     expect(profileFieldErrors(body)).toEqual({
       weight_kg: 'Peso deve estar entre 20 e 400 kg, com até 2 casas decimais.',
       birth_date: 'Data de nascimento não pode ser futura nem anterior a 1900.',
+      trend_threshold_percent: 'O limiar deve ser um número inteiro de 5 a 20.',
     });
   });
 

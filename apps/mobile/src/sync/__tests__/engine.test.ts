@@ -438,3 +438,69 @@ test('a delete during the push stays queued and reaches the server', async () =>
   expect(await outboxEntry(db, item.client_id)).toBeNull();
   expect(server.sets.get(item.client_id)?.deleted_at).toBe(at(9));
 });
+
+// Slice 007: the session ends while a request is in flight.
+
+test('disposed during a push: nothing else is sent, saved or scheduled', async () => {
+  await logOffline(150);
+  const realPush = server.push.bind(server);
+  server.push = async (batch) => {
+    const answer = await realPush(batch);
+    engine.dispose();
+    return answer;
+  };
+
+  expect(await engine.run('open')).toBe('stopped');
+
+  expect(server.pushes).toHaveLength(1);
+  expect(server.pulls).toEqual([]);
+  expect(await pendingSummary(db)).toEqual({ pending: 150, errors: 0 });
+  expect(scheduled).toEqual([]);
+});
+
+test('disposed during a failed push: no attempt is counted and no retry is scheduled', async () => {
+  await logOffline(1);
+  server.push = async () => {
+    engine.dispose();
+    return { kind: 'failed', message: 'network' };
+  };
+
+  expect(await engine.run('open')).toBe('stopped');
+
+  expect((await nextBatch(db))[0].attempts).toBe(0);
+  expect(scheduled).toEqual([]);
+});
+
+test('disposed while isolating a conflict: the other items are not sent', async () => {
+  const [first] = await logOffline(3);
+  server.foreign.add(first.client_id);
+  const realPush = server.push.bind(server);
+  server.push = async (batch) => {
+    const answer = await realPush(batch);
+    if (batch.length === 1) engine.dispose();
+    return answer;
+  };
+
+  expect(await engine.run('open')).toBe('stopped');
+
+  expect(server.pushes.map((b) => b.length)).toEqual([3, 1]);
+  expect(await pendingSummary(db)).toEqual({ pending: 3, errors: 0 });
+});
+
+test('disposed during a pull: the page and the cursor are not saved', async () => {
+  server.pageSize = 2;
+  for (let i = 0; i < 5; i++) server.write(payload({ performed_at: at(i), updated_at: at(i) }));
+  const realPull = server.pull.bind(server);
+  server.pull = async (since) => {
+    const answer = await realPull(since);
+    if (since !== null) engine.dispose();
+    return answer;
+  };
+
+  expect(await engine.run('open')).toBe('stopped');
+
+  expect(server.pulls).toEqual([null, '2']);
+  expect(await getMeta(db, 'pull_cursor')).toBe('2');
+  expect(await daySets(db, new Date(at(-1)), new Date(at(60)))).toHaveLength(2);
+  expect(scheduled).toEqual([]);
+});

@@ -84,6 +84,18 @@ export const MIGRATIONS: Migration[] = [
       );
     `,
   },
+  {
+    version: 4,
+    sql: `
+      -- The answer of GET /metrics/week changed: trend and deload (slice 007).
+      DELETE FROM week_metrics;
+      -- The device may hold a mix of two users (slice 007, D8): download the history again.
+      -- What is still queued, pending or refused, is only here and stays.
+      DELETE FROM sets
+        WHERE sync_state = 'synced' AND client_id NOT IN (SELECT client_id FROM outbox);
+      DELETE FROM meta WHERE key = 'pull_cursor';
+    `,
+  },
 ];
 
 /** Applies the steps newer than PRAGMA user_version, each in its own transaction. */

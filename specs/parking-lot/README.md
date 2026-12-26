@@ -17,6 +17,7 @@ Status possíveis: `ideia` · `em discussão` · `promovida` · `descartada`.
 | Data | Ideia | Origem | Status |
 |---|---|---|---|
 | 20/12/2026 | [Treino fixo por dia da semana](2026-12-20-treino-fixo-por-dia-da-semana.md): o app carrega os exercícios previstos para o dia da semana e o usuário marca cada um como concluído | Dono, durante a spec do slice 003 | ideia |
+| 26/12/2026 | [App 100% local, sem servidor](2026-12-26-app-100-por-cento-local.md): todos os dados no aparelho de quem baixa, sem hospedar API nem banco. Decidir antes dos slices 008 e 009 | Dono, durante a verificação do slice 007 | em discussão |
 
 ## Atritos de UX observados (entrada do overhaul da Fase 2)
 

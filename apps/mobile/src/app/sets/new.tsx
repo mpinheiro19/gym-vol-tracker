@@ -13,8 +13,8 @@ import {
 } from 'react-native';
 
 import { ExercisePicker } from '../../components/ExercisePicker';
+import { ForeignDataNotice } from '../../components/ForeignDataNotice';
 import { formStyles as styles, SetFields } from '../../components/SetFields';
-import { useDatabase } from '../../db/DatabaseProvider';
 import { getSet, lastSetForPrefill, recordSet } from '../../local/sets';
 import type { SetExerciseCopy } from '../../local/types';
 import { formatClock } from '../../sets/format';
@@ -37,7 +37,7 @@ import { useSync } from '../../sync/SyncProvider';
  */
 export default function NewSetScreen() {
   const { repeat } = useLocalSearchParams<{ repeat?: string }>();
-  const db = useDatabase();
+  const { userDb: db, foreignData } = useSync();
   const [exercise, setExercise] = useState<SetExerciseCopy | null>(null);
   const [picking, setPicking] = useState(!repeat);
   const [form, setForm] = useState<SetFormValues>(EMPTY_SET_FORM);
@@ -100,6 +100,7 @@ export default function NewSetScreen() {
     );
   }
 
+  if (foreignData) return <ForeignDataNotice />;
   if (picking) {
     return <ExercisePicker onSelect={choose} />;
   }
@@ -140,7 +141,6 @@ function SetForm({
   clientId: string;
   stampPerformedAt(): string;
 }) {
-  const db = useDatabase();
   const sync = useSync();
   const [errors, setErrors] = useState<SetFieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
@@ -173,7 +173,7 @@ function SetForm({
     try {
       // Local first, online or not (D3): the set is on the device before anything is sent.
       // The API's verdict (e.g. assistance too large) shows on the set in "Hoje" (D1).
-      await recordSet(db, item, exercise);
+      await recordSet(sync.userDb, item, exercise);
     } catch {
       setSaving(false);
       setMessage('Não foi possível salvar no aparelho.');

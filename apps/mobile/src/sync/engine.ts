@@ -12,7 +12,7 @@ export type SyncReason = 'open' | 'saved' | 'retry' | 'foreground' | 'network' |
 
 /**
  * done: queue empty and pull finished; retry: no answer, a new cycle is scheduled;
- * stopped: the session ended (401), nothing scheduled; blocked: the gate said no.
+ * stopped: the session ended (401 or dispose), nothing scheduled; blocked: the gate said no.
  */
 export type CycleResult = 'done' | 'retry' | 'stopped' | 'blocked';
 
@@ -24,8 +24,8 @@ export interface SyncEngineOptions {
   db: SqlDriver;
   api: SyncApi;
   /**
-   * Checked before every cycle. "blocked": no session, or the device data belong to another
-   * user (D6). "unreachable": the check itself needs the API and got no answer (retry later).
+   * Checked before every cycle. "blocked": the device data belong to another user (D6).
+   * "unreachable": the check itself failed (retry later).
    */
   gate?: () => Promise<Gate>;
   schedule?: Schedule;
@@ -38,7 +38,10 @@ export interface SyncEngine {
   subscribe(listener: () => void): () => void;
   /** Called once at the end of each cycle, with its result. Returns the unsubscribe function. */
   subscribeCycles(listener: (result: CycleResult) => void): () => void;
-  /** Cancels the scheduled retry; later runs do nothing. */
+  /**
+   * Cancels the scheduled retry; later runs do nothing. A running cycle stops at its next step:
+   * it sends no other batch or page and does not save an answer that arrives late (ADR-0020).
+   */
   dispose(): void;
 }
 
@@ -84,8 +87,7 @@ export function createSyncEngine({
         return 'continue';
       case 'bisect':
         for (const entry of batch) {
-          const single = [entry];
-          const step = await apply(single, interpretPush(single, await api.push([entry.payload])));
+          const step = await send([entry]);
           if (step !== 'continue') return step;
         }
         return 'continue';
@@ -101,12 +103,19 @@ export function createSyncEngine({
     }
   }
 
+  async function send(batch: OutboxEntry[]): Promise<Step> {
+    if (disposed) return 'stopped';
+    const outcome = await api.push(batch.map((e) => e.payload));
+    // If the server did apply it, the next session sends it again and gets "ignored" (LWW).
+    if (disposed) return 'stopped';
+    return apply(batch, interpretPush(batch, outcome));
+  }
+
   async function push(): Promise<Step> {
     for (;;) {
       const batch = await nextBatch(db);
       if (batch.length === 0) return 'continue';
-      const outcome = await api.push(batch.map((e) => e.payload));
-      const step = await apply(batch, interpretPush(batch, outcome));
+      const step = await send(batch);
       if (step !== 'continue') return step;
     }
   }
@@ -115,7 +124,9 @@ export function createSyncEngine({
     let restarted = false;
     for (;;) {
       const cursor = await getMeta(db, 'pull_cursor');
+      if (disposed) return 'stopped';
       const outcome = await api.pull(cursor);
+      if (disposed) return 'stopped';
       switch (outcome.kind) {
         case 'ok':
           await mergeServerSets(db, outcome.page.sets, outcome.page.next_cursor);
@@ -138,6 +149,7 @@ export function createSyncEngine({
 
   async function cycle(): Promise<CycleResult> {
     try {
+      if (disposed) return 'stopped';
       const access = await gate();
       if (access === 'blocked') return 'blocked';
       if (access === 'unreachable') return 'retry';
@@ -145,7 +157,7 @@ export function createSyncEngine({
       return step === 'continue' ? await pull() : step;
     } catch {
       // A local storage error: keep everything queued and try again later.
-      return 'retry';
+      return disposed ? 'stopped' : 'retry';
     }
   }
 

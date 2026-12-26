@@ -43,10 +43,27 @@ class User(Base):
     height_cm: Mapped[Decimal | None] = mapped_column(Numeric(4, 1))
     birth_date: Mapped[date | None] = mapped_column(Date)
     timezone: Mapped[str] = mapped_column(String(64), server_default=DEFAULT_TIMEZONE)
+    # Smallest change, in percent, that is a trend and not "stable" (ADR-0019).
+    trend_threshold_percent: Mapped[int] = mapped_column(Integer, server_default=text("5"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
+
+
+class DeloadWeek(Base):
+    """An ISO week the user marked as deload: left out of the trend window (RF-D6, ADR-0019)."""
+
+    __tablename__ = "deload_weeks"
+    __table_args__ = (
+        CheckConstraint("extract(isodow FROM week_start) = 1", name="ck_deload_weeks_monday"),
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    # The Monday. A calendar date: changing the profile time zone does not move it.
+    week_start: Mapped[date] = mapped_column(Date, primary_key=True)
 
 
 class RefreshToken(Base):

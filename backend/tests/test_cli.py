@@ -40,6 +40,7 @@ def test_create_prompts_and_stores_argon2_hash(db_engine: Engine) -> None:
     assert user.email == "dono@example.com"
     assert user.name == "Dono"
     assert str(user.weight_kg) == "72.50"
+    assert user.trend_threshold_percent == 5
     assert user.timezone == "America/Sao_Paulo"
     assert user.password_hash.startswith("$argon2id$")
     assert PASSWORD not in user.password_hash

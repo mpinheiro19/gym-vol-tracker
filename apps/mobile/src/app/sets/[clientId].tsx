@@ -18,8 +18,8 @@ import {
 } from 'react-native';
 
 import { ExercisePicker } from '../../components/ExercisePicker';
+import { ForeignDataNotice } from '../../components/ForeignDataNotice';
 import { formStyles, SetFields } from '../../components/SetFields';
-import { useDatabase } from '../../db/DatabaseProvider';
 import { deleteSet, editSet, getSet } from '../../local/sets';
 import type { LocalSet, SetExerciseCopy } from '../../local/types';
 import { formatClock, formatDate } from '../../sets/format';
@@ -37,7 +37,7 @@ type Loaded = { kind: 'loading' } | { kind: 'missing' } | { kind: 'loaded'; set:
  */
 export default function EditSetScreen() {
   const { clientId } = useLocalSearchParams<{ clientId: string }>();
-  const db = useDatabase();
+  const { userDb: db, foreignData } = useSync();
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' });
 
   useEffect(() => {
@@ -54,6 +54,7 @@ export default function EditSetScreen() {
     };
   }, [db, clientId]);
 
+  if (foreignData) return <ForeignDataNotice />;
   if (loaded.kind === 'loading') {
     return (
       <View style={formStyles.center}>
@@ -82,7 +83,6 @@ function goBack() {
 }
 
 function EditForm({ set }: { set: LocalSet }) {
-  const db = useDatabase();
   const sync = useSync();
   const [exercise, setExercise] = useState<SetExerciseCopy>(() => exerciseCopyOf(set));
   const [picking, setPicking] = useState(false);
@@ -149,7 +149,7 @@ function EditForm({ set }: { set: LocalSet }) {
     setMessage(null);
     let saved: LocalSet | null;
     try {
-      saved = await editSet(db, set.client_id, {
+      saved = await editSet(sync.userDb, set.client_id, {
         exercise,
         input: parsed.input,
         performed_at: performed,
@@ -179,7 +179,7 @@ function EditForm({ set }: { set: LocalSet }) {
     setBusy(true);
     setMessage(null);
     try {
-      await deleteSet(db, set.client_id);
+      await deleteSet(sync.userDb, set.client_id);
     } catch {
       setBusy(false);
       setMessage('Não foi possível excluir no aparelho.');

@@ -25,7 +25,7 @@ export default function RootLayout() {
 }
 
 function Routes() {
-  const { status } = useSession();
+  const { status, sessionKey } = useSession();
 
   if (status === 'loading') {
     return (
@@ -36,10 +36,10 @@ function Routes() {
   }
   const signedIn = status === 'signedIn';
   // Screens behind a false guard leave the stack: "back" never reopens them after sign-out.
-  // The catalog and metrics states are dropped with the session (key) and read again after a new
-  // sign-in.
+  // The catalog, metrics and sync states are dropped with the session (key): nothing of a session
+  // is left for the next one (ADR-0020).
   return (
-    <CatalogProvider key={signedIn ? 'signedIn' : 'signedOut'}>
+    <CatalogProvider key={sessionKey ?? 'signedOut'}>
       <MetricsQueryProvider>
         <SyncProvider>
           <Stack>
@@ -50,7 +50,11 @@ function Routes() {
               />
               <Stack.Screen name="sets/new" options={{ title: 'Registrar série' }} />
               <Stack.Screen name="sets/[clientId]" options={{ title: 'Editar série' }} />
-              <Stack.Screen name="week" options={{ title: 'Semana' }} />
+              <Stack.Screen
+                name="week"
+                options={{ title: 'Semana', headerRight: () => <DeloadsLink /> }}
+              />
+              <Stack.Screen name="deloads" options={{ title: 'Semanas de deload' }} />
               <Stack.Screen name="profile" options={{ title: 'Perfil' }} />
               <Stack.Screen name="exercises/index" options={{ title: 'Exercícios' }} />
               <Stack.Screen name="exercises/[id]" options={{ title: 'Exercício' }} />
@@ -79,6 +83,16 @@ function HeaderLinks() {
         </Pressable>
       </Link>
     </View>
+  );
+}
+
+function DeloadsLink() {
+  return (
+    <Link href="/deloads" asChild>
+      <Pressable accessibilityRole="button" hitSlop={8}>
+        <Text style={styles.headerLink}>Deloads</Text>
+      </Pressable>
+    </Link>
   );
 }
 

@@ -1,5 +1,5 @@
 import { createApiClient, type WeekMetrics } from '@gymvol/api-client';
-import { type QueryClient, QueryObserver } from '@tanstack/react-query';
+import { type QueryClient, QueryObserver, skipToken } from '@tanstack/react-query';
 
 import { createTestDriver, type TestDriver } from '../../db/__tests__/nodeDriver';
 import { migrate } from '../../db/migrations';
@@ -87,8 +87,9 @@ test('an answer goes to memory and to the device', async () => {
 test('the observer of the screen follows the refreshes and never fetches', async () => {
   const source = open();
   const observer = new QueryObserver(source.queries, weekObserverOptions(source.userId));
-  // Without a queryFn, useQuery logs an error on every render.
-  expect(observer.options.queryFn).toBeDefined();
+  // Disabled for good: a real queryFn would fetch on its own, and none logs an error on every
+  // render.
+  expect(observer.options.queryFn).toBe(skipToken);
   const unsubscribe = observer.subscribe(() => undefined);
   answers = [ok(1), offline, ok(2)];
   expect(requests).toHaveLength(0);

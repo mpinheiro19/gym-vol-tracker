@@ -44,6 +44,7 @@ describe('profile form', () => {
     height_cm: null,
     birth_date: '1990-05-01',
     timezone: 'America/Sao_Paulo',
+    trend_threshold_percent: 5,
   };
 
   it('fills the form from the profile', () => {
@@ -52,15 +53,28 @@ describe('profile form', () => {
       weight: '72,5',
       height: '',
       birthDate: '01/05/1990',
+      trendThreshold: '5',
     });
   });
 
   it('builds the update, with empty optional fields as null', () => {
-    const parsed = parseProfileForm({ name: ' Dono ', weight: '72,5', height: '', birthDate: '' });
+    const parsed = parseProfileForm({
+      name: ' Dono ',
+      weight: '72,5',
+      height: '',
+      birthDate: '',
+      trendThreshold: ' 12 ',
+    });
 
     expect(parsed).toEqual({
       ok: true,
-      update: { name: 'Dono', weight_kg: 72.5, height_cm: null, birth_date: null },
+      update: {
+        name: 'Dono',
+        weight_kg: 72.5,
+        height_cm: null,
+        birth_date: null,
+        trend_threshold_percent: 12,
+      },
     });
   });
 
@@ -69,7 +83,13 @@ describe('profile form', () => {
 
     expect(parsed).toEqual({
       ok: true,
-      update: { name: 'Dono', weight_kg: 72.5, height_cm: null, birth_date: '1990-05-01' },
+      update: {
+        name: 'Dono',
+        weight_kg: 72.5,
+        height_cm: null,
+        birth_date: '1990-05-01',
+        trend_threshold_percent: 5,
+      },
     });
   });
 
@@ -79,13 +99,23 @@ describe('profile form', () => {
       weight: '',
       height: 'x',
       birthDate: '31/02/1990',
+      trendThreshold: '7,5',
     });
 
     expect(parsed.ok).toBe(false);
     expect(Object.keys(parsed.ok ? {} : parsed.errors).sort()).toEqual([
       'birth_date',
       'height_cm',
+      'trend_threshold_percent',
       'weight_kg',
     ]);
+  });
+
+  it('takes only whole numbers as the trend threshold; the API checks the range', () => {
+    const parse = (trendThreshold: string) =>
+      parseProfileForm({ ...profileToForm(profile), trendThreshold });
+
+    for (const text of ['', '7,5', '7.5', '-5', 'x']) expect(parse(text).ok).toBe(false);
+    for (const text of ['4', '20', '21']) expect(parse(text).ok).toBe(true);
   });
 });

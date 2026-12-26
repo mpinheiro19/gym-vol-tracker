@@ -121,8 +121,8 @@ def test_base_example_of_the_spec(
     body = _week(db_client, headers)
 
     assert body["timezone"] == "America/Sao_Paulo"
-    assert body["current_week"] == {"start": "2025-12-15", "end": "2025-12-21"}
-    assert body["previous_week"] == {"start": "2025-12-08", "end": "2025-12-14"}
+    assert body["current_week"] == {"start": "2025-12-15", "end": "2025-12-21", "is_deload": False}
+    assert body["previous_week"] == {"start": "2025-12-08", "end": "2025-12-14", "is_deload": False}
     muscles = _rows(body["muscles"])
     assert {
         name: muscles[name]
@@ -159,7 +159,7 @@ def test_week_boundary_follows_the_profile_time_zone(
     _insert(db_engine, ids[BENCH], datetime(2026, 12, 21, 0, 0, tzinfo=sao_paulo))
 
     body = _week(db_client, headers, "2026-12-27")
-    assert body["current_week"] == {"start": "2026-12-21", "end": "2026-12-27"}
+    assert body["current_week"] == {"start": "2026-12-21", "end": "2026-12-27", "is_deload": False}
     assert _bench_sets(body) == (1, 1)
     # Any day of the week gives the same weeks.
     assert _week(db_client, headers, "2026-12-21") == body
@@ -177,7 +177,11 @@ def test_week_across_the_new_year(
 
     for day in ("2026-12-31", "2027-01-01"):
         body = _week(db_client, headers, day)
-        assert body["current_week"] == {"start": "2026-12-28", "end": "2027-01-03"}
+        assert body["current_week"] == {
+            "start": "2026-12-28",
+            "end": "2027-01-03",
+            "is_deload": False,
+        }
         assert _bench_sets(body) == (0, 2)
 
 

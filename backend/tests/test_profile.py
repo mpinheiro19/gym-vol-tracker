@@ -35,6 +35,7 @@ def test_get_profile(db_client: TestClient, auth_headers: dict[str, str], db_eng
         "height_cm": None,
         "birth_date": None,
         "timezone": "America/Sao_Paulo",
+        "trend_threshold_percent": 5,
     }
 
 
@@ -45,6 +46,7 @@ def test_full_update(db_client: TestClient, auth_headers: dict[str, str], db_eng
         "height_cm": 181.5,
         "birth_date": "1990-05-01",
         "timezone": "Europe/Lisbon",
+        "trend_threshold_percent": 20,
     }
 
     response = _patch(db_client, auth_headers, body)
@@ -73,6 +75,16 @@ def test_partial_update_keeps_other_fields(
     assert response.json()["birth_date"] == "1990-05-01"
 
 
+@pytest.mark.parametrize("percent", [5, 20])
+def test_trend_threshold_limits_are_accepted(
+    db_client: TestClient, auth_headers: dict[str, str], percent: int
+) -> None:
+    response = _patch(db_client, auth_headers, {"trend_threshold_percent": percent})
+
+    assert response.status_code == 200
+    assert _get(db_client, auth_headers).json()["trend_threshold_percent"] == percent
+
+
 def test_null_clears_optional_fields(db_client: TestClient, auth_headers: dict[str, str]) -> None:
     _patch(db_client, auth_headers, {"height_cm": 175, "birth_date": "1990-05-01"})
 
@@ -89,6 +101,11 @@ def test_null_clears_optional_fields(db_client: TestClient, auth_headers: dict[s
         ({"name": None}, "name"),
         ({"weight_kg": None}, "weight_kg"),
         ({"timezone": None}, "timezone"),
+        ({"trend_threshold_percent": None}, "trend_threshold_percent"),
+        ({"trend_threshold_percent": 4}, "trend_threshold_percent"),
+        ({"trend_threshold_percent": 21}, "trend_threshold_percent"),
+        ({"trend_threshold_percent": 7.5}, "trend_threshold_percent"),
+        ({"trend_threshold_percent": "10"}, "trend_threshold_percent"),
         ({"weight_kg": 19.99}, "weight_kg"),
         ({"weight_kg": 400.01}, "weight_kg"),
         ({"weight_kg": 72.355}, "weight_kg"),

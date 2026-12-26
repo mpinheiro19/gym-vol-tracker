@@ -27,6 +27,12 @@ export type SetChanges = components['schemas']['SetChanges'];
 export type WeekMetrics = components['schemas']['WeekMetrics'];
 export type MuscleWeeks = components['schemas']['MuscleWeeks'];
 export type ExerciseWeeks = components['schemas']['ExerciseWeeks'];
+export type Trend = components['schemas']['Trend'];
+export type TrendStatus = Trend['status'];
+export type MuscleAlert = components['schemas']['MuscleAlert'];
+export type ExerciseAlert = components['schemas']['ExerciseAlert'];
+export type DeloadWeeks = components['schemas']['DeloadWeeks'];
+export type MarkableWeek = components['schemas']['MarkableWeek'];
 
 export type ApiClient = ReturnType<typeof createApiClient>;
 

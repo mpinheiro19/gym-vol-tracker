@@ -6,7 +6,14 @@ from pydantic import BaseModel, ConfigDict, field_validator
 from gymvol.api.deps import CurrentUser, DbSession
 from gymvol.api.errors import error_responses
 from gymvol.models import User
-from gymvol.profile_rules import BirthDate, HeightCm, Name, TimezoneName, WeightKg
+from gymvol.profile_rules import (
+    BirthDate,
+    HeightCm,
+    Name,
+    TimezoneName,
+    TrendThresholdPercent,
+    WeightKg,
+)
 
 # Mounted under the protected router (gymvol.api.routing).
 router = APIRouter(prefix="/profile", tags=["profile"])
@@ -23,6 +30,8 @@ class Profile(BaseModel):
     height_cm: HeightCm | None
     birth_date: date | None
     timezone: str
+    # Same threshold for muscles and exercises (RF-D5, ADR-0019).
+    trend_threshold_percent: TrendThresholdPercent
 
 
 class ProfileUpdate(BaseModel):
@@ -35,8 +44,9 @@ class ProfileUpdate(BaseModel):
     height_cm: HeightCm | None = None
     birth_date: BirthDate | None = None
     timezone: TimezoneName | None = None
+    trend_threshold_percent: TrendThresholdPercent | None = None
 
-    @field_validator("name", "weight_kg", "timezone")
+    @field_validator("name", "weight_kg", "timezone", "trend_threshold_percent")
     @classmethod
     def _not_null(cls, value: object) -> object:
         # Runs only for values that were sent: an explicit null is refused.
