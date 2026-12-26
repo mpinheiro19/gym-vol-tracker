@@ -133,8 +133,10 @@ function alertRow(
 ): WeekRow {
   const change = trend.change_percent === null ? '' : ` · ${formatChange(trend.change_percent)}`;
   const details = [averagesText(kind, trend)];
-  // Complete weeks: there may already be sets in the current one (plan P5).
-  if (trend.no_recent_sets) details.push('sem séries nas últimas 2 semanas completas');
+  // There may be sets in the current week (plan P5) and in deload weeks: neither counts.
+  if (trend.no_recent_sets) {
+    details.push('sem séries nas últimas 2 semanas completas fora de deload');
+  }
   return { kind: 'alert', key: `alert-${kind}-${id}`, title: `${name}${change}`, details };
 }
 

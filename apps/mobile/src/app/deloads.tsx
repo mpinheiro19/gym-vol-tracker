@@ -1,9 +1,12 @@
 import type { MarkableWeek } from '@gymvol/api-client';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Button, FlatList, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { requestFailureMessage } from '../api/messages';
+import { useDatabase } from '../db/DatabaseProvider';
 import { changeDeloadWeek, loadDeloadWeeks } from '../metrics/deloadWeeks';
+import { refreshWeek } from '../metrics/weekQuery';
 import { formatWeekRange } from '../metrics/weekView';
 import { useSession } from '../session/SessionProvider';
 
@@ -12,7 +15,9 @@ import { useSession } from '../session/SessionProvider';
  * Needs the network (D4): a switch moves only after the API answers.
  */
 export default function DeloadsScreen() {
-  const { client, apiUrl } = useSession();
+  const db = useDatabase();
+  const queries = useQueryClient();
+  const { client, apiUrl, userId } = useSession();
   const [weeks, setWeeks] = useState<MarkableWeek[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** Start of the week being saved. */
@@ -38,7 +43,11 @@ export default function DeloadsScreen() {
     setSaving(start);
     setError(null);
     const result = await changeDeloadWeek(client, current, start, isDeload);
-    if (!mounted.current) return;
+    if (!mounted.current) {
+      // The user already went back, and "Semana" may have read the trends before this was saved.
+      void refreshWeek({ queries, db, client, userId });
+      return;
+    }
     setWeeks(result.weeks);
     setSaving(null);
     if (result.failure) {

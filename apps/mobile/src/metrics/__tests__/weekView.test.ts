@@ -160,10 +160,23 @@ describe('weekRows', () => {
       { title: 'Peito · \u221225%', details: ['de 12 para 9 séries por semana'] },
       {
         title: 'Remada · \u2212100%',
-        details: ['de 2.400 para 0 kg por semana', 'sem séries nas últimas 2 semanas completas'],
+        details: [
+          'de 2.400 para 0 kg por semana',
+          'sem séries nas últimas 2 semanas completas fora de deload',
+        ],
       },
       { title: 'Supino · \u221225%', details: ['de 2.400 para 1.800 kg por semana'] },
     ]);
+  });
+
+  it('says "no sets" only when the API does: sets without load also average zero', () => {
+    const metrics = weekMetrics();
+    const trend = regressing({ change_percent: -100, previous_average: 600, recent_average: 0 });
+    metrics.attention.exercises = [{ id: 1, name: 'Supino', trend }];
+
+    expect(weekRows(metrics).rows[1]).toMatchObject({
+      details: ['de 600 para 0 kg por semana'],
+    });
   });
 
   it('tells "nothing is regressing" apart from "not enough data"', () => {
@@ -173,7 +186,12 @@ describe('weekRows', () => {
       text: 'Ainda faltam dados para a tendência.',
     });
 
-    metrics.muscles[0].trend = { ...NO_TREND, status: 'stable', change_percent: 0 };
+    // One muscle with a trend is enough.
+    metrics.muscles.push({
+      ...metrics.muscles[0],
+      slug: 'biceps',
+      trend: { ...NO_TREND, status: 'stable', change_percent: 0 },
+    });
     const { rows, columnsIndex } = weekRows(metrics);
     expect(rows[1]).toMatchObject({ kind: 'note', text: 'Nada regredindo.' });
     expect(rows[columnsIndex].kind).toBe('columns');

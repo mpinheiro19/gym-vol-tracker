@@ -27,7 +27,8 @@ import { useSync } from '../sync/SyncProvider';
 
 /**
  * "Semana" (US-5.1, US-5.3): what needs attention, then sets, tonnage and trend by muscle and by
- * exercise, for the current and the previous week. Every number comes from the API (ADR-0004); offline it shows the last answer (D5).
+ * exercise, for the current and the previous week. Every number comes from the API (ADR-0004);
+ * offline it shows the last answer (D5).
  */
 export default function WeekScreen() {
   const db = useDatabase();
