@@ -174,20 +174,20 @@ Um protótipo desta regra, em Python, reproduziu as 11 linhas da tabela da spec,
 ## Tarefas
 
 **Parte A**
-1. [ ] **Sessão:** `sessionManager.ts`, `signal` no `authFetch`, fila no `tokenStore`, `SessionProvider` e `key` do layout, com testes. Commit.
-2. [ ] **Dono dos dados e motor:** `local/owner.ts`, `ownerCheck.ts`, `sessionSync.ts`, paradas no `engine.ts`, `SyncProvider`, com o teste de troca de conta. Commit.
-3. [ ] **Telas (D7):** `userDb` e bloqueio em "Hoje", `sets/new` e `sets/[clientId]`; textos. Commit.
-4. [ ] **Migration local v4 (D8)**, com testes. Commit.
+1. [x] **Sessão:** `sessionManager.ts`, `signal` no `authFetch`, fila no `tokenStore`, `SessionProvider` e `key` do layout, com testes. Commit.
+2. [x] **Dono dos dados e motor:** `local/owner.ts`, `ownerCheck.ts`, `sessionSync.ts`, paradas no `engine.ts`, `SyncProvider`, com o teste de troca de conta. Commit.
+3. [x] **Telas (D7):** `userDb` e bloqueio em "Hoje", `sets/new` e `sets/[clientId]`; textos. Commit.
+4. [x] **Migration local v4 (D8)**, com testes. Commit.
 
 **Parte B**
-5. [ ] **ADR-0019 e backend, deload e limiar:** migration `0005`, modelo, `api/deloads.py`, perfil, com testes. Commit.
-6. [ ] **Backend, tendência:** `trend.py`, `service.py`, `api/metrics.py`, com testes. Commit.
-7. [ ] **Contrato:** `make gen-client` e tipos novos em `packages/api-client/src/index.ts`. Commit e `make check-client`.
-8. [ ] **App, "Semana":** `weekView.ts`, `week.tsx`, fixtures e o teste do `skipToken` (D9). Commit.
-9. [ ] **App, deloads e "Perfil":** `deloadWeeks.ts`, `deloads.tsx`, `profileForm.ts`, `messages.ts`. `pnpm expo export --platform android` sem erros. Commit.
+5. [x] **ADR-0019 e backend, deload e limiar:** migration `0005`, modelo, `api/deloads.py`, perfil, com testes. Commit.
+6. [x] **Backend, tendência:** `trend.py`, `service.py`, `api/metrics.py`, com testes. Commit.
+7. [x] **Contrato:** `make gen-client` e tipos novos em `packages/api-client/src/index.ts`. Commit e `make check-client`.
+8. [x] **App, "Semana":** `weekView.ts`, `week.tsx`, fixtures e o teste do `skipToken` (D9). Commit.
+9. [x] **App, deloads e "Perfil":** `deloadWeeks.ts`, `deloads.tsx`, `profileForm.ts`, `messages.ts`. `pnpm expo export --platform android` sem erros. Commit.
 
 **Entrega**
-10. [ ] **Documentação e QA:** ADR-0020, PRD, README, rascunho do `handoff.md`, `STATUS.md` em `qa` (dívidas do sync e do `skipToken` removidas). `make lint`, `make test` e `make check-client` passando. Commit.
+10. [x] **Documentação e QA:** ADR-0020, PRD, README, rascunho do `handoff.md`, `STATUS.md` em `qa` (dívidas do sync e do `skipToken` removidas). `make lint`, `make test` e `make check-client` passando. Commit.
 
 Entre as tarefas 4 e 8, a migration v4 já rodou, mas a API ainda responde no formato antigo. O dono só deve abrir o app nesta branch depois da tarefa 9.
 
@@ -290,7 +290,7 @@ Se o Expo Go precisar da rede para servir o bundle, trocar o modo avião por par
 - **P2 — A variação sai truncada do servidor.** Os clientes não precisam repetir a regra de "não arredondar para cima do limiar" (ADR-0004), e a web futura mostra o mesmo número.
 - **P3 — "Atenção" acima dos títulos das colunas.** Abaixo deles, a lista pareceria pertencer a "Esta semana".
 - **P4 — ADR-0020 para a regra da sessão.** A spec só pede o ADR da tendência. A regra vale para toda tela e rota futura, então fica num ADR e não só neste plano.
-- **P5 — "Últimas 2 semanas completas"** no texto da D6, em vez de "últimas 2 semanas": o exercício pode ter séries na semana corrente e ainda estar na lista.
+- **P5 — "Últimas 2 semanas completas fora de deload"** (o "fora de deload" entrou no QA, rodada 1, Parte B, achado 2) no texto da D6, em vez de "últimas 2 semanas": o exercício pode ter séries na semana corrente e ainda estar na lista.
 - **P6 — Janela e mínimo são constantes em `trend.py`**, sem variável de ambiente. Só o limiar é configurável, por usuário.
 
 Nenhuma decisão em aberto para o dono. Na aprovação, vale conferir P1, P4 e P5, que mudam ou completam algo já aprovado.

@@ -41,6 +41,7 @@
 ## Desvios do plano
 
 - `metrics/deloadWeeks.ts` lê a lista de novo depois de uma falha ao marcar. Se a API gravou e só a resposta se perdeu, a tela mostra a marcação salva em vez de um erro falso.
+- O texto do alerta sem séries diz "fora de deload" (muda o P5): a janela pula essas semanas, que podem ter séries.
 - O teste da migration v4 precisou de um commit de correção (`d66885e`): a primeira versão dependia da ordem das linhas no SQLite.
 
 ## Roteiro de verificação do dono (Android físico, Expo Go)
@@ -63,7 +64,10 @@ Se o Expo Go precisar da rede para servir o bundle, pare a API em vez de usar o 
 
 ## Dívidas técnicas criadas
 
-- Nenhuma. Resolvidas: a troca de conta no download do histórico (slice 004) e o teste do observador da "Semana" (slice 006).
+- "Sair" com o access token expirado deixa um refresh token válido no servidor (já existia; achado A4 do QA).
+- O `eslint` direto acusa `set-state-in-effect` também em `deloads.tsx` e `SyncProvider.tsx` (acrescentado à dívida do slice 003).
+- Limitação aceita (ADR-0020): se o secure store falhar ao apagar, a sessão pode voltar na próxima abertura.
+- Resolvidas: a troca de conta no download do histórico (slice 004) e o teste do observador da "Semana" (slice 006).
 
 ## Para o próximo slice
 
