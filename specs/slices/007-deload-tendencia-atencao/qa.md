@@ -98,3 +98,74 @@ Os dois agentes removeram as cópias e os bancos que criaram.
 | B4 | corrigido | `c937bfe`, dois casos novos |
 | B5 | virou dívida | Acrescentado à dívida do slice 003 |
 | B6 | corrigido | Tarefas marcadas |
+
+## Rodada 2 — 26/12/2026
+
+- **Commit avaliado:** `75a8d8b` (branch `slice/007-deload-tendencia-atencao`)
+- **Veredito:** aprovado com ressalvas (Parte A: aprovado com ressalvas; Parte B: aprovado com ressalvas). Nenhum bloqueante. Faltam o CI (B1) e a verificação do dono no Android.
+
+### Verificações executadas
+
+| Parte | Verificação | Comando / método | Resultado |
+|---|---|---|---|
+| A, B | Lint | `make lint` | ok (Node 22.24; o projeto pede 24). O proxy recusou `cdp.expo.dev`, sem efeito |
+| B | Testes | `make test`, com banco próprio | ok: backend 411; JS 34 suítes, 296 testes |
+| A, B | Contrato | `make check-client` | ok, sem diff |
+| A, B | Diff desde a rodada 1 | `git diff 21a0884..HEAD` | só app, testes e documentos. Backend e contrato não mudaram: o oráculo e as mutações do backend continuam valendo |
+| A | Teste aleatório | 150 cenários de 2 a 8 logins alternados, com renovação aceita e recusada | ok: nenhuma série na conta errada; tudo completo quando o dono volta |
+| A | Casos dirigidos | "Sair" com token expirado, expiração real, `refreshWeek` de sessão encerrada, resposta de A retida até B entrar | ok |
+| A | Mutação | 16 alterações na Parte A | 12 detectadas, inclusive as do A1 e do A3. Das 4 restantes, uma é o A6, e três não têm efeito alcançável pela interface |
+| B | API com HTTP real | banco descartável | ok: −25%, −12,5% com deload, volta a −25%; `204`, `422` e `401` esperados |
+| B | Telas reais com a API real | `week.tsx`, `deloads.tsx` e `profile.tsx` no Jest com jsdom, componentes nativos simulados e atraso na rede | ok para marcar, desmarcar, offline e B3; revelou B7 e B8. Não substitui o Android |
+| B | Mutação do B2 e do B4 | 4 alterações em `weekView.ts` | 4 detectadas |
+| B | Bundle Android | `expo export --platform android` | ok |
+| B | Banco indisponível | API na porta 8766 | `/health` → `503`, `degraded` |
+| A, B | Clone limpo | — | não refeito: README e setup não mudaram desde a rodada 1 |
+| A, B | CI | `gh api` | 0 checks: a branch não tem PR (B1) |
+
+### Achados da rodada 1
+
+| # | Situação | Evidência |
+|---|---|---|
+| A1 | resolvido | Remover a marca `leaving` faz 2 testes falharem |
+| A2 | resolvido (documentação) | O texto do ADR-0020 corresponde ao código |
+| A3 | resolvido | Cada mutação faz falhar o teste novo correspondente |
+| A4 | dívida registrada | `STATUS.md` |
+| A5 | documentado | ADR-0020 e handoff |
+| B1 | **aberto** | Depende da autorização do dono para o PR |
+| B2 | resolvido | Conferido com a API real; ver B9 |
+| B3 | resolvido | Reproduzido no código de `21a0884`; no atual, a tela e a cópia local são atualizadas. Sem teste automatizado |
+| B4 | resolvido | As duas mutações agora são detectadas |
+| B5 | resolvido (dívida) | Os 4 arquivos estão no `STATUS.md` |
+| B6 | resolvido | 10 tarefas marcadas |
+
+### Critérios de aceite
+
+Sem mudança em relação à rodada 1: todos os critérios da API e da troca de conta cobertos por testes continuam **ok**. Continuam **pendentes do dono** os cinco de "App: tendência e deload" (status, "Atenção", deload, limiar e offline), o D7 e o D8. O CI continua pendente.
+
+### Achados novos
+
+| # | Severidade | Achado | Evidência | Sugestão |
+|---|---|---|---|---|
+| A6 | menor | Nenhum teste protege o `abort` em `finish()`, que encerra o cliente quando a sessão **expira**. O código está certo | `sessionManager.ts`, `finish`; sem a linha, os testes passam. Um teste temporário falha com a mutação e passa no código atual | Caso novo em `sessionManager.test.ts`, ou dívida |
+| B7 | menor | Quem salva o limiar no "Perfil" e chega a "Semana" antes da resposta pode ver o status antigo até o próximo foco ou sync. O mesmo vale para o peso (já existia) | `profile.tsx`, `save()`; reproduzido com `PATCH` de 1 s | `refreshWeek` depois de salvar, ou dívida |
+| B8 | menor | Reabrir "Semanas de deload" antes de a marcação anterior ser salva mostra a chave no estado antigo até reabrir a tela. Não há perda | `deloads.tsx`; reproduzido com `PUT` de 1 s | Aceitar, ou dívida |
+| B9 | menor | O plan ainda traz o texto antigo do alerta na descrição de "Semana" | `plan.md:155` | Ajustar |
+
+### Conformidade
+
+- **ADRs:** 0004, 0006, 0010, 0019 e 0020 ok.
+- **DoD (ADR-0012):** faltam o CI, a verificação do dono e o fechamento.
+- **Documentação:** coerente com o código. O dono precisa confirmar o texto novo do alerta ("… fora de deload"), que muda a D6 e o P5.
+
+### Resposta do dev
+
+Só dívidas e documentação, sem mudança de código: não há nova rodada (`CLAUDE.md`).
+
+| # | Ação | Commit / justificativa |
+|---|---|---|
+| A6 | virou dívida | `STATUS.md` |
+| B1 | pendente | O PR depende da autorização do dono |
+| B7 | virou dívida | `STATUS.md` |
+| B8 | virou dívida | `STATUS.md`, junto com o B7 |
+| B9 | corrigido | Texto do plan ajustado |

@@ -152,7 +152,7 @@ Um protótipo desta regra, em Python, reproduziu as 11 linhas da tabela da spec,
 **"Semana"** (`week.tsx`), de cima para baixo:
 
 1. Aviso e "Atualizado em …", como hoje.
-2. **"Atenção":** "Peito · −25%", com "de 12 para 9 séries por semana" embaixo. Com `no_recent_sets`, acrescenta "sem séries nas últimas 2 semanas completas". Lista vazia: "Nada regredindo", ou "Ainda faltam dados para a tendência" se todos os músculos estiverem em `insufficient_data`.
+2. **"Atenção":** "Peito · −25%", com "de 12 para 9 séries por semana" embaixo. Com `no_recent_sets`, acrescenta "sem séries nas últimas 2 semanas completas fora de deload". Lista vazia: "Nada regredindo", ou "Ainda faltam dados para a tendência" se todos os músculos estiverem em `insufficient_data`.
 3. Títulos das colunas, com "Deload" na semana marcada.
 4. Músculos e exercícios, com uma linha de status em cada: "▲ Progredindo +7,5%", "● Estável 0%", "▼ Regredindo −10%", "Dados insuficientes". O texto entra no rótulo de acessibilidade.
 

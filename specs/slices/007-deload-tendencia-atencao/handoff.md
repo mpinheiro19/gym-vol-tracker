@@ -1,6 +1,6 @@
 # Handoff — Slice 007 — Deload + tendência + lista "Atenção"
 
-> **Rascunho para o QA.** Falta a verificação do dono no Android.
+> **Rascunho.** QA aprovado com ressalvas em 2 rodadas. Faltam o CI e a verificação do dono no Android.
 
 - **Concluído em:** —
 - **Commits/PR:** branch `slice/007-deload-tendencia-atencao`
@@ -64,6 +64,8 @@ Se o Expo Go precisar da rede para servir o bundle, pare a API em vez de usar o 
 
 ## Dívidas técnicas criadas
 
+- Uma resposta lenta ao salvar o limiar, o peso ou um deload pode deixar a tela antiga até o próximo foco (B7 e B8 do QA).
+- Falta um teste para o encerramento do cliente quando a sessão expira (A6 do QA).
 - "Sair" com o access token expirado deixa um refresh token válido no servidor (já existia; achado A4 do QA).
 - O `eslint` direto acusa `set-state-in-effect` também em `deloads.tsx` e `SyncProvider.tsx` (acrescentado à dívida do slice 003).
 - Limitação aceita (ADR-0020): se o secure store falhar ao apagar, a sessão pode voltar na próxima abertura.
