@@ -1,6 +1,6 @@
 # PRD — Workout Volume Tracker
 
-**Status:** Finalizado — discovery de produto (v1.10)
+**Status:** Finalizado — discovery de produto (v1.11)
 **Data:** 20/12/2026
 **Substitui:** [`draft_de_produto_e_arquitetura_workout_volume_tracker.md`](draft_de_produto_e_arquitetura_workout_volume_tracker.md) (v0.1)
 **Escopo deste documento:** produto, regras de negócio, MVP, roadmap e backlog das Fases 0 e 1. As decisões técnicas estão em [`specs/adr/`](../adr/README.md) (seção 11). Infraestrutura e cloud serão decididas na atividade técnica **SPIKE-01**.
@@ -23,7 +23,7 @@
 | Usuários do MVP | Só o dono (1 usuário) | Entrevista |
 | Métricas de progresso | **Séries semanais por músculo** (dose de volume) + **tonelagem semanal** (kg × reps) por exercício e por músculo | Entrevista |
 | Exercícios compostos | **Atribuição fracionada:** músculo primário = 1,0 série; secundário = 0,5 | Entrevista (antes era roadmap no draft) |
-| Sinal de progresso | **Tendência de 4–6 semanas**, com **semanas de deload** marcadas e fora do cálculo | Entrevista (substitui o "semana vs semana anterior" do draft) |
+| Sinal de progresso | **Tendência das últimas 4 semanas completas** (2 + 2), com **semanas de deload** marcadas e fora do cálculo | Entrevista (substitui o "semana vs semana anterior" do draft) |
 | Linguagem do backend | Python | Entrevista anterior |
 | Infra e cloud | Adiada para a atividade técnica SPIKE-01 | Revisão (20/12/2026) |
 | Convenção de carga | Halteres e unilaterais: peso de 1 lado. Peso corporal: registra a sobrecarga (0, positiva ou negativa para assistido); carga total = 100% do BW + sobrecarga | Revisão ([ADR-0002](../adr/0002-convencao-de-carga.md)) |
@@ -39,7 +39,7 @@
 | Problema e proposta de valor | Claro |
 | Usuários / personas | Claro (usuário único) |
 | Funcionalidades de registro e sync | Claro |
-| Regras de métrica | Claro nos conceitos; limiares numéricos são `[Premissa]` |
+| Regras de métrica | Claro nos conceitos; a janela de tendência é `[Premissa]`, a validar com o uso |
 | Métricas de sucesso | Inferido (seção 8) |
 | Restrições (prazo, orçamento) | Ausente: estimativas relativas; custo baixo é `[Premissa]` |
 | Arquitetura | ADRs aceitos e propostos; infra no SPIKE-01 |
@@ -72,7 +72,7 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
 - **Duas lentes complementares:**
   - **séries semanais por músculo**: a dose de volume para hipertrofia;
   - **tonelagem por exercício**: a progressão de carga × reps dentro do mesmo movimento.
-- **Tendência, não ruído:** classifica músculos e exercícios em progredindo, estável ou regredindo com base em 4–6 semanas, ignorando deloads planejados.
+- **Tendência, não ruído:** classifica músculos e exercícios em progredindo, estável ou regredindo com base nas últimas 4 semanas completas, ignorando deloads planejados.
 - **Registro rápido e confiável offline:** a fila local garante que nenhuma série se perca.
 
 ## 5. Hipóteses a validar
@@ -81,7 +81,7 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
 |---|---|---|---|
 | H1 | Acreditamos que o registro de séries será rápido o bastante para que eu registre praticamente todos os treinos. | ≥ 90% das sessões das primeiras 6 semanas registradas; registrar uma série repetida leva ≤ 10 s. | **Mais arriscada:** sem dados consistentes, nenhuma métrica funciona |
 | H2 | Acreditamos que a classificação por tendência (séries fracionadas/semana por músculo) vai gerar ajustes concretos no treino. | Pelo menos 1 ajuste de séries motivado pelo app por bloco de 4–6 semanas, registrado em nota. | Alto |
-| H3 | Acreditamos que a tendência de 4–6 semanas com deload excluído é mais útil que o delta semana a semana. | Nas primeiras 8 semanas, nenhum alerta de "regredindo" considerado falso pelo usuário (ex.: causado só por deload ou semana atípica). | Médio |
+| H3 | Acreditamos que a tendência de 2 + 2 semanas com deload excluído é mais útil que o delta semana a semana. | Nas primeiras 8 semanas, nenhum alerta de "regredindo" considerado falso pelo usuário (ex.: causado só por deload ou semana atípica). | Médio |
 | H4 | Acreditamos que a tonelagem por exercício reflete bem a progressão de carga e reps no mesmo movimento. | A tendência de tonelagem concorda com a percepção de progresso em ≥ 80% dos exercícios principais. | Médio |
 
 ## 6. Escopo
@@ -138,18 +138,19 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
   - **carga efetiva** = `weight_kg` para exercícios externos, e `max(peso corporal do perfil + weight_kg, 0)` para exercícios de peso corporal.
 - RF-D4: **Série válida** = `is_warmup = false` e `deleted_at IS NULL`.
 - RF-D5: **Classificação de tendência** por músculo (sobre séries fracionadas) e por exercício (sobre tonelagem):
-  - **Janela:** as últimas 6 semanas **completas** e **não-deload**; a semana corrente não entra.
-  - **Dados mínimos:** com menos de 4 semanas válidas, o status é "dados insuficientes".
-  - **Cálculo:** compara a média das 3 semanas mais recentes com a média das 3 anteriores. Variação ≥ +5% = progredindo; ≤ −5% = regredindo; entre esses valores = estável. `[Premissa: limiares e janela configuráveis; alternativa a avaliar é a inclinação de regressão linear]`
-- RF-D6: **Deload:** o usuário marca uma semana ISO como deload. Ela continua visível nos gráficos, mas destacada e excluída da janela de tendência.
+  - **Janela:** as últimas 4 semanas **completas** e **não-deload**, a partir da primeira série válida do músculo ou exercício; a semana corrente não entra. Depois do início, uma semana sem séries vale zero.
+  - **Dados mínimos:** com menos de 2 semanas da janela com séries, o status é "dados insuficientes".
+  - **Cálculo:** compara a média das semanas mais recentes com a das anteriores: 2 com 2, 2 com 1 (3 semanas na janela) ou 1 com 1 (2 semanas). Variação ≥ +limiar = progredindo; ≤ −limiar = regredindo; entre esses valores = estável.
+  - **Limiar:** ±5% por padrão, editável no perfil de 5 a 20% (número inteiro), o mesmo para músculos e exercícios. Detalhes no [ADR-0019](../adr/0019-tendencia-com-janela-curta-e-limiar-por-usuario.md). `[Premissa: janela a validar no Marco B; alternativa a avaliar é a inclinação de regressão linear]`
+- RF-D6: **Deload:** o usuário marca uma semana ISO como deload. Ela continua visível nos gráficos, mas destacada e excluída da janela de tendência. No app, dá para marcar a semana corrente e as 12 anteriores, com rede.
 - RF-D7: As regras de métrica ficam **só no backend**. Os clientes exibem os resultados e não recalculam. Isso evita divergência entre mobile e web.
 
 **RF-E — Visualização de progresso**
 - RF-E1: Visão "Semana": por músculo, séries fracionadas e tonelagem da semana corrente e da anterior, com status de tendência.
-  - Sempre os 13 músculos, na ordem do ADR-0001, com zero nos não treinados; abaixo, uma seção com os exercícios que têm série válida em pelo menos uma das duas semanas (número de séries válidas e tonelagem). As semanas ficam lado a lado, sem variação nem seta, com a corrente marcada como "em andamento". O status de tendência entra no slice 007.
+  - Sempre os 13 músculos, na ordem do ADR-0001, com zero nos não treinados; abaixo, uma seção com os exercícios que têm série válida em pelo menos uma das duas semanas (número de séries válidas e tonelagem). As semanas ficam lado a lado, sem variação nem seta, com a corrente marcada como "em andamento". Cada linha mostra o status de tendência em texto, com a variação, e a coluna de uma semana de deload é identificada.
 - RF-E2: Visão "Músculo": gráfico de séries/semana e tonelagem/semana nas últimas 12+ semanas, com deloads destacados.
 - RF-E3: Visão "Exercício": tonelagem/semana e melhor série (carga × reps) ao longo do tempo, com status de tendência.
-- RF-E4: Lista "Atenção", com músculos e exercícios em "regredindo".
+- RF-E4: Lista "Atenção", no topo da visão "Semana", com músculos e exercícios em "regredindo", da maior queda para a menor, com a variação e as duas médias.
 - RF-E5 (Fase 2): Dashboard web com as mesmas visões e histórico completo.
 
 **RF-G — Design e experiência (Fase 2)**
@@ -159,7 +160,7 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
 - RF-G4: Acessibilidade básica no app e na web: contraste legível, áreas de toque adequadas e status de tendência que não dependem só de cor. `[Premissa: o alvo é WCAG 2.1 AA onde couber]`
 
 **RF-F — Perfil do usuário** ([ADR-0003](../adr/0003-perfil-do-usuario-e-peso-corporal.md))
-- RF-F1: O perfil tem nome, peso (kg, obrigatório), altura (cm), data de nascimento e fuso horário (padrão `America/Sao_Paulo`).
+- RF-F1: O perfil tem nome, peso (kg, obrigatório), altura (cm), data de nascimento, fuso horário (padrão `America/Sao_Paulo`) e limiar de tendência (5 a 20%, padrão 5).
 - RF-F2: O perfil é editável no app. Ao mudar o peso, a tonelagem histórica dos exercícios de peso corporal é recalculada com o peso novo. Isso mantém a comparação entre semanas consistente.
 - RF-F3 (futuro): medidas corporais com histórico, como bioimpedância e % de gordura.
 
@@ -184,7 +185,7 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
 
 | Tipo | Métrica | Meta |
 |---|---|---|
-| **Norte** | % de grupos musculares treinados com tendência **progredindo ou estável** nas últimas 6 semanas válidas | `[Em aberto]` (medir baseline nas primeiras 6 semanas) |
+| **Norte** | % de grupos musculares treinados com tendência **progredindo ou estável** na classificação vigente (RF-D5) | `[Em aberto]` (medir baseline nas primeiras 6 semanas) |
 | Apoio | Aderência de registro: sessões registradas / sessões realizadas | ≥ 90% (H1) |
 | Apoio | Tempo para registrar uma série repetida | ≤ 10 s (H1) |
 | Apoio | Ajustes de treino motivados pelo app por bloco | ≥ 1 por bloco (H2) |
@@ -200,7 +201,7 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
 | A métrica incentiva aumentar volume para sempre (excesso de treino) | Média | Médio | "Estável" conta como sucesso; deload explícito; faixas-alvo na Fase 3 |
 | Tonelagem distorcida em exercícios com peso corporal ou unilaterais | Média | Baixo | Convenção fixa ([ADR-0002](../adr/0002-convencao-de-carga.md)); comparação sempre dentro do mesmo exercício; séries por músculo (que não dependem de carga) são a métrica principal |
 | Pesos de contribuição (1,0/0,5) simplificam demais a biomecânica | Média | Baixo | Pesos guardados por linha, ajustáveis sem migração de esquema |
-| Classificação de tendência ruidosa com poucos dados | Média | Médio | Mínimo de 4 semanas; limiares configuráveis; validar H3 |
+| Classificação de tendência ruidosa com poucos dados | Média | Médio | Limiar configurável no perfil; o dono aceita a oscilação até completar 4 semanas; validar H3 |
 | Bugs de sync (duplicação, LWW com relógio do celular errado) | Média | Alto | Idempotência por `client_id`; testes de integração do sync; `updated_at` do cliente + `server_updated_at` (atribuído pelo servidor) para auditoria |
 | Perda de dados no servidor | Baixa | Alto | Backup diário externo e restore testado |
 | Escopo de arquitetura grande demais para um dev só (monorepo + 2 frontends + infra) | Alta | Médio | Web adiada para a Fase 2; Fase 0 com decisões enxutas |
@@ -214,7 +215,7 @@ Para quem treina musculação buscando hipertrofia, o Workout Volume Tracker tra
 
 Esboço lógico. Nomes em inglês, porque viram código.
 
-- `users`: `id`, `email`, `password_hash`, `name`, `weight_kg`, `height_cm`, `birth_date`, `timezone` (padrão `America/Sao_Paulo`). Ter `user_id` desde já em todas as tabelas de dados do usuário (ex.: `workout_sets`, `deload_weeks`) mantém aberta a porta para multiusuário. O catálogo (`muscle_groups`, `exercises`, `exercise_muscles`) é global (RF-A1) e não tem `user_id`.
+- `users`: `id`, `email`, `password_hash`, `name`, `weight_kg`, `height_cm`, `birth_date`, `timezone` (padrão `America/Sao_Paulo`), `trend_threshold_percent` (inteiro de 5 a 20, padrão 5). Ter `user_id` desde já em todas as tabelas de dados do usuário (ex.: `workout_sets`, `deload_weeks`) mantém aberta a porta para multiusuário. O catálogo (`muscle_groups`, `exercises`, `exercise_muscles`) é global (RF-A1) e não tem `user_id`.
 - `muscle_groups`: `id`, `slug`, `name` (13 grupos, ADR-0001).
 - `exercises`: `id`, `slug` (chave estável e imutável do seed, ADR-0017), `name`, `load_type` (`external` | `bodyweight`), `is_active`.
 - `exercise_muscles`: `exercise_id`, `muscle_group_id`, `role` (`primary` | `secondary`), `contribution` (`1.0` | `0.5`). Exatamente 1 `primary` por exercício.
@@ -258,7 +259,7 @@ A classificação de tendência (RF-D5) roda em cima desse resultado, com as sem
 ### Mudanças em relação ao draft v0.1
 - O volume deixou de ser só tonelagem: **séries fracionadas por músculo** passaram a ser a métrica principal de dose, e a tonelagem fica como lente complementar.
 - A atribuição fracionada saiu do roadmap e entrou no MVP (tabela `exercise_muscles`).
-- O sinal semana vs semana anterior virou **tendência de 4–6 semanas com deload**.
+- O sinal semana vs semana anterior virou **tendência de 2 + 2 semanas com deload**.
 - Correções na query do draft:
   - ela agrupava por `muscle_group`, que não existe em `workout_sets`;
   - não filtrava `deleted_at` nem aquecimento;
@@ -284,8 +285,8 @@ A classificação de tendência (RF-D5) roda em cima desse resultado, com as sem
 | — | Grupos musculares e atribuição fracionada | [ADR-0001](../adr/0001-grupos-musculares-e-atribuicao-fracionada.md) | Aceito |
 | — | Perfil do usuário e peso corporal | [ADR-0003](../adr/0003-perfil-do-usuario-e-peso-corporal.md) | Aceito |
 | — | Métricas calculadas só no backend | [ADR-0004](../adr/0004-metricas-de-volume-calculadas-no-backend.md) | Aceito |
-| — | Tendência e deload | [ADR-0005](../adr/0005-classificacao-de-tendencia-e-deload.md) | Aceito |
-| — | Sincronização offline | [ADR-0006](../adr/0006-sincronizacao-offline.md) | Aceito |
+| — | Tendência e deload | [ADR-0019](../adr/0019-tendencia-com-janela-curta-e-limiar-por-usuario.md) (substitui o [ADR-0005](../adr/0005-classificacao-de-tendencia-e-deload.md)) | Aceito |
+| — | Sincronização offline | [ADR-0006](../adr/0006-sincronizacao-offline.md), complementado pelo [ADR-0020](../adr/0020-requisicoes-e-gravacoes-pertencem-a-sessao.md) | Aceito |
 
 ---
 
@@ -300,7 +301,7 @@ Método: **MoSCoW**. Não há dados de alcance e esforço para usar RICE.
 | Catálogo com contribuição fracionada | **Must** | É a base da métrica de séries por músculo escolhida |
 | Fila offline + sync idempotente | **Must** | O treino acontece com conexão instável. Perder séries quebra a confiança |
 | Séries fracionadas/semana por músculo + tonelagem | **Must** | São as métricas de valor escolhidas |
-| Tendência de 4–6 semanas + marcação de deload | **Must** | É o sinal de progresso escolhido (H2, H3) |
+| Tendência de 2 + 2 semanas + marcação de deload | **Must** | É o sinal de progresso escolhido (H2, H3) |
 | Visões Semana / Músculo / Exercício no app | **Must** | É onde o valor aparece para o usuário |
 | Backup diário + restore testado | **Must** | Dados pessoais de meses não podem se perder |
 | Edição/exclusão de séries | **Must** | Erros de digitação são inevitáveis e corrompem as métricas |
@@ -311,7 +312,7 @@ Método: **MoSCoW**. Não há dados de alcance e esforço para usar RICE.
 | Faixas-alvo de volume, e1RM, RIR/séries duras | **Won't (agora)** | Não foram escolhidos para o MVP. Ficam na Fase 3 |
 | Exercícios personalizados na UI, multiusuário | **Won't (agora)** | Com usuário único, o admin faz seed |
 
-**MVP = Fase 1:** app Android pessoal com registro rápido offline, métricas fracionadas por músculo, tonelagem e tendência com deload. Testa H1 (aderência) e prepara H2–H3, que exigem pelo menos 4–6 semanas de dados.
+**MVP = Fase 1:** app Android pessoal com registro rápido offline, métricas fracionadas por músculo, tonelagem e tendência com deload. Testa H1 (aderência) e prepara H2–H3, que exigem pelo menos 4 semanas de dados.
 **Adiado de propósito:** web, overhaul de design/UI/UX, RIR, faixas-alvo, e1RM, exercícios custom, multiusuário.
 
 ## 13. Roadmap de entrega
@@ -326,7 +327,7 @@ Estimativas **relativas** (S/M/L), para um dev solo. Não há datas porque não 
 | **1 — MVP Android pessoal** | Registrar todos os treinos sem atrito e ver tendências por músculo e exercício | Épicos E1–E6 (seção 14), com UI funcional focada em usabilidade; atritos de UX anotados no parking lot; deploy no ambiente escolhido no SPIKE-01 | Todas as histórias Must aceitas; 2 semanas de uso real sem perda de dados; restore de backup testado | Resultado do SPIKE-01; distribuição do APK; seed do catálogo | L |
 | ⟶ **Marco de validação A** | Após ~6 semanas de uso: H1 validada? | | Aderência ≥ 90% e registro ≤ 10 s → seguir. Se não, iterar no fluxo de registro antes de qualquer coisa | | |
 | **2 — Dashboard web e overhaul de design, UI e UX** | Análise de longo prazo em tela grande e uma experiência coesa e agradável no app e na web | (1) Overhaul, conduzido pelo dono: revisão dos atritos da Fase 1, identidade visual, design system (T9) e redesign dos fluxos do app (RF-G), com telas desenhadas antes no Figma (recomendado, opcional); (2) dashboard web (T5) construído já no design system, com gráficos de 12+ semanas e export CSV | App redesenhado e web no mesmo design system; H1 sem regressão (≤ 3 toques, ≤ 10 s); visões web equivalentes às do app; dados consistentes entre plataformas | Decisões T5 e T9; atritos anotados na Fase 1 | L |
-| ⟶ **Marco de validação B** | Após 2 blocos (~8–12 semanas): H2 e H3 validadas? | | Ajustes motivados pelo app ocorreram e os alertas não foram considerados falsos → seguir. Se não, recalibrar janela e limiares (RF-D5) | | |
+| ⟶ **Marco de validação B** | Após 2 blocos (~8–12 semanas): H2 e H3 validadas? | | Ajustes motivados pelo app ocorreram e os alertas não foram considerados falsos → seguir. Se não, recalibrar janela e limiar (RF-D5) | | |
 | **3 — Refinamento científico** | Aproximar a métrica da literatura | RIR por série e contagem de séries duras; faixas-alvo por músculo; e1RM e estagnação por exercício com sugestão; ajuste dos pesos de contribuição | Métricas novas validadas contra a percepção do usuário | Dados de pelo menos 3 meses | M/L |
 | **Depois** | Abrir para amigos | Multiusuário, auth completa, exercícios personalizados na UI | `[Em aberto]` | Revisão de segurança e custo | L |
 
@@ -404,10 +405,10 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
   - Séries de aquecimento e excluídas não contam.
   - Dadas 3 séries de supino `60 × 10` na semana, então peito tem 3 séries e 1.800 kg, e tríceps tem 1,5 séries e 900 kg. Por exercício, as séries são o número de séries válidas (3), sem fração.
 - **US-4.2 (S):** Como usuário, quero marcar uma semana como deload, para que ela não seja tratada como regressão.
-  - Dada uma semana marcada como deload, então ela aparece destacada nos gráficos e fica fora da janela de tendência.
+  - Dada uma semana marcada como deload, então ela aparece destacada (na visão "Semana"; nos gráficos, com a US-5.2), fica fora da janela de tendência e mantém as séries e a tonelagem. Desmarcar desfaz.
 - **US-4.3 (M):** Como usuário, quero um status de tendência (progredindo, estável, regredindo, dados insuficientes) por músculo e por exercício, para saber onde agir.
-  - Dadas menos de 4 semanas completas não-deload, então o status é "dados insuficientes".
-  - Dadas 6 semanas com média das 3 últimas 6% acima das 3 anteriores, então o status é "progredindo"; com −6%, "regredindo"; com +3%, "estável".
+  - Dadas menos de 2 semanas da janela com séries, então o status é "dados insuficientes".
+  - Dadas 4 semanas com média das 2 últimas 6% acima das 2 anteriores e limiar de 5%, então o status é "progredindo"; com −6%, "regredindo"; com +3%, "estável". Com limiar de 10%, os três são "estável".
   - A semana corrente, ainda incompleta, nunca entra no cálculo.
 
 ### E5 — Visualização de progresso (app)
@@ -416,10 +417,10 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 - **US-5.1 (M):** Como usuário, quero uma visão da semana com cada músculo, suas séries, tonelagem e status, para ter o retrato rápido.
   - Dado que abro "Semana" a partir de "Hoje", então vejo os 13 músculos e os exercícios treinados, com séries e tonelagem da semana corrente e da anterior.
   - Sem rede, a visão mostra o último resultado da API com a data da atualização, e avisa quando há séries pendentes ou com erro no aparelho.
-  - O status de tendência depende da US-4.3 e entra no slice 007.
+  - Cada músculo e exercício mostra o status de tendência em texto (US-4.3).
 - **US-5.2 (M):** Como usuário, quero gráficos por músculo e por exercício nas últimas 12 semanas, com deloads destacados, para ver a evolução.
 - **US-5.3 (S):** Como usuário, quero uma lista "Atenção" com o que está regredindo, para priorizar ajustes.
-  - Dado pelo menos 1 músculo ou exercício em "regredindo", então ele aparece na lista com a variação percentual.
+  - Dado pelo menos 1 músculo ou exercício em "regredindo", então ele aparece na lista com a variação percentual e as duas médias, inclusive um exercício sem séries nas duas semanas da tela.
 
 ### E6 — Fundação operacional
 **Objetivo:** operar com segurança e sem perda de dados.
@@ -448,7 +449,7 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 2. ~~Montar o seed inicial do catálogo: exercícios, `load_type` e contribuições nos 13 grupos~~ (61 exercícios conferidos pelo dono no slice 002, em `backend/src/gymvol/catalog/exercises.toml`).
 3. Fazer o scaffold da Fase 0 (repo, CI, Postgres local, API e app "hello world") e executar o SPIKE-01 em paralelo.
 4. Começar a Fase 1 por E2 + E3 (registro e sync), que testam a hipótese mais arriscada.
-5. Antes de implementar E4, confirmar os limiares de tendência (±5%, janela 3 + 3, mínimo de 4) ou ajustá-los.
+5. ~~Antes de implementar E4, confirmar os limiares de tendência~~ (ajustados pelo dono em 25/12/2026: ±5% configurável, janela 2 + 2, mínimo de 2; ADR-0019).
 6. Durante o uso real da Fase 1, anotar no parking lot os atritos de UX percebidos. Eles são a entrada do overhaul da Fase 2.
 
 ## 16. Premissas e perguntas em aberto (consolidado)
@@ -456,7 +457,7 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 **Premissas**
 - Persona intermediária, 3–6 treinos/semana.
 - Notas por série, limite de 300 caracteres.
-- Tendência: janela de 6 semanas válidas (3 + 3), mínimo 4, limiares ±5% (ADR-0005, ajustáveis).
+- Tendência: janela de 4 semanas válidas (2 + 2), mínimo de 2 com séries, limiar de ±5% ajustável no perfil (ADR-0019).
 - Infra de baixo custo para uso pessoal.
 - Exercícios unilaterais: reps de um lado; 1 série = os dois lados (ADR-0002).
 
@@ -481,4 +482,5 @@ Prioridade: todos os itens são Must, exceto onde indicado. Estimativa: S/M/L re
 | v1.8 | 20/12/2026 | Slice 004: critério de aceite da US-3.3 (indicador de pendências, com as séries recusadas à parte; decisão D1 do slice); nota no critério da US-2.1 (o "mesmo offline" entregue no 004) |
 | v1.9 | 21/12/2026 | Slice 005: RF-B2 com as regras do "Repetir" (preenche o formulário, D1) e do pré-preenchimento (D2); RF-B3 com os campos da edição; RF-B4 com o histórico por exercício entregue; detalhe no critério da US-2.2 e nota na US-2.4 sobre as métricas (slice 006) e o tombstone sem a regra da carga (D5) |
 | v1.10 | 22/12/2026 | Slice 006: RF-E1 com os 13 músculos em ordem fixa, a seção de exercícios e a comparação lado a lado (D1–D3, D6); critérios de aceite da US-4.1 e da US-5.1, inclusive o comportamento offline (D5); nota na US-2.4 sobre o recálculo |
+| v1.11 | 25/12/2026 | Slice 007: tendência com janela 2 + 2, mínimo de 2 semanas e limiar por usuário (RF-D5, RF-F1, US-4.3; ADR-0019 substitui o 0005); deload e "Atenção" detalhados (RF-D6, RF-E1, RF-E4, US-4.2, US-5.1, US-5.3); métrica norte pela classificação vigente; ADR-0020 sobre sessões e troca de conta |
 | v1.7 | 20/12/2026 | Slice 003: seção 10 com `server_updated_at`, `reps >= 1` e a FK `RESTRICT` de `workout_sets`; seção 9 troca o `server_received_at` pelo `server_updated_at` (P8 do plan); RF-B4 dividido entre a lista do dia (003) e o histórico por exercício (005, decisão D5) |

@@ -18,7 +18,7 @@ Um ADR aceito não é editado para mudar a decisão. Para isso, cria-se um novo 
 | [0002](0002-convencao-de-carga.md) | Convenção de carga (halteres, unilaterais, peso corporal, assistidos) | Aceito |
 | [0003](0003-perfil-do-usuario-e-peso-corporal.md) | Perfil do usuário e origem do peso corporal | Aceito |
 | [0004](0004-metricas-de-volume-calculadas-no-backend.md) | Métricas de volume (séries fracionadas + tonelagem) calculadas só no backend | Aceito |
-| [0005](0005-classificacao-de-tendencia-e-deload.md) | Classificação de tendência (4–6 semanas) e semanas de deload | Aceito |
+| [0005](0005-classificacao-de-tendencia-e-deload.md) | Classificação de tendência (4–6 semanas) e semanas de deload | Substituído por 0019 |
 | [0006](0006-sincronizacao-offline.md) | Sincronização offline (outbox, idempotência, LWW, soft delete) | Aceito |
 | [0007](0007-estrutura-do-repositorio.md) | Estrutura do repositório (monorepo) | Aceito |
 | [0008](0008-stack-do-backend.md) | Stack do backend (FastAPI, SQLAlchemy, Alembic, uv) | Aceito |
@@ -32,6 +32,8 @@ Um ADR aceito não é editado para mudar a decisão. Para isso, cria-se um novo 
 | [0016](0016-decimais-como-number-no-contrato.md) | Decimais como `number` no contrato JSON | Aceito |
 | [0017](0017-catalogo-de-exercicios-mantido-por-seed.md) | Catálogo de exercícios mantido por seed (complementa 0008) | Aceito |
 | [0018](0018-infraestrutura-e-hospedagem.md) | Infraestrutura e hospedagem (API, Postgres e backups) | Proposto |
+| [0019](0019-tendencia-com-janela-curta-e-limiar-por-usuario.md) | Tendência com janela de 2 + 2 semanas e limiar por usuário (substitui 0005) | Aceito |
+| [0020](0020-requisicoes-e-gravacoes-pertencem-a-sessao.md) | Requisições e gravações pertencem à sessão que as iniciou (complementa 0006 e 0010) | Aceito |
 
 ## Pendentes
 

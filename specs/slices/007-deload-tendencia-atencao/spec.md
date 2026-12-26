@@ -1,9 +1,9 @@
 # Slice 007 — Deload + tendência + lista "Atenção"
 
-- **Status:** em andamento
+- **Status:** qa
 - **Aprovação da spec:** aprovada em 25/12/2026, com as recomendações de D1 a D9
 - **Histórias do PRD:** US-4.2, US-4.3, US-5.3; o status de tendência da US-5.1 (RF-D5, RF-D6, RF-E1, RF-E4; RF-F2 com o limiar no perfil)
-- **Depende de:** slice 006; ADR-0001, ADR-0002, ADR-0004, ADR-0005 (será substituído, ver "Decisões já tomadas"), ADR-0006, ADR-0009, ADR-0010, ADR-0014, ADR-0015, ADR-0016
+- **Depende de:** slice 006; ADR-0001, ADR-0002, ADR-0004, ADR-0005 (substituído pelo ADR-0019 neste slice), ADR-0006, ADR-0009, ADR-0010, ADR-0014, ADR-0015, ADR-0016
 
 ## Objetivo
 

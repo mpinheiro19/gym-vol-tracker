@@ -5,7 +5,7 @@ App pessoal de registro de treinos de musculação que mostra **onde o treino es
 O app registra cada série pelo celular, inclusive offline, e calcula por semana:
 - **séries por grupo muscular**, com atribuição fracionada para exercícios compostos;
 - **tonelagem** (carga × reps) por exercício e por músculo;
-- uma **tendência de 4–6 semanas** (progredindo, estável ou regredindo), que ignora semanas de deload.
+- uma **tendência das últimas 4 semanas completas** (progredindo, estável ou regredindo), que ignora semanas de deload.
 
 ## Status
 
@@ -18,7 +18,7 @@ O app registra cada série pelo celular, inclusive offline, e calcula por semana
   - modo offline (004): as séries ficam no aparelho e são enviadas sozinhas quando há rede, com o indicador de pendências em "Hoje" e o catálogo disponível offline;
   - repetir, editar e excluir (005): "Repetir" preenche o formulário com a série, edição de todos os campos (inclusive data e hora), exclusão e o histórico por exercício;
   - métricas semanais (006): a visão "Semana" mostra as séries fracionadas e a tonelagem da semana corrente e da anterior, por músculo e por exercício.
-- Próximo: deload, tendência e a lista "Atenção" (007).
+- Em andamento: deload, tendência e a lista "Atenção" (007), já implementados e em QA.
 
 O estado detalhado, o mapa de slices e as dívidas técnicas estão em [`specs/STATUS.md`](specs/STATUS.md).
 
@@ -39,9 +39,9 @@ Definida em [ADR-0007](specs/adr/0007-estrutura-do-repositorio.md):
 
 ```text
 backend/               # API Python (uv): src/gymvol (api/, catalog/, sets/, metrics/, models, cli), alembic/, tests/
-apps/mobile/           # App Expo (Android): src/app/ (telas, Expo Router; sets/new, sets/[clientId] e week), src/db/ (SQLite),
+apps/mobile/           # App Expo (Android): src/app/ (telas, Expo Router; sets/new, sets/[clientId], week e deloads), src/db/ (SQLite),
                        #   src/local/ (dados do aparelho), src/sync/ (outbox e sync), src/session/, src/catalog/,
-                       #   src/sets/ (formulário, formatos, pré-preenchimento, histórico), src/metrics/ (visão "Semana"),
+                       #   src/sets/ (formulário, formatos, pré-preenchimento, histórico), src/metrics/ (visão "Semana", deloads),
                        #   src/components/, src/api/
 packages/api-client/   # openapi.json + cliente TS gerado (commitados)
 specs/                 # PRD, ADRs, status, slices e parking lot de ideias
@@ -96,7 +96,7 @@ Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo
 - Uma série recusada pela API (por exemplo, assistência maior que o peso do perfil) fica em "Hoje" como "Não enviada", com o motivo, e não trava as outras. Toque nela para corrigir ou excluir. **"Descartar"** só aparece quando nenhuma versão da série chegou ao servidor, e a apaga do aparelho.
 - Depois de cada envio, o app baixa do servidor as séries novas ou alteradas (`GET /sets/changes`). Num aparelho novo, ou depois de limpar os dados do Expo Go, isso repõe o histórico.
 - O catálogo de exercícios fica guardado no aparelho depois do primeiro carregamento com rede.
-- Os dados do aparelho sobrevivem ao "Sair". Se houver séries não enviadas, "Sair" pede confirmação, e elas são enviadas quando o mesmo usuário entrar de novo. Se outro usuário entrar no mesmo aparelho, o app avisa e não envia nem mistura as séries.
+- Os dados do aparelho sobrevivem ao "Sair". Se houver séries não enviadas, "Sair" pede confirmação, e elas são enviadas quando o mesmo usuário entrar de novo. Se outro usuário entrar no mesmo aparelho, o app avisa, não envia nem baixa nada e não deixa mudar séries ([ADR-0020](specs/adr/0020-requisicoes-e-gravacoes-pertencem-a-sessao.md)). Para usar o aparelho com outra conta, limpe os dados do app.
 - Depois de atualizar o repositório, rode `make install` e reinicie o `make mobile`: o slice 004 acrescentou `expo-sqlite` e `expo-network`; o slice 005, o `@react-native-community/datetimepicker`; e o slice 006, o `@tanstack/react-query`.
 
 **Repetir, editar, excluir e histórico** (slice 005):
@@ -109,6 +109,13 @@ Em outro terminal, rode `make mobile`. No **celular**, leia o QR code com o Expo
 - Mostra a semana corrente (segunda a domingo, no fuso do perfil) ao lado da anterior: séries fracionadas e tonelagem dos 13 músculos, e tonelagem e número de séries de cada exercício treinado. Aquecimentos e séries excluídas não contam.
 - Os números vêm sempre da API (`GET /metrics/week`, com `?date=AAAA-MM-DD` opcional para ver outra semana), que os calcula a cada leitura com o peso atual do perfil. O app só exibe ([ADR-0004](specs/adr/0004-metricas-de-volume-calculadas-no-backend.md)).
 - A tela busca os números ao abrir, ao voltar para ela e depois de cada sincronização. Sem rede, mostra o último resultado, com "Atualizado em …", e avisa se há séries pendentes ou com erro.
+
+**Tendência, "Atenção" e deload** (slice 007, [ADR-0019](specs/adr/0019-tendencia-com-janela-curta-e-limiar-por-usuario.md)):
+- Em "Semana", cada músculo (pelas séries) e cada exercício (pela tonelagem) mostra "Progredindo", "Estável", "Regredindo" ou "Dados insuficientes", com a variação. A conta compara as 2 semanas completas mais recentes com as 2 anteriores e aparece a partir de 2 semanas com séries. A semana corrente só entra quando termina.
+- **"Atenção"**, no topo, lista o que está regredindo, da maior queda para a menor, com as duas médias.
+- **"Deloads"**, no cabeçalho de "Semana", marca a semana corrente ou uma das 12 anteriores. Uma semana marcada sai da tendência, e os números dela não mudam. Precisa de rede.
+- **"Limiar de tendência (%)"**, no "Perfil", define a variação mínima para progredir ou regredir: de 5 a 20, padrão 5.
+- **Ao atualizar do slice 006:** rode `make migrate` e reinicie o `make api` antes de abrir o app novo, que não funciona com a API antiga. Na primeira abertura, o app baixa o histórico de novo; as séries não enviadas continuam no aparelho.
 
 **URL da API no app** (`apps/mobile/.env`):
 - no emulador Android, use `http://10.0.2.2:8000` (o padrão), que aponta para a sua máquina;
