@@ -10,9 +10,10 @@ export function summaryText({ pending, errors }: PendingSummary): string {
   return parts.join(' · ');
 }
 
-/** The device holds another user's sets (D6 of slice 004). */
+/** The device holds another user's sets: they cannot be changed (D7 of slice 007). */
 export const FOREIGN_DATA_TEXT =
-  'Este aparelho tem séries de outro usuário. Elas não serão enviadas nem misturadas.';
+  'Este aparelho tem séries de outro usuário. Elas não serão enviadas nem misturadas. ' +
+  'Para registrar com esta conta, limpe os dados do app.';
 
 /**
  * Warning before "Sair" when sets are still on the device only (D6), or null. Refused sets are
