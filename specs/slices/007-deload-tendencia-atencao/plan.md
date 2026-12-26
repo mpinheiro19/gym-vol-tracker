@@ -1,7 +1,8 @@
 # Plano — Slice 007 — Deload + tendência + lista "Atenção"
 
 - **Spec:** [spec.md](spec.md) (aprovada em 25/12/2026, com as recomendações de D1 a D9)
-- **Aprovação do plano:** aguardando
+- **Aprovação do plano:** aprovado em 25/12/2026, com P1, P4 e P5
+- **QA (pedido do dono):** dois agentes em sessão nova por rodada, um para a Parte A e outro para a Parte B. O dev concilia os dois relatórios num só `qa.md`
 
 ## Abordagem
 
