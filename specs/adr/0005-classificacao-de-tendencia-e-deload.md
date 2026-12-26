@@ -1,6 +1,6 @@
 # ADR-0005 — Classificação de tendência e semanas de deload
 
-- **Status:** Aceito (parâmetros iniciais ajustáveis)
+- **Status:** Substituído por [ADR-0019](0019-tendencia-com-janela-curta-e-limiar-por-usuario.md)
 - **Data:** 2026-12-20
 
 ## Contexto

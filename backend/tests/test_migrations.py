@@ -16,6 +16,7 @@ DOMAIN_TABLES = {
     "exercises",
     "exercise_muscles",
     "workout_sets",
+    "deload_weeks",
 }
 
 # Independent oracle: the table of ADR-0001, not the list in the migration.
@@ -69,7 +70,7 @@ def test_muscle_groups_survive_the_per_test_truncate(db_engine: Engine) -> None:
     assert len(_muscle_groups(db_engine)) == 13
 
 
-def test_downgrade_to_0003_removes_only_workout_sets(
+def test_downgrade_to_0003_removes_the_newer_tables(
     alembic_cfg: Config, test_engine: Engine
 ) -> None:
     try:
@@ -77,9 +78,44 @@ def test_downgrade_to_0003_removes_only_workout_sets(
         command.downgrade(alembic_cfg, "0003")
         tables = _tables(test_engine)
         assert "workout_sets" not in tables
-        assert tables >= DOMAIN_TABLES - {"workout_sets"}
+        assert tables >= DOMAIN_TABLES - {"workout_sets", "deload_weeks"}
     finally:
         command.upgrade(alembic_cfg, "head")
+
+
+def test_a_user_from_0004_gets_the_default_trend_threshold(
+    alembic_cfg: Config, db_engine: Engine
+) -> None:
+    try:
+        command.downgrade(alembic_cfg, "0004")
+        assert "deload_weeks" not in _tables(db_engine)
+        with db_engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO users (email, password_hash, name, weight_kg)"
+                    " VALUES ('old@example.com', 'x', 'Old', 80)"
+                )
+            )
+        command.upgrade(alembic_cfg, "head")
+        with db_engine.connect() as conn:
+            assert conn.execute(text("SELECT trend_threshold_percent FROM users")).all() == [(5,)]
+    finally:
+        command.upgrade(alembic_cfg, "head")
+
+
+def test_a_deload_week_starts_on_a_monday(db_engine: Engine, set_row: dict[str, object]) -> None:
+    def mark(day: str) -> None:
+        with db_engine.begin() as conn:
+            conn.execute(
+                text("INSERT INTO deload_weeks (user_id, week_start) VALUES (:user, :day)"),
+                {"user": set_row["user_id"], "day": day},
+            )
+
+    mark("2026-12-21")
+    with pytest.raises(IntegrityError):
+        mark("2026-12-22")
+    with pytest.raises(IntegrityError):
+        mark("2026-12-21")
 
 
 def test_workout_sets_columns(db_engine: Engine) -> None:

@@ -41,6 +41,9 @@ JsonDecimal = Annotated[
 WeightKg = Annotated[Decimal, *decimal_number(20, 400, places=2, max_digits=5)]
 HeightCm = Annotated[Decimal, *decimal_number(50, 272, places=1, max_digits=4)]
 
+# Whole numbers only: 7.5 and "7" are refused (ADR-0019).
+TrendThresholdPercent = Annotated[int, Field(ge=5, le=20, strict=True)]
+
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 

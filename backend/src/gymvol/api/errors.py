@@ -40,3 +40,17 @@ def date_out_of_range(day: dt.date) -> RequestValidationError:
             }
         ]
     )
+
+
+def invalid_week_start(day: dt.date, error_type: str, message: str) -> RequestValidationError:
+    """422 for a `week_start` in the path that is not a week the user can mark."""
+    return RequestValidationError(
+        [
+            {
+                "type": error_type,
+                "loc": ("path", "week_start"),
+                "msg": message,
+                "input": day.isoformat(),
+            }
+        ]
+    )
