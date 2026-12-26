@@ -2,7 +2,6 @@ import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { useDatabase } from '../db/DatabaseProvider';
 import { daySets, discardRejected, mergeServerSets } from '../local/sets';
 import type { LocalSet } from '../local/types';
 import { useSession } from '../session/SessionProvider';
@@ -22,11 +21,10 @@ import { useSync } from '../sync/SyncProvider';
  * offline. With network, GET /sets/day refreshes that copy (and the effective loads).
  */
 export default function TodayScreen() {
-  const db = useDatabase();
   const { client } = useSession();
   const sync = useSync();
   // Only the stable parts in the callbacks below: `sync` itself changes with every summary.
-  const { ready, changed, version } = sync;
+  const { ready, changed, version, foreignData, userDb: db } = sync;
   const [sets, setSets] = useState<LocalSet[] | null>(null);
   const [day, setDay] = useState(() => localIsoDate(new Date()));
   // Only the latest read may update the list.
@@ -89,11 +87,15 @@ export default function TodayScreen() {
       <Stack.Screen options={{ title: formatDayTitle(day) }} />
       <View style={styles.action}>
         <View style={styles.mainAction}>
-          <Button title="Registrar série" onPress={() => router.push('/sets/new')} />
+          <Button
+            title="Registrar série"
+            onPress={() => router.push('/sets/new')}
+            disabled={foreignData}
+          />
         </View>
         <Button title="Semana" onPress={() => router.push('/week')} />
       </View>
-      {sync.foreignData && <Text style={styles.foreign}>{FOREIGN_DATA_TEXT}</Text>}
+      {foreignData && <Text style={styles.foreign}>{FOREIGN_DATA_TEXT}</Text>}
       <Pressable
         onPress={() => sync.request('manual')}
         accessibilityRole="button"
@@ -117,6 +119,7 @@ export default function TodayScreen() {
           renderItem={({ item }) => (
             <SetRow
               set={item}
+              readOnly={foreignData}
               onEdit={() => router.push(`/sets/${item.client_id}`)}
               onRepeat={() =>
                 router.push({ pathname: '/sets/new', params: { repeat: item.client_id } })
@@ -134,11 +137,14 @@ export default function TodayScreen() {
 
 function SetRow({
   set,
+  readOnly,
   onEdit,
   onRepeat,
   onDiscard,
 }: {
   set: LocalSet;
+  /** Another user's set: shown, but it cannot be changed (D7). */
+  readOnly: boolean;
   onEdit(): void;
   onRepeat(): void;
   onDiscard(): void;
@@ -148,8 +154,9 @@ function SetRow({
   return (
     <Pressable
       onPress={onEdit}
-      accessibilityRole="button"
-      accessibilityLabel={`Editar série de ${set.exercise_name}`}
+      disabled={readOnly}
+      accessibilityRole={readOnly ? undefined : 'button'}
+      accessibilityLabel={readOnly ? undefined : `Editar série de ${set.exercise_name}`}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={styles.rowHeader}>
@@ -159,7 +166,7 @@ function SetRow({
       <View style={styles.loadRow}>
         <Text style={styles.load}>{load}</Text>
         {/* Not on refused sets: it would repeat a value the API does not take (D1). */}
-        {!refused && (
+        {!refused && !readOnly && (
           <Pressable
             onPress={onRepeat}
             hitSlop={8}
@@ -178,7 +185,7 @@ function SetRow({
         <View style={styles.rejected}>
           <Text style={styles.error}>Não enviada · {setErrorMessage(set.error_code)}</Text>
           {/* Only a set that no version of reached the server (plan P3); else edit or delete. */}
-          {set.server_id === null && !set.pushed && (
+          {!readOnly && set.server_id === null && !set.pushed && (
             <Button title="Descartar" onPress={onDiscard} />
           )}
         </View>

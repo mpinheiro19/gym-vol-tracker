@@ -35,7 +35,7 @@ type Load = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: '
 
 export default function ProfileScreen() {
   const { client, apiUrl, signOut } = useSession();
-  const { summary } = useSync();
+  const { summary, foreignData } = useSync();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [profile, setProfile] = useState<Profile | null>(null);
   const [form, setForm] = useState<ProfileFormValues | null>(null);
@@ -112,7 +112,8 @@ export default function ProfileScreen() {
 
   function handleSignOut() {
     // The device data are kept (D6): only warn that they wait for the next sign-in.
-    const warning = signOutWarning(summary);
+    // Another user's pending sets are not a reason to warn this one (D7).
+    const warning = foreignData ? null : signOutWarning(summary);
     if (!warning) {
       void doSignOut();
       return;
