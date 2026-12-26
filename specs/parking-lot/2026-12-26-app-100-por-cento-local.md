@@ -50,8 +50,33 @@ Promover a opção 1 exige um ADR novo que substitua o 0004 (métricas só no ba
 2. **Métricas:** reescrever a semana e a tendência em TypeScript e comparar com o backend nos mesmos históricos aleatórios. Critério: zero divergências, inclusive nas fronteiras de fuso e nos arredondamentos.
 3. **Migração:** levar o histórico atual para o novo app. Os dados do Expo Go não passam sozinhos para um APK; hoje quem resolve isso é o servidor.
 
-## Perguntas para o dono
+## Respostas do dono (26/12/2026)
 
-- O dashboard web ainda importa, ou o celular basta?
-- Quem mais usaria: só o dono, alguns amigos ou qualquer pessoa?
-- Um backup que depende da conta Google de cada pessoa é aceitável?
+- **Dashboard web:** desejável, mas o celular basta.
+- **Quem usaria:** o dono e, no máximo, alguns amigos.
+- **Backup na conta Google de cada pessoa:** aceito, se o arquivo for pequeno.
+
+## Tamanho do backup
+
+Medido com o esquema atual do SQLite do app e um histórico sintético de 5 treinos por semana, com 25 séries cada:
+
+| Histórico | Séries | Banco | Compactado (gzip) |
+|---|---|---|---|
+| 1 ano | 6.500 | 2,1 MB | 0,5 MB |
+| 5 anos | 32.500 | 10,3 MB | 2,4 MB |
+| 10 anos | 65.000 | 20,7 MB | 5,0 MB |
+
+## Backup automático do Android (Auto Backup)
+
+- Guarda os dados numa pasta privada do Drive da pessoa, com limite de **25 MB por app** e só a cópia mais recente ([documentação](https://developer.android.com/identity/data/autobackup)). Dez anos de histórico cabem.
+- Roda mais ou menos uma vez por dia, com o aparelho ocioso e, por padrão, no Wi-Fi. Vem ligado por padrão nos apps Expo ([`android.allowBackup`](https://docs.expo.dev/versions/latest/config/app/)).
+- **Não basta sozinho:** não há histórico de versões, e o app não garante quando o backup roda. Por isso o app também precisa de "Exportar" e "Importar" um arquivo.
+- **A testar:** a restauração com um APK instalado fora da loja, e se o `expo-secure-store` tira o banco do backup com as regras dele (relato de terceiros, não confirmado). Sem login, essa dependência sairia do app.
+
+## Distribuir para amigos (vale também com servidor)
+
+Desde 30/09/2026, no Brasil, apps instalados em aparelhos Android certificados precisam ser registrados por um desenvolvedor verificado ([Google](https://android-developers.googleblog.com/2026/03/android-developer-verification-rolling-out-to-all-developers.html)). Há uma conta de [distribuição limitada](https://developer.android.com/developer-verification/guides) para uso pessoal, sem verificação de identidade, e a instalação por ADB continua possível. Falta confirmar quantos aparelhos essa conta permite. Afeta a US-6.3 e o slice 009 nos dois caminhos.
+
+## Recomendação atual
+
+**Opção 1 (só local), condicionada ao spike.** As respostas tiram os dois motivos para manter o servidor: a web é dispensável, e o backup pode ficar na conta de cada pessoa. A decisão final é do dono, num ADR, depois do spike.
